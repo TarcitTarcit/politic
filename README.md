@@ -1,0 +1,2 @@
+# politic
+making jungchigame
