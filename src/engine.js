@@ -616,23 +616,37 @@ function pickRandom(s, r, skip) {
   for (let i = 0; i < pool.length; i++) { x -= ws.at(i); if (x <= 0) return pool.at(i).id; }
   return pool.at(-1).id;
 }
+// 매 판 정기 이벤트 순서를 섞는다. 취임 첫 인선·중간선거·퇴임만 제자리.
+function planFixed(s, r) {
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const plan = { 1: 'cabinet', 8: 'midterm', 20: 'retire' };
+  const put = (id, qs) => { const free = shuf(qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
+  put('press100', [2, 3]);
+  put('budget1', [2, 3, 4, 5, 6]);
+  shuf(['succession', 'election_law', 'final_pardon']).forEach(id => put(id, [15, 16, 17, 18, 19]));
+  shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']).slice(0, 6)
+    .forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  s.plan = plan;
+}
 function pickEvent(s, r) {
   const q = s.q;
-  const fixed = EVENTS.find(e => e.q === q);
-  if (fixed) return fixed.id;
+  const fixed = s.plan ? s.plan[q] : (EVENTS.find(e => e.q === q) || {}).id;
+  if (fixed) return fixed;
   const dueI = s.queue.findIndex(c => c.at <= q);
   if (dueI >= 0) return s.queue.splice(dueI, 1)[0].id;
-  return pickRandom(s, r, []);
+  return r() < 0.6 ? pickRandom(s, r, []) : null;
 }
 
-// 분기마다 결정 이벤트 1개, 55% 확률로 1개 더
+// 분기마다 결정 이벤트 0~1개, 밀린 후속 사건이나 15% 확률로 1개 더
 function newQuarter(s, r) {
   s.q += 1;
   s.pends = [];
+  if (s.q === 1 && !s.plan) planFixed(s, r);
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
-  if (s.q < 20 && r() < 0.55) {
-    const id2 = pickRandom(s, r, id ? [id] : []);
+  if (s.q < 20) {
+    const dueI = s.queue.findIndex(c => c.at <= s.q);
+    const id2 = dueI >= 0 ? s.queue.splice(dueI, 1)[0].id : r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null;
     if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 8, 11) });
   }
 }

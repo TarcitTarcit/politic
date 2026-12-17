@@ -79,6 +79,34 @@ function renderInaug() {
   });
 }
 
+// 지표 막대: 줄면 붉은 잔상이, 늘면 초록 잔상이 먼저 보이고 막대가 따라간다
+function updBars() {
+  const box = $('g-bars');
+  if (!box.firstChild) box.innerHTML = STATS.map(([k, n]) => `<div class="bar" data-k="${k}"><span>${n}</span><span class="bt"><i></i><b></b></span><span class="bv"></span></div>`).join('');
+  STATS.forEach(([k]) => {
+    const row = box.querySelector(`[data-k="${k}"]`), v = S.v[k];
+    const tr = row.querySelector('i'), fill = row.querySelector('b');
+    const old = row.__v;
+    row.classList.toggle('warn', v < 25);
+    row.classList.toggle('crit', v < 25);
+    row.querySelector('.bv').textContent = v;
+    if (old === v) return;
+    row.__v = v;
+    clearTimeout(row.__t);
+    if (old == null) { tr.style.transition = fill.style.transition = 'none'; tr.style.width = fill.style.width = v + '%'; return; }
+    if (v < old) {
+      row.classList.remove('gain'); row.classList.add('loss');
+      fill.style.transition = 'width .2s ease-out'; fill.style.width = v + '%';
+      tr.style.transition = 'none'; tr.style.width = Math.max(old, parseFloat(tr.style.width) || 0) + '%';
+      row.__t = setTimeout(() => { tr.style.transition = 'width .7s ease-in'; tr.style.width = v + '%'; }, 550);
+    } else {
+      row.classList.remove('loss'); row.classList.add('gain');
+      tr.style.transition = 'width .15s ease-out'; tr.style.width = v + '%';
+      fill.style.transition = 'width .8s ease-in-out .45s'; fill.style.width = v + '%';
+    }
+  });
+}
+
 // ---------- 게임 화면 ----------
 function renderGame() {
   app.className = 'game';
@@ -149,7 +177,7 @@ function update() {
   app.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', running && !ff && +b.dataset.s === spd));
   $('c-ff').classList.toggle('on', ff && running);
   $('c-auto').classList.toggle('on', auto);
-  setHTML('g-bars', STATS.map(([k, n]) => `<div class="bar ${S.v[k] < 25 ? 'warn' : ''}"><span>${n}</span><span class="bt"><b style="width:${S.v[k]}%"></b></span><span class="bv">${S.v[k]}</span></div>`).join(''));
+  updBars();
   setHTML('g-scene', sceneBox(scene(S), `서경 · 대통령실 · ${ym(w)}`));
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';

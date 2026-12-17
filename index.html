@@ -58,6 +58,15 @@ input{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--lin
 .bt{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .bt b{display:block;height:100%;background:var(--blue2);border-radius:5px;transition:width .5s}
 .warn .bt b{background:var(--red2)}
+#g-bars .bar{border:2px solid transparent;border-radius:7px;padding:4px 6px;margin:0 -8px;transition:border-color .3s}
+#g-bars .bt{position:relative}
+#g-bars .bt i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:5px;background:transparent}
+#g-bars .bt b{position:relative;width:0;transition:none}
+#g-bars .loss .bt i{background:#f0a08f}
+#g-bars .gain .bt i{background:#8fd3a2}
+#g-bars .bar.crit{border-color:#d93a2b;animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 4px 0 rgba(217,58,43,.45)}50%{box-shadow:0 0 14px 3px rgba(217,58,43,.75)}}
+@media(prefers-reduced-motion:reduce){#g-bars .bar.crit{animation:none;box-shadow:0 0 8px 1px rgba(217,58,43,.6)}}
 .bv{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .ba{font-size:11px;letter-spacing:-1px}.ba.up{color:var(--blue2)}.ba.dn{color:var(--red2)}
 #g-bars .bar{grid-template-columns:6.6em minmax(0,1fr) 2.4em}
@@ -817,23 +826,37 @@ function pickRandom(s, r, skip) {
   for (let i = 0; i < pool.length; i++) { x -= ws.at(i); if (x <= 0) return pool.at(i).id; }
   return pool.at(-1).id;
 }
+// 매 판 정기 이벤트 순서를 섞는다. 취임 첫 인선·중간선거·퇴임만 제자리.
+function planFixed(s, r) {
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const plan = { 1: 'cabinet', 8: 'midterm', 20: 'retire' };
+  const put = (id, qs) => { const free = shuf(qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
+  put('press100', [2, 3]);
+  put('budget1', [2, 3, 4, 5, 6]);
+  shuf(['succession', 'election_law', 'final_pardon']).forEach(id => put(id, [15, 16, 17, 18, 19]));
+  shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']).slice(0, 6)
+    .forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  s.plan = plan;
+}
 function pickEvent(s, r) {
   const q = s.q;
-  const fixed = EVENTS.find(e => e.q === q);
-  if (fixed) return fixed.id;
+  const fixed = s.plan ? s.plan[q] : (EVENTS.find(e => e.q === q) || {}).id;
+  if (fixed) return fixed;
   const dueI = s.queue.findIndex(c => c.at <= q);
   if (dueI >= 0) return s.queue.splice(dueI, 1)[0].id;
-  return pickRandom(s, r, []);
+  return r() < 0.6 ? pickRandom(s, r, []) : null;
 }
 
-// 분기마다 결정 이벤트 1개, 55% 확률로 1개 더
+// 분기마다 결정 이벤트 0~1개, 밀린 후속 사건이나 15% 확률로 1개 더
 function newQuarter(s, r) {
   s.q += 1;
   s.pends = [];
+  if (s.q === 1 && !s.plan) planFixed(s, r);
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
-  if (s.q < 20 && r() < 0.55) {
-    const id2 = pickRandom(s, r, id ? [id] : []);
+  if (s.q < 20) {
+    const dueI = s.queue.findIndex(c => c.at <= s.q);
+    const id2 = dueI >= 0 ? s.queue.splice(dueI, 1)[0].id : r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null;
     if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 8, 11) });
   }
 }
@@ -1165,7 +1188,7 @@ const ART = (() => {
 
   return S;
 })();
-const QUANT=[12.9,23.2,25.3,26.5,27.4,28.3,28.9,29.5,30.1,30.6,31.1,31.5,31.8,32.2,32.5,32.9,33.2,33.6,33.9,34.2,34.5,34.8,35.1,35.3,35.6,35.8,36.1,36.4,36.6,36.8,37.1,37.3,37.5,37.7,38,38.2,38.4,38.6,38.8,39,39.2,39.4,39.7,39.9,40,40.2,40.4,40.6,40.8,41,41.2,41.4,41.6,41.8,42,42.2,42.4,42.6,42.8,43,43.3,43.5,43.7,43.9,44.1,44.3,44.5,44.8,45,45.2,45.5,45.7,45.9,46.1,46.3,46.6,46.9,47.1,47.4,47.7,48,48.3,48.6,48.9,49.2,49.6,49.9,50.2,50.6,51,51.4,51.9,52.3,52.9,53.5,54.1,54.9,55.9,57.3,59.4,68.5];
+const QUANT=[16,25.4,27.4,28.5,29.4,30.1,30.9,31.5,31.9,32.3,32.8,33.2,33.6,34,34.4,34.8,35.1,35.4,35.7,36,36.3,36.6,36.8,37.1,37.3,37.5,37.7,38,38.3,38.5,38.7,38.9,39.1,39.4,39.5,39.8,40,40.2,40.4,40.6,40.8,41,41.2,41.4,41.6,41.8,41.9,42.1,42.3,42.5,42.7,42.8,43.1,43.2,43.4,43.6,43.7,44,44.2,44.3,44.5,44.7,44.9,45.1,45.3,45.5,45.7,45.9,46.1,46.2,46.5,46.7,46.9,47.1,47.3,47.6,47.8,48,48.3,48.5,48.7,49,49.2,49.5,49.8,50.1,50.4,50.7,51,51.5,51.9,52.3,52.7,53.2,53.8,54.4,55,56,57.1,58.9,66.6];
 {
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -1247,6 +1270,34 @@ function renderInaug() {
   });
 }
 
+// 지표 막대: 줄면 붉은 잔상이, 늘면 초록 잔상이 먼저 보이고 막대가 따라간다
+function updBars() {
+  const box = $('g-bars');
+  if (!box.firstChild) box.innerHTML = STATS.map(([k, n]) => `<div class="bar" data-k="${k}"><span>${n}</span><span class="bt"><i></i><b></b></span><span class="bv"></span></div>`).join('');
+  STATS.forEach(([k]) => {
+    const row = box.querySelector(`[data-k="${k}"]`), v = S.v[k];
+    const tr = row.querySelector('i'), fill = row.querySelector('b');
+    const old = row.__v;
+    row.classList.toggle('warn', v < 25);
+    row.classList.toggle('crit', v < 25);
+    row.querySelector('.bv').textContent = v;
+    if (old === v) return;
+    row.__v = v;
+    clearTimeout(row.__t);
+    if (old == null) { tr.style.transition = fill.style.transition = 'none'; tr.style.width = fill.style.width = v + '%'; return; }
+    if (v < old) {
+      row.classList.remove('gain'); row.classList.add('loss');
+      fill.style.transition = 'width .2s ease-out'; fill.style.width = v + '%';
+      tr.style.transition = 'none'; tr.style.width = Math.max(old, parseFloat(tr.style.width) || 0) + '%';
+      row.__t = setTimeout(() => { tr.style.transition = 'width .7s ease-in'; tr.style.width = v + '%'; }, 550);
+    } else {
+      row.classList.remove('loss'); row.classList.add('gain');
+      tr.style.transition = 'width .15s ease-out'; tr.style.width = v + '%';
+      fill.style.transition = 'width .8s ease-in-out .45s'; fill.style.width = v + '%';
+    }
+  });
+}
+
 // ---------- 게임 화면 ----------
 function renderGame() {
   app.className = 'game';
@@ -1317,7 +1368,7 @@ function update() {
   app.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', running && !ff && +b.dataset.s === spd));
   $('c-ff').classList.toggle('on', ff && running);
   $('c-auto').classList.toggle('on', auto);
-  setHTML('g-bars', STATS.map(([k, n]) => `<div class="bar ${S.v[k] < 25 ? 'warn' : ''}"><span>${n}</span><span class="bt"><b style="width:${S.v[k]}%"></b></span><span class="bv">${S.v[k]}</span></div>`).join(''));
+  updBars();
   setHTML('g-scene', sceneBox(scene(S), `서경 · 대통령실 · ${ym(w)}`));
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
