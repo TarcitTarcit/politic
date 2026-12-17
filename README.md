@@ -19,6 +19,7 @@
 | `build.sh` | `src/` 조각을 합쳐 `index.html` 생성 |
 | `src/head.html` | HTML 머리말과 스타일 |
 | `src/engine.js` | 게임 엔진 (상태, 이벤트, 정책, 점수) |
+| `src/art.js` | 장면 그림(SVG) |
 | `src/ui.js` | 화면 그리기, 입력 처리, 도움말(? 버튼) |
 | `src/sim.js` | 밸런스 시뮬레이터: `node src/sim.js 10000` |
 | `src/quant.json` | 시뮬레이션으로 얻은 점수 분위수 (등급 계산용) |

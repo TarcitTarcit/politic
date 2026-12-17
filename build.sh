@@ -5,6 +5,7 @@ cd "$(dirname "$0")/src" || exit 1
   cat head.html
   echo '<script>'
   cat engine.js
+  cat art.js
   printf 'const QUANT=%s;\n' "$(cat quant.json)"
   cat ui.js
   echo '</script></body></html>'
