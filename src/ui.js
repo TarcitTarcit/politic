@@ -21,8 +21,11 @@ function setHTML(id, h) { const e = $(id); if (e && e.__h !== h) { e.innerHTML =
 function chips(d) {
   return Object.entries(d || {}).filter(([k, n]) => n && VIS.includes(k)).map(([k, n]) => `<span class="chip ${n > 0 ? 'up' : 'dn'}">${NAMES[k]} ${n > 0 ? '+' : ''}${n}</span>`).join('');
 }
+const ARTC = {};
 function sceneBox(sc, cap) {
-  return `<figure class="scene" data-scene="${esc(sc.k)}">${sc.img ? `<img src="${esc(sc.img)}" alt="${esc(sc.t)}">` : `<div class="ph"><span class="mu sm">이미지 자리</span><b>${esc(sc.t)}</b></div>`}<figcaption>${esc(cap)}</figcaption></figure>`;
+  const art = ART[sc.k] ? (ARTC[sc.k] ??= ART[sc.k]()) : null;
+  const pic = sc.img ? `<img src="${esc(sc.img)}" alt="${esc(sc.t)}">` : art ? `<div class="art">${art}</div>` : `<div class="ph"><span class="mu sm">이미지 자리</span><b>${esc(sc.t)}</b></div>`;
+  return `<figure class="scene" data-scene="${esc(sc.k)}">${pic}<figcaption><b>${esc(sc.t)}</b><span class="mu">${esc(cap)}</span></figcaption></figure>`;
 }
 
 // ---------- 시작 ----------
