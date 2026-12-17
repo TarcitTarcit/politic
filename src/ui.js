@@ -219,13 +219,16 @@ function announce() {
   fresh.forEach(f => {
     if (f.kind === 'dec') toast('', '결정 결과', f.t, f.sub, f.d);
     if (f.kind === 'shock' || (f.kind === 'minor' && Object.values(f.d).some(n => Math.abs(n) >= 6))) {
-      toast('shock', '돌발 사건', f.t, '', f.d);
+      const net = Object.entries(f.d).filter(([k]) => VIS.includes(k)).reduce((a, [, n]) => a + n, 0);
+      const fx = net > 0 ? 'bump' : 'shake';
+      toast('shock' + (net > 0 ? ' good' : ''), '돌발 사건', f.t, '', f.d);
       const li = $('g-feed').querySelector(`[data-n="${f.n}"]`);
-      if (li) { li.classList.remove('shake'); void li.offsetWidth; li.classList.add('shake'); }
+      if (li) { li.classList.remove('shake', 'bump'); void li.offsetWidth; li.classList.add(fx); }
       Object.entries(f.d).forEach(([k, n]) => {
         if (Math.abs(n) < 6) return;
         const row = $('g-bars').querySelector(`[data-k="${k}"]`);
-        if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); setTimeout(() => row.classList.remove('shake'), 1300); }
+        const c = n > 0 ? 'bump' : 'shake';
+        if (row) { row.classList.remove('shake', 'bump'); void row.offsetWidth; row.classList.add(c); setTimeout(() => row.classList.remove(c), 1300); }
       });
     }
   });

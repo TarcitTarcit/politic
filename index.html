@@ -224,7 +224,12 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 @keyframes tout{to{opacity:0;transform:translateY(-10px)}}
 .shake{animation:shake .6s cubic-bezier(.36,.07,.19,.97) both}
 .toast.shock{animation:tin .35s ease-out both,shake .6s .3s cubic-bezier(.36,.07,.19,.97) both}
-#g-bars .bar.shake{animation:shake .6s cubic-bezier(.36,.07,.19,.97) 2 both;background:rgba(217,58,43,.08)}
+#g-bars .bar.shake{animation:shake .6s cubic-bezier(.36,.07,.19,.97) 2 both;background:rgba(217,58,43,.08);border-color:#d93a2b}
+#g-bars .bar.bump{animation:bump .6s cubic-bezier(.36,.07,.19,.97) 2 both;background:rgba(47,111,179,.1);border-color:#2f6fb3;box-shadow:0 0 10px 1px rgba(47,111,179,.45)}
+.bump{animation:bump .6s cubic-bezier(.36,.07,.19,.97) both}
+.toast.shock.good{border-left-color:#2f6fb3;animation:tin .35s ease-out both,bump .6s .3s cubic-bezier(.36,.07,.19,.97) both}.toast.shock.good .tk{color:#2f6fb3}
+.feed li.k-shock.bump p{color:#2f6fb3}
+@keyframes bump{10%,90%{transform:translateY(-1px)}20%,80%{transform:translateY(3px)}30%,50%,70%{transform:translateY(-5px)}40%,60%{transform:translateY(5px)}}
 @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 .feed li.k-shock p{color:var(--red2);font-weight:700}
 </style>
@@ -1463,13 +1468,16 @@ function announce() {
   fresh.forEach(f => {
     if (f.kind === 'dec') toast('', '결정 결과', f.t, f.sub, f.d);
     if (f.kind === 'shock' || (f.kind === 'minor' && Object.values(f.d).some(n => Math.abs(n) >= 6))) {
-      toast('shock', '돌발 사건', f.t, '', f.d);
+      const net = Object.entries(f.d).filter(([k]) => VIS.includes(k)).reduce((a, [, n]) => a + n, 0);
+      const fx = net > 0 ? 'bump' : 'shake';
+      toast('shock' + (net > 0 ? ' good' : ''), '돌발 사건', f.t, '', f.d);
       const li = $('g-feed').querySelector(`[data-n="${f.n}"]`);
-      if (li) { li.classList.remove('shake'); void li.offsetWidth; li.classList.add('shake'); }
+      if (li) { li.classList.remove('shake', 'bump'); void li.offsetWidth; li.classList.add(fx); }
       Object.entries(f.d).forEach(([k, n]) => {
         if (Math.abs(n) < 6) return;
         const row = $('g-bars').querySelector(`[data-k="${k}"]`);
-        if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); setTimeout(() => row.classList.remove('shake'), 1300); }
+        const c = n > 0 ? 'bump' : 'shake';
+        if (row) { row.classList.remove('shake', 'bump'); void row.offsetWidth; row.classList.add(c); setTimeout(() => row.classList.remove(c), 1300); }
       });
     }
   });
