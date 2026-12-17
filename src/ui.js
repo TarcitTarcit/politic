@@ -35,15 +35,13 @@ function renderStart() {
   app.className = 'wrap';
   app.innerHTML = `
   <section class="hero">
-    <div>
-      <p class="kicker">가상 정치 시뮬레이션</p>
-      <h1>지정생존자</h1>
-      <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
-      <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
-      <button class="primary" id="go">취임하기</button>
-      <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
-    </div>
-    ${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}
+    <p class="kicker">가상 정치 시뮬레이션</p>
+    <h1>지정생존자</h1>
+    <div class="hero-art">${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}</div>
+    <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
+    <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
+    <button class="primary" id="go">취임하기</button>
+    <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
   </section>
   <section class="memorial">
     <h2>역대 대통령 기념관</h2>
@@ -70,7 +68,7 @@ function renderInaug() {
       <div><label for="pname">대통령 이름</label><input id="pname" maxlength="8" placeholder="한지윤" autocomplete="off"></div>
       <div><label for="pparty">소속 정당 이름 (${leanW} 성향)</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '새날민주당'}" autocomplete="off"></div>
     </div>
-    <h2>취임사의 기조를 고르면 임기가 시작된다</h2>
+    <h2 class="tq">취임사의 기조를 고르면 임기가 시작된다</h2>
     <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span></button>`).join('')}</div>
   </section>`;
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {

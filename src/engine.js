@@ -531,7 +531,6 @@ const MINOR = [
 // 나중에 이미지를 넣을 때 img에 data: URL이나 파일 경로를 채우면 된다
 const SCENES = [
   { k: 'impeached', when: s => s.over === 'impeached', t: '헌법재판소 앞에 몰려든 취재진', img: '' },
-  { k: 'crisis-room', when: s => s.phase === 'event', t: '긴급회의가 열린 대통령실 상황실', img: '' },
   { k: 'budget-ruin', when: s => s.v.bud < 25, t: '정당 앞 쓰레기와 낙엽이 뒹굴거리는 이미지', img: '' },
   { k: 'protest', when: s => s.v.sup < 30, t: '정당 앞 시위하는 국민들', img: '' },
   { k: 'tension', when: s => s.v.sec < 25, t: '접경 지역에 배치된 장갑차와 긴장한 병사들', img: '' },
