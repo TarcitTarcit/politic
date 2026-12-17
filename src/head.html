@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>5천만분의 1: 대통령</title>
-<meta name="claude:search" content="가상의 한율공화국 대통령이 되어 5년 임기 20분기 동안 집값, 저출산, 연금, 안보 같은 국정 이벤트에 선택지를 고르는 브라우저 정치 시뮬레이션 게임. 퇴임하면 S~F 등급, 별칭, 임기 요약문, 지지율 추이가 나온다. 대통령 게임, 국정 운영 시뮬레이터, 텍스트 선택형 게임.">
+<title>지정생존자</title>
+<meta name="claude:search" content="사고로 정부 요인이 모두 사라진 뒤 지정생존자가 가상 국가의 대통령이 되어 5년 동안 시간이 흐르는 가운데 국정 결정을 내리는 브라우저 정치 시뮬레이션 게임. 상시 정책을 국회에 내고, 예고 없이 뜨는 위기에 답하고, 퇴임하면 S~F 등급과 임기 요약문을 받는다. 정치 상식 도움말이 들어 있다. 대통령 게임, 국정 운영 시뮬레이터.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,26 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .modal{position:fixed;inset:0;z-index:10;background:rgba(10,16,28,.55);display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
 .ev{background:var(--bg);color:var(--ink);border-radius:10px;max-width:620px;width:100%;padding:22px 24px;border-top:6px solid var(--red);max-height:90vh;overflow:auto}
+
+.helpbtn{position:fixed;right:18px;bottom:18px;z-index:30;width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;font:900 24px/1 'Noto Serif KR',serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.helpbtn:hover{filter:brightness(1.15)}
+.hmodal{position:fixed;inset:0;z-index:40;background:rgba(10,16,28,.55);display:grid;place-items:center;padding:16px}
+.hmodal[hidden]{display:none}
+.hpanel{background:var(--bg);color:var(--ink);border-radius:12px;width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.hhead,.hnav{flex:none}
+.hhead{display:flex;justify-content:space-between;align-items:center;padding:16px 22px 8px}.hhead h2{margin:0}
+.hclose{background:var(--paper);border:0;color:var(--ink);padding:0 16px}
+.hnav{display:flex;gap:6px;padding:0 22px 12px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.hnav a{flex:none;padding:8px 14px;border-radius:18px;background:var(--paper);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+.hnav a:hover{background:var(--blue2);color:var(--bg)}
+.hbody{overflow:auto;position:relative;padding:6px 22px 22px;line-height:1.7}
+.hbody h3{font-family:'Noto Serif KR',serif;font-size:21px;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.steps{padding-left:1.3em;margin:0}.steps li{margin:0 0 10px}
+.hbody dl{display:block;margin:0}
+.term{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.term dt{font-weight:700;color:var(--blue2)}.term dd{margin:0}
+.ingame{display:block;margin-top:4px;font-size:14px;color:var(--red2)}
+@media(max-width:600px){.term{grid-template-columns:minmax(0,1fr)}.helpbtn{width:46px;height:46px;right:12px;bottom:12px}}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,280px) minmax(0,1fr)}.cols>.col:last-child{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
 @media(max-width:760px){.tb{padding:8px 12px;gap:8px}.ctl button{min-height:34px;padding:0 9px;font-size:13px}.cols{grid-template-columns:minmax(0,1fr);padding:12px}.cols>.col:first-child{order:2}.mon b{font-size:30px}.ctl{margin-left:0}}
 @media(max-width:760px){.hero,.office,.endgrid{grid-template-columns:minmax(0,1fr)}.hero-art{order:-1}.stats{position:static}.grade{width:100px;height:100px;font-size:76px}}
@@ -154,3 +174,5 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 <body>
 
 <main id="app" class="wrap"><p>불러오는 중…</p></main>
+<button id="helpbtn" class="helpbtn" aria-label="도움말 열기">?</button>
+<div id="help" class="hmodal" hidden></div>

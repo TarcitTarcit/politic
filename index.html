@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>5천만분의 1: 대통령</title>
-<meta name="claude:search" content="가상의 한율공화국 대통령이 되어 5년 임기 20분기 동안 집값, 저출산, 연금, 안보 같은 국정 이벤트에 선택지를 고르는 브라우저 정치 시뮬레이션 게임. 퇴임하면 S~F 등급, 별칭, 임기 요약문, 지지율 추이가 나온다. 대통령 게임, 국정 운영 시뮬레이터, 텍스트 선택형 게임.">
+<title>지정생존자</title>
+<meta name="claude:search" content="사고로 정부 요인이 모두 사라진 뒤 지정생존자가 가상 국가의 대통령이 되어 5년 동안 시간이 흐르는 가운데 국정 결정을 내리는 브라우저 정치 시뮬레이션 게임. 상시 정책을 국회에 내고, 예고 없이 뜨는 위기에 답하고, 퇴임하면 S~F 등급과 임기 요약문을 받는다. 정치 상식 도움말이 들어 있다. 대통령 게임, 국정 운영 시뮬레이터.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,26 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .modal{position:fixed;inset:0;z-index:10;background:rgba(10,16,28,.55);display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
 .ev{background:var(--bg);color:var(--ink);border-radius:10px;max-width:620px;width:100%;padding:22px 24px;border-top:6px solid var(--red);max-height:90vh;overflow:auto}
+
+.helpbtn{position:fixed;right:18px;bottom:18px;z-index:30;width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;font:900 24px/1 'Noto Serif KR',serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.helpbtn:hover{filter:brightness(1.15)}
+.hmodal{position:fixed;inset:0;z-index:40;background:rgba(10,16,28,.55);display:grid;place-items:center;padding:16px}
+.hmodal[hidden]{display:none}
+.hpanel{background:var(--bg);color:var(--ink);border-radius:12px;width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.hhead,.hnav{flex:none}
+.hhead{display:flex;justify-content:space-between;align-items:center;padding:16px 22px 8px}.hhead h2{margin:0}
+.hclose{background:var(--paper);border:0;color:var(--ink);padding:0 16px}
+.hnav{display:flex;gap:6px;padding:0 22px 12px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.hnav a{flex:none;padding:8px 14px;border-radius:18px;background:var(--paper);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+.hnav a:hover{background:var(--blue2);color:var(--bg)}
+.hbody{overflow:auto;position:relative;padding:6px 22px 22px;line-height:1.7}
+.hbody h3{font-family:'Noto Serif KR',serif;font-size:21px;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.steps{padding-left:1.3em;margin:0}.steps li{margin:0 0 10px}
+.hbody dl{display:block;margin:0}
+.term{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.term dt{font-weight:700;color:var(--blue2)}.term dd{margin:0}
+.ingame{display:block;margin-top:4px;font-size:14px;color:var(--red2)}
+@media(max-width:600px){.term{grid-template-columns:minmax(0,1fr)}.helpbtn{width:46px;height:46px;right:12px;bottom:12px}}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,280px) minmax(0,1fr)}.cols>.col:last-child{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
 @media(max-width:760px){.tb{padding:8px 12px;gap:8px}.ctl button{min-height:34px;padding:0 9px;font-size:13px}.cols{grid-template-columns:minmax(0,1fr);padding:12px}.cols>.col:first-child{order:2}.mon b{font-size:30px}.ctl{margin-left:0}}
 @media(max-width:760px){.hero,.office,.endgrid{grid-template-columns:minmax(0,1fr)}.hero-art{order:-1}.stats{position:static}.grade{width:100px;height:100px;font-size:76px}}
@@ -154,11 +174,13 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 <body>
 
 <main id="app" class="wrap"><p>불러오는 중…</p></main>
+<button id="helpbtn" class="helpbtn" aria-label="도움말 열기">?</button>
+<div id="help" class="hmodal" hidden></div>
 <script>
-// ===== 한율공화국 대통령 : 게임 엔진 (DOM 없음) =====
+// ===== 지정생존자 : 게임 엔진 (DOM 없음) =====
 const STATS = [
   ['sup', '지지율'], ['eco', '경제'], ['wel', '민생·복지'],
-  ['sec', '안보·외교'], ['asm', '국회 협치'], ['bud', '재정']
+  ['sec', '안보·외교'], ['asm', '국회 관계'], ['bud', '나라 살림']
 ];
 const HIDDEN = [['med', '언론 관계'], ['cro', '측근 리스크'], ['leg', '역사적 유산']];
 const VIS = STATS.map(s => s[0]);
@@ -178,7 +200,7 @@ const TONES = [
 ];
 
 const PRIORITIES = [
-  ['eco', '경제 살리기'], ['wel', '민생 챙기기'], ['sec', '안보·외교'], ['asm', '여야 협치']
+  ['eco', '경제 살리기'], ['wel', '민생 챙기기'], ['sec', '안보·외교'], ['asm', '야당과 대화']
 ];
 
 // 효과 표기: 'sup+2 eco-1' → 레벨 1~3의 무작위 폭
@@ -204,7 +226,7 @@ const EVENTS = [
     b: '총리와 장관 18명을 지명해야 한다. 캠프 공신들은 자리를 기대하고, 야당은 "코드 인사면 청문회에서 낙마시키겠다"고 벼른다.',
     ch: [
       { l: '캠프 측근 중심으로', fx: 'asm-1 cro+3 sup+1', fl: ['crony_cabinet'], hd: '"믿을 사람과 함께" 측근 중심 내각 출범', m: '믿을 만한 측근들로 첫 내각을 꾸렸다' },
-      { l: '야당 인사 포함 탕평', fx: 'asm+2 sup-1 med+1', hd: '야당 출신 장관 3명 깜짝 발탁', m: '야당 인사까지 품은 탕평 내각으로 출발했다' },
+      { l: '야당 인사도 고루 기용', fx: 'asm+2 sup-1 med+1', hd: '야당 출신 장관 3명 깜짝 발탁', m: '야당 인사까지 고루 품은 내각으로 출발했다' },
       { l: '관료·전문가 위주', fx: 'eco+1 med+1 leg-1', fl: ['expert_cabinet'], hd: '"실무형 내각" 관료 출신이 절반 넘어', m: '정치색을 뺀 실무형 내각으로 출발했다' }
     ] },
   { id: 'press100', q: 2, t: '취임 100일 기자회견', tag: '정기',
@@ -267,7 +289,7 @@ const EVENTS = [
       { l: '선거와 거리를 둔다', fx: 'med+1', x: (s, r) => midterm(s, r, -4) }
     ] },
   { id: 'pension', q: 9, t: '국민연금 고갈 전망', tag: '연금',
-    b: '재정추계 결과 연금기금이 2055년에 바닥난다. 20대는 "내기만 하고 못 받는다", 60대는 "깎으면 안 된다"고 맞선다.',
+    b: '정부 계산으로는 국민연금 기금이 2055년에 바닥난다. 20대는 "내기만 하고 못 받는다", 60대는 "깎으면 안 된다"고 맞선다.',
     ch: [
       { l: '더 내고 덜 받는 개혁', fx: 'sup-2 bud+2 leg+3', fl: ['pension_reform'], hd: '연금 개혁안 통과… "욕먹을 각오했다"', m: '지지율을 깎아 먹으면서도 더 내고 덜 받는 연금 개혁을 해냈다' },
       { l: '보험료만 소폭 인상', fx: 'sup-1 bud+1 leg+1', hd: '보험료 1%p 인상… "반쪽 개혁"', m: '연금 보험료를 조금 올리는 반쪽 개혁에 그쳤다' },
@@ -314,10 +336,10 @@ const EVENTS = [
     ] },
   { id: 'strike', w: 2, cond: s => true, t: '화물 노조 총파업', tag: '노동', crisis: true,
     weight: s => s.f.wage_freeze ? 3 : 1,
-    b: '안전운임제 일몰에 반발한 화물연대가 총파업에 들어갔다. 항만 물동량이 평소의 20%로 떨어졌다.',
+    b: '화물 기사의 최저 운임을 보장하던 제도가 끝나자 화물 노조가 총파업에 들어갔다. 항만 물동량이 평소의 20%로 떨어졌다.',
     ch: [
       { l: '업무개시명령 발동', fx: 'eco+1', lean: 'c', hd: '사상 첫 화물 업무개시명령', m: '화물 총파업에 업무개시명령으로 강경 대응했다' },
-      { l: '안전운임제 연장 합의', fx: 'wel+1 eco-1', lean: 'p', hd: '안전운임제 3년 연장… 파업 철회', m: '안전운임제를 연장하며 화물 파업을 대화로 풀었다' },
+      { l: '최저 운임 제도 연장 합의', fx: 'wel+1 eco-1', lean: 'p', hd: '최저 운임 제도 3년 연장… 파업 철회', m: '최저 운임 제도를 연장하며 화물 파업을 대화로 풀었다' },
       { l: '장기전으로 방치', fx: 'eco-2', ev: true, chain: ['strike_recur', 1, 1], hd: '파업 2주째… 정부는 "지켜보겠다"', m: '화물 파업을 손 놓고 지켜봤다' }
     ] },
   { id: 'disaster', w: 2, t: '도심 대형 참사', tag: '재난', crisis: true,
@@ -368,7 +390,7 @@ const EVENTS = [
   { id: 'closures', t: '자영업 폐업 증가', tag: '민생', b: '최저임금 인상 뒤 소상공인 폐업이 지난해보다 18% 늘었다는 통계가 나왔다.',
     ch: [
       { l: '소상공인 지원금 지급', fx: 'bud-1 wel+1', hd: '소상공인 일자리안정자금 확대', m: '' },
-      { l: '구조조정의 진통으로 본다', fx: 'sup-1 eco+1', ev: true, hd: '정부 "일시적 진통"', m: '' }
+      { l: '시장이 바뀌는 과정으로 본다', fx: 'sup-1 eco+1', ev: true, hd: '정부 "일시적 진통"', m: '' }
     ] },
   { id: 'prosecutor_quit', t: '검찰총장 사퇴', tag: '사법', b: '수사권 분리에 반발한 검찰총장이 사표를 던지고 "민주주의의 위기"라고 말했다. 후임을 정해야 한다.',
     ch: [
@@ -440,7 +462,7 @@ function midterm(s, r, bonus) {
   s.f.midterm_done = true;
   if (score >= 48) { s.mid = 'win'; return { fx: 'asm+3 sup+1', hd: '여당 과반 압승… 국정 동력 확보', m: '중간선거에서 압승해 국정 동력을 얻었다', mood: 'good' }; }
   if (score >= 36) { s.mid = 'tie'; return { fx: 'asm+1', hd: '중간선거 여야 박빙… 현상 유지', m: '중간선거에서는 본전을 지켰다' }; }
-  s.mid = 'lose'; return { fx: 'asm-3 sup-1', hd: '여당 참패… "정권 심판" 민심', m: '중간선거에서 참패하며 여소야대에 갇혔다', mood: 'bad' };
+  s.mid = 'lose'; return { fx: 'asm-3 sup-1', hd: '여당 참패… "정권 심판" 민심', m: '중간선거에서 참패하며 야당이 다수인 국회에 갇혔다', mood: 'bad' };
 }
 function impeach(s, r, bonus) {
   const pass = 0.25 + (50 - s.v.sup) / 100 + (50 - s.v.asm) / 120 - bonus;
@@ -452,20 +474,20 @@ function impeach(s, r, bonus) {
 }
 
 // ===== 상시 정책 =====
-// bill: 국회 표결 필요(협치 지표로 가결 확률 결정), cd: 재사용 대기(주)
+// bill: 국회 표결 필요(국회 관계 지표로 가결 확률 결정), cd: 재사용 대기(주)
 const POLICIES = [
   { id: 'cash', l: '민생지원금 지급', d: '전 국민 1인당 25만 원', fx: 'wel+1 sup+1 bud-2', bill: true, cd: 39, hd: '민생지원금 지급안' },
   { id: 'welfare', l: '복지 확대', d: '기초연금·아동수당 인상', fx: 'wel+2 bud-2 leg+0', bill: true, cd: 52, lean: 'p', hd: '복지 확대법' },
   { id: 'corp_up', l: '법인세 인상', d: '대기업 최고세율 +3%p', fx: 'bud+2 eco-1', bill: true, cd: 52, lean: 'p', hd: '법인세 인상안' },
   { id: 'corp_down', l: '법인세 인하', d: '투자 촉진 감세', fx: 'eco+1 bud-2', bill: true, cd: 52, lean: 'c', hd: '법인세 인하안' },
-  { id: 'dereg', l: '규제 완화 패키지', d: '신산업 규제 일괄 정비', fx: 'eco+1 wel-0', bill: true, cd: 39, lean: 'c', hd: '규제 완화 패키지' },
-  { id: 'supp', l: '추경 편성', d: '경기 부양 추가 예산', fx: 'eco+1 wel+0 bud-2', bill: true, cd: 39, hd: '추가경정예산안' },
-  { id: 'austerity', l: '지출 구조조정', d: '나라 곳간 채우기', fx: 'bud+2 wel-1 sup-0', bill: true, cd: 39, hd: '재정 건전화법' },
+  { id: 'dereg', l: '규제 풀기', d: '새 산업을 막는 규제 정리', fx: 'eco+1 wel-0', bill: true, cd: 39, lean: 'c', hd: '규제 완화법' },
+  { id: 'supp', l: '추가 예산 편성', d: '경기를 살릴 돈 더 풀기', fx: 'eco+1 wel+0 bud-2', bill: true, cd: 39, hd: '추가 예산안' },
+  { id: 'austerity', l: '나라 지출 줄이기', d: '나라 곳간 채우기', fx: 'bud+2 wel-1 sup-0', bill: true, cd: 39, hd: '지출 절감안' },
   { id: 'defense', l: '국방비 증액', d: '첨단 전력 확충', fx: 'sec+2 bud-1', bill: true, cd: 52, hd: '국방비 증액안' },
-  { id: 'summit_opp', l: '여야 영수회담', d: '야당 대표와 마주 앉는다', fx: 'asm+1', bill: false, cd: 26, hd: '여야 영수회담' },
+  { id: 'summit_opp', l: '야당 대표와 회담', d: '마주 앉아 담판을 짓는다', fx: 'asm+1', bill: false, cd: 26, hd: '야당 대표와 회담' },
   { id: 'press', l: '대국민 기자회견', d: '각본 없이 질문을 받는다', fx: 'med+1 sup+0', bill: false, cd: 26, hd: '대국민 기자회견' },
   { id: 'tour', l: '정상 외교 순방', d: '동맹국과 이웃 정상 연쇄 회담', fx: 'sec+1 bud-0', bill: false, cd: 26, hd: '정상 외교 순방' },
-  { id: 'reshuffle', l: '개각', d: '분위기 쇄신용 인사', fx: 'cro-1 sup+0 asm+0', bill: false, cd: 52, hd: '개각' }
+  { id: 'reshuffle', l: '장관 교체', d: '분위기를 바꾸는 인사', fx: 'cro-1 sup+0 asm+0', bill: false, cd: 52, hd: '장관 교체' }
 ];
 const PO = Object.fromEntries(POLICIES.map(p => [p.id, p]));
 function passChance(s) { return Math.max(0.08, Math.min(0.92, 0.08 + s.v.asm * 0.0095)); }
@@ -631,10 +653,10 @@ function tick(s) {
     if (r() < b.p) {
       const d = applyFx(s, r, p.fx);
       leanAdj(s, r, p.lean, d);
-      feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 가결 확률 ${Math.round(b.p * 100)}%였다`, d);
+      feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     } else {
       const d = applyFx(s, r, 'sup-0');
-      feed(s, 'bill-no', `${p.hd} 국회 부결`, `야당 반대로 무산 · 가결 확률 ${Math.round(b.p * 100)}%였다`, d);
+      feed(s, 'bill-no', `${p.hd} 국회 통과 실패`, `야당 반대로 무산 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     }
   }
   s.bills = s.bills.filter(b => b.at > s.week);
@@ -660,7 +682,7 @@ function propose(s, id) {
   if (p.bill) {
     const pc = passChance(s);
     s.bills.push({ id, at: s.week + ri(r, 2, 4), p: pc });
-    feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 협치 수준으로 가결 확률 ${Math.round(pc * 100)}%`);
+    feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 국회 관계로 보면 통과 확률 ${Math.round(pc * 100)}%`);
     return 'bill';
   }
   let fx = p.fx, t = p.hd, sub = p.d;
@@ -760,7 +782,7 @@ function summarize(s, title) {
   const sc = SCENARIOS[s.sc];
   const n = 20 + (s.no || 1);
   const out = [];
-  out.push(`${s.party} 소속 제${n}대 대통령 ${josa(s.name, '은는')} 지지율 ${s.v0.sup}%로 ${s.minority ? '여소야대' : '여대야소'} 국회, ${sc.t}에 취임했다.`);
+  out.push(`${s.party} 소속 제${n}대 대통령 ${josa(s.name, '은는')} 지지율 ${s.v0.sup}%로 ${s.minority ? '야당이 다수인' : '여당이 다수인'} 국회, ${sc.t}에 취임했다.`);
   const picks = s.log.filter(x => x.id !== 'retire').slice().sort((a, b) => b.impact - a.impact).slice(0, 4).sort((a, b) => a.q - b.q);
   const lead = ['임기 첫해에는', '임기 2년 차에는', '임기 3년 차에는', '임기 4년 차에는', '임기 마지막 해에는'];
   let lastY = -1;
@@ -815,13 +837,14 @@ function renderStart() {
   app.innerHTML = `
   <section class="hero">
     <div>
-      <p class="kicker">한율공화국 대통령 시뮬레이션</p>
-      <h1>5천만분의 1</h1>
-      <p class="lede">오늘 당신은 한율공화국의 대통령이 된다. 취임 당시의 경제도, 국회 의석도 고를 수 없다. 시간은 멈추지 않고 흐르고, 결정의 순간은 예고 없이 찾아온다.</p>
+      <p class="kicker">가상 정치 시뮬레이션</p>
+      <h1>지정생존자</h1>
+      <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
+      <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
       <button class="primary" id="go">취임하기</button>
       <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
     </div>
-    ${sceneBox({ k: 'title', t: '취임식 날 아침, 대통령실 앞 광장' }, '서경 · 대통령실')}
+    ${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}
   </section>
   <section class="memorial">
     <h2>역대 대통령 기념관</h2>
@@ -837,12 +860,12 @@ function renderInaug() {
   app.className = 'wrap';
   app.innerHTML = `
   <section class="inaug">
-    <p class="kicker">제${20 + S.no}대 대통령 취임 준비</p>
+    <p class="kicker">지정생존자에서 제${20 + S.no}대 대통령으로</p>
     <h1>${esc(sc.t)}, 당신이 취임한다</h1>
     <div class="cards">
       <div class="card"><span class="mu">국정 상황</span><b>${esc(sc.t)}</b><p>${esc(sc.d)}</p></div>
       <div class="card"><span class="mu">출발 지지율</span><b class="big">${S.v.sup}%</b><p>당선 직후의 기대감이다.</p></div>
-      <div class="card"><span class="mu">국회</span><b>${S.minority ? '여소야대' : '여대야소'}</b><p>제1야당은 ${esc(S.opp)}이다.</p></div>
+      <div class="card"><span class="mu">국회</span><b>${S.minority ? '야당이 더 많다' : '여당이 더 많다'}</b><p>가장 큰 야당은 ${esc(S.opp)}이다.</p></div>
     </div>
     <div class="form">
       <div><label for="pname">대통령 이름</label><input id="pname" maxlength="8" placeholder="한지윤" autocomplete="off"></div>
@@ -864,7 +887,7 @@ function renderGame() {
   app.className = 'game';
   app.innerHTML = `
   <div class="topbar"><div class="tb">
-    <span class="logo">5천만분의 <em>1</em></span>
+    <span class="logo">지정생존자</span>
     <span class="mon"><b id="t-mon"></b><small>개월째</small></span>
     <span class="when"><span id="t-when"></span><span class="prog"><i id="t-prog"></i></span></span>
     <div class="ctl">
@@ -894,7 +917,7 @@ function renderGame() {
         </div>
       </section>
       <section class="box"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
-        <details><summary>지표는 무엇을 뜻하나요?</summary><p class="sm mu">지지율이 두 분기 연속 5% 아래면 임기가 끝난다. 재정이 30 아래면 경제가 매 분기 깎인다. 국회 협치가 높을수록 법안이 잘 통과된다. 언론 관계, 측근 리스크, 역사적 유산은 숨어 있다가 퇴임 때 공개된다.</p></details>
+        <details><summary>지표는 무엇을 뜻하나요?</summary><p class="sm mu">지지율이 석 달 동안 두 번 연속 5% 아래면 임기가 끝난다. 나라 살림이 30 아래면 경제가 석 달마다 깎인다. 국회 관계가 좋을수록 법안이 잘 통과된다. 오른쪽 아래 ? 버튼에 더 자세한 설명이 있다. 언론 관계, 측근 리스크, 역사적 유산은 숨어 있다가 퇴임 때 공개된다.</p></details>
       </section>
     </aside>
     <div class="col">
@@ -917,7 +940,7 @@ function renderGame() {
   update();
 }
 
-const FOCUS_D = { eco: '매 분기 경제 +2, 재정 -1', wel: '매 분기 민생·복지 +2, 재정 -1', sec: '매 분기 안보·외교 +2, 재정 -1', asm: '매 분기 국회 협치 +2' };
+const FOCUS_D = { eco: '석 달마다 경제 +2, 나라 살림 -1', wel: '석 달마다 민생·복지 +2, 나라 살림 -1', sec: '석 달마다 안보·외교 +2, 나라 살림 -1', asm: '석 달마다 국회 관계 +2' };
 function rel(v, words) { return v >= 60 ? words[0] : v >= 40 ? words[1] : v >= 25 ? words[2] : words[3]; }
 
 function update() {
@@ -936,12 +959,12 @@ function update() {
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
   const pc = Math.round(passChance(S) * 100);
-  $('g-pass').textContent = `지금 법안 가결 확률 ${pc}%`;
+  $('g-pass').textContent = `지금 법안 통과 확률 ${pc}%`;
   setHTML('g-pol', POLICIES.map(p => {
     const pend = S.bills.some(b => b.id === p.id);
     const left = (S.cd[p.id] || 0) - w;
     const dis = pend || left > 0 || S.phase !== 'run';
-    const st = pend ? '국회 표결 대기' : left > 0 ? `${left}주 뒤 다시 가능` : p.bill ? `국회 표결 필요 · ${pc}%` : '즉시 시행';
+    const st = pend ? '국회 표결 기다리는 중' : left > 0 ? `${left}주 뒤 다시 가능` : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
     return `<button class="pb" data-pol="${p.id}" ${dis ? 'disabled' : ''}><b>${p.l}</b><span>${p.d}</span><em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
   setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
@@ -954,7 +977,7 @@ function update() {
   setHTML('g-lead', LEADERS.map(([r, n], i) => `<li><b>${n}</b><span class="mu sm">${r}</span><span class="sm">${i === 3 ? rel(S.v.sec, ['대화 신호', '탐색전', '도발 위협', '군사 긴장']) : rel(S.v.sec + (i === 1 ? -8 : 4), ['우호적', '실리 외교', '불편한 관계', '갈등 고조'])}</span></li>`).join(''));
   const cal = [];
   if (w < 104) cal.push(['중간선거', `${104 - w}주 남음`]);
-  S.bills.forEach(b => cal.push([PO[b.id].hd + ' 표결', `${Math.max(0, b.at - w)}주 뒤 · 가결 확률 ${Math.round(b.p * 100)}%`]));
+  S.bills.forEach(b => cal.push([PO[b.id].hd + ' 표결', `${Math.max(0, b.at - w)}주 뒤 · 통과 확률 ${Math.round(b.p * 100)}%`]));
   cal.push(['임기 종료', `${260 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
   renderModal();
@@ -1041,7 +1064,7 @@ function renderEnd() {
   </section>`;
   $('again').onclick = () => { S = null; view = 'start'; save(); render(); };
   $('copy').onclick = async () => {
-    const txt = `[5천만분의 1] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n상위 ${top}%`;
+    const txt = `[지정생존자] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n상위 ${top}%`;
     try { await navigator.clipboard.writeText(txt); $('copied').textContent = '복사했다'; } catch (e) { $('copied').textContent = '복사가 막혔다. 위 글을 직접 선택해 복사하세요.'; }
   };
 }
@@ -1061,6 +1084,92 @@ function render() {
   if (view === 'end') return renderEnd();
   renderGame();
 }
+// ---------- 도움말 ----------
+const T = (term, desc, game) => `<div class="term"><dt>${term}</dt><dd>${desc}${game ? `<span class="ingame">게임에서는 ${game}</span>` : ''}</dd></div>`;
+const HELP = `
+<div class="hhead"><h2 id="help-t">도움말</h2><button class="hclose" id="help-x" aria-label="도움말 닫기">닫기</button></div>
+<nav class="hnav">${[['h-how', '게임 방법'], ['h-stat', '지표'], ['h-pol', '정치 상식'], ['h-eco', '경제 상식'], ['h-sec', '외교·안보']].map(([i, n]) => `<a href="#${i}" data-jump="${i}">${n}</a>`).join('')}</nav>
+<div class="hbody">
+<section id="h-how"><h3>게임 방법</h3>
+<ol class="steps">
+<li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
+<li><b>결정의 순간이 온다.</b> 석 달에 한 번쯤 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. "자동 결정"을 켜면 알아서 고른다.</li>
+<li><b>정책은 언제든 낼 수 있다.</b> 오른쪽 상시 정책 중 법안은 국회에 내면 2~4주 뒤 표결한다. 국회 관계가 좋을수록 통과될 확률이 높다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다. 한 번 쓴 정책은 몇 주 기다려야 다시 쓸 수 있다.</li>
+<li><b>국정 기조를 정한다.</b> 고른 분야가 석 달마다 조금씩 오른다. 대신 나라 살림이 조금 든다.</li>
+<li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
+<li><b>5년이 지나면 평가를 받는다.</b> S부터 F까지 등급, 별칭, 임기 요약문이 나온다. 지지율이 바닥을 치거나 탄핵되면 일찍 끝난다.</li>
+</ol></section>
+<section id="h-stat"><h3>지표</h3><dl>
+${T('지지율', '국민 중 대통령이 일을 잘한다고 보는 사람의 비율이다.', '석 달 동안 두 번 연속 5% 아래로 떨어지면 물러나야 한다.')}
+${T('경제', '일자리, 성장, 주가처럼 나라 경기가 얼마나 좋은지를 합친 점수다.')}
+${T('민생·복지', '서민들의 살림살이와 나라가 어려운 사람을 얼마나 돕는지를 뜻한다.')}
+${T('안보·외교', '나라를 지키는 힘과 다른 나라와의 관계다.')}
+${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 뜻한다.', '법안 통과 확률이 이 지표로 정해진다.')}
+${T('나라 살림', '정부가 쓸 수 있는 돈의 여유다. 세금을 더 걷으면 오르고, 돈을 풀면 내려간다.', '30 아래로 내려가면 경제가 석 달마다 깎인다.')}
+${T('숨은 지표 3개', '언론 관계, 측근 리스크(측근이 사고를 칠 위험), 역사적 유산(먼 훗날의 평가)은 보이지 않다가 퇴임 때 공개된다.')}
+</dl></section>
+<section id="h-pol"><h3>정치 상식</h3><dl>
+${T('여당', '대통령이 속한 정당이다. 정부와 같은 편이라 대체로 정부 정책에 찬성한다.')}
+${T('야당', '대통령이 속하지 않은 정당이다. 정부를 감시하고 비판하는 역할을 한다. 가장 큰 야당을 제1야당이라 부른다.')}
+${T('여소야대 · 여대야소', '국회 의석이 야당이 더 많으면 여소야대, 여당이 더 많으면 여대야소다. 여소야대면 법을 통과시키기 어렵다.')}
+${T('국회', '국민이 뽑은 국회의원이 모여 법을 만들고 나라 예산을 정하는 곳이다.')}
+${T('법안 · 표결', '법안은 새로 만들거나 고치려는 법의 초안이다. 국회의원들이 찬반 투표(표결)를 한다.')}
+${T('가결 · 부결', '표결에서 찬성이 많아 통과되면 가결, 반대가 많아 무산되면 부결이다.')}
+${T('거부권', '국회가 통과시킨 법을 대통령이 받아들이지 않고 다시 국회로 돌려보내는 권한이다.')}
+${T('특검', '특별검사의 줄임말이다. 권력자와 얽힌 사건을 정부와 독립된 검사가 따로 수사하게 하는 제도다.')}
+${T('탄핵', '대통령 같은 고위 공직자가 법을 크게 어겼을 때 국회가 물러나게 하는 절차다. 국회에서 가결되면 대통령은 바로 일을 멈춘다.')}
+${T('총선 · 중간선거', '국회의원을 뽑는 선거를 총선이라 한다. 대통령 임기 중간에 치러져 정부에 대한 중간 평가가 된다.', '2년 차에 치르며, 결과에 따라 국회 관계가 크게 바뀐다.')}
+${T('공약', '선거 때 당선되면 하겠다고 국민에게 한 약속이다.')}
+${T('국무총리 · 장관', '국무총리는 대통령을 도와 정부 부처들을 이끈다. 장관은 각 부처(경제, 국방, 교육 등)의 책임자다.')}
+${T('비서실장', '대통령 곁에서 일정과 보좌진을 챙기는 최측근이다.')}
+${T('레임덕', '임기 말 대통령의 힘이 빠져 말이 잘 먹히지 않는 상태다.', '임기 4년 차부터 국회 관계가 조금씩 떨어진다.')}
+${T('보수 · 진보', '보수는 시장과 전통, 안보를 중시하는 편이고, 진보는 분배와 복지, 변화를 중시하는 편이다. 어느 쪽이 옳다는 뜻은 아니다.', '내 정당 성향과 맞는 선택을 하면 지지층이 좋아한다.')}
+</dl></section>
+<section id="h-eco"><h3>경제 상식</h3><dl>
+${T('경제 성장률', '나라 전체가 1년 동안 번 돈이 작년보다 몇 % 늘었는지를 뜻한다. 높을수록 경기가 좋다는 신호다.')}
+${T('물가 상승률', '물건값이 1년 전보다 몇 % 올랐는지다. 너무 높으면 월급은 그대로인데 생활비만 오른다.')}
+${T('최저임금', '일한 사람에게 1시간에 최소한 이만큼은 줘야 한다고 법으로 정한 금액이다.')}
+${T('법인세', '회사가 번 돈에 매기는 세금이다. 올리면 나라 수입이 늘고, 내리면 기업 투자가 늘 수 있다.')}
+${T('예산 · 추가 예산', '예산은 정부가 1년 동안 쓸 돈의 계획이다. 해마다 국회가 정한다. 갑자기 돈이 더 필요하면 추가 예산(추경)을 짠다.')}
+${T('국가 부채', '나라가 진 빚이다. 돈을 많이 풀수록 늘어난다.')}
+${T('규제', '기업이나 개인이 하면 안 되는 일을 정해 둔 규칙이다. 풀면 사업하기 쉬워지지만 안전이나 공정이 흔들릴 수 있다.')}
+${T('국민연금', '일할 때 조금씩 돈을 내고, 나이 들어 매달 돌려받는 제도다. 받는 사람이 늘고 내는 사람이 줄면 기금이 바닥난다.')}
+${T('합계출산율', '여성 한 명이 평생 낳을 것으로 보는 아이 수다. 2.1명은 돼야 인구가 유지된다.')}
+${T('환율', '우리 돈과 다른 나라 돈을 바꾸는 비율이다. 환율이 오르면 수입품이 비싸진다.')}
+${T('전세 · 전세사기', '집주인에게 큰돈을 맡기고 월세 없이 사는 방식이 전세다. 집주인이 그 돈을 돌려주지 않고 사라지는 것이 전세사기다.')}
+</dl></section>
+<section id="h-sec"><h3>외교·안보</h3><dl>
+${T('동맹', '전쟁 같은 위기 때 서로 돕기로 약속한 나라 사이의 관계다.')}
+${T('방위비 분담금', '우리 땅에 머무는 동맹국 군대의 비용 중 우리가 내는 몫이다.')}
+${T('연합훈련', '동맹국 군대와 함께 하는 군사 훈련이다. 상대편 나라는 이를 위협으로 보고 반발하기도 한다.')}
+${T('정상회담', '나라의 최고 지도자끼리 만나 이야기하는 회담이다.')}
+${T('수출 규제', '다른 나라에 특정 물건을 팔지 못하게 막는 조치다. 외교 갈등 때 압박 수단으로 쓰인다.')}
+${T('업무개시명령', '파업으로 나라 경제가 크게 흔들릴 때 정부가 일터로 돌아가라고 내리는 명령이다.')}
+</dl></section>
+<p class="sm mu">게임 속 나라, 정당, 인물은 모두 가상이다. 정치 상식 설명은 이해를 돕기 위해 쉽게 줄여 쓴 것이다.</p>
+</div>`;
+let helpWasRunning = false;
+function openHelp() {
+  const h = $('help');
+  if (!h.innerHTML) h.innerHTML = `<div class="hpanel" role="dialog" aria-modal="true" aria-labelledby="help-t">${HELP}</div>`;
+  helpWasRunning = running && view === 'game';
+  if (helpWasRunning) { stop(); update(); }
+  h.hidden = false;
+  $('help-x').focus();
+}
+function closeHelp() {
+  $('help').hidden = true;
+  if (helpWasRunning && S && S.phase === 'run') { play(); update(); }
+  $('helpbtn').focus();
+}
+$('helpbtn').onclick = openHelp;
+$('help').addEventListener('click', e => {
+  if (e.target.id === 'help' || e.target.id === 'help-x') return closeHelp();
+  const j = e.target.closest('[data-jump]');
+  if (j) { e.preventDefault(); const hb = $('help').querySelector('.hbody'), t = document.getElementById(j.dataset.jump); if (hb && t) hb.scrollTop = t.offsetTop - 4; }
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('help').hidden) closeHelp(); });
+
 app.addEventListener('click', e => {
   if (view !== 'game' || !S) return;
   const f = e.target.closest('[data-f]'); if (f) { S.focus = f.dataset.f; save(); update(); return; }

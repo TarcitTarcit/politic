@@ -1,7 +1,7 @@
-// ===== 한율공화국 대통령 : 게임 엔진 (DOM 없음) =====
+// ===== 지정생존자 : 게임 엔진 (DOM 없음) =====
 const STATS = [
   ['sup', '지지율'], ['eco', '경제'], ['wel', '민생·복지'],
-  ['sec', '안보·외교'], ['asm', '국회 협치'], ['bud', '재정']
+  ['sec', '안보·외교'], ['asm', '국회 관계'], ['bud', '나라 살림']
 ];
 const HIDDEN = [['med', '언론 관계'], ['cro', '측근 리스크'], ['leg', '역사적 유산']];
 const VIS = STATS.map(s => s[0]);
@@ -21,7 +21,7 @@ const TONES = [
 ];
 
 const PRIORITIES = [
-  ['eco', '경제 살리기'], ['wel', '민생 챙기기'], ['sec', '안보·외교'], ['asm', '여야 협치']
+  ['eco', '경제 살리기'], ['wel', '민생 챙기기'], ['sec', '안보·외교'], ['asm', '야당과 대화']
 ];
 
 // 효과 표기: 'sup+2 eco-1' → 레벨 1~3의 무작위 폭
@@ -47,7 +47,7 @@ const EVENTS = [
     b: '총리와 장관 18명을 지명해야 한다. 캠프 공신들은 자리를 기대하고, 야당은 "코드 인사면 청문회에서 낙마시키겠다"고 벼른다.',
     ch: [
       { l: '캠프 측근 중심으로', fx: 'asm-1 cro+3 sup+1', fl: ['crony_cabinet'], hd: '"믿을 사람과 함께" 측근 중심 내각 출범', m: '믿을 만한 측근들로 첫 내각을 꾸렸다' },
-      { l: '야당 인사 포함 탕평', fx: 'asm+2 sup-1 med+1', hd: '야당 출신 장관 3명 깜짝 발탁', m: '야당 인사까지 품은 탕평 내각으로 출발했다' },
+      { l: '야당 인사도 고루 기용', fx: 'asm+2 sup-1 med+1', hd: '야당 출신 장관 3명 깜짝 발탁', m: '야당 인사까지 고루 품은 내각으로 출발했다' },
       { l: '관료·전문가 위주', fx: 'eco+1 med+1 leg-1', fl: ['expert_cabinet'], hd: '"실무형 내각" 관료 출신이 절반 넘어', m: '정치색을 뺀 실무형 내각으로 출발했다' }
     ] },
   { id: 'press100', q: 2, t: '취임 100일 기자회견', tag: '정기',
@@ -110,7 +110,7 @@ const EVENTS = [
       { l: '선거와 거리를 둔다', fx: 'med+1', x: (s, r) => midterm(s, r, -4) }
     ] },
   { id: 'pension', q: 9, t: '국민연금 고갈 전망', tag: '연금',
-    b: '재정추계 결과 연금기금이 2055년에 바닥난다. 20대는 "내기만 하고 못 받는다", 60대는 "깎으면 안 된다"고 맞선다.',
+    b: '정부 계산으로는 국민연금 기금이 2055년에 바닥난다. 20대는 "내기만 하고 못 받는다", 60대는 "깎으면 안 된다"고 맞선다.',
     ch: [
       { l: '더 내고 덜 받는 개혁', fx: 'sup-2 bud+2 leg+3', fl: ['pension_reform'], hd: '연금 개혁안 통과… "욕먹을 각오했다"', m: '지지율을 깎아 먹으면서도 더 내고 덜 받는 연금 개혁을 해냈다' },
       { l: '보험료만 소폭 인상', fx: 'sup-1 bud+1 leg+1', hd: '보험료 1%p 인상… "반쪽 개혁"', m: '연금 보험료를 조금 올리는 반쪽 개혁에 그쳤다' },
@@ -157,10 +157,10 @@ const EVENTS = [
     ] },
   { id: 'strike', w: 2, cond: s => true, t: '화물 노조 총파업', tag: '노동', crisis: true,
     weight: s => s.f.wage_freeze ? 3 : 1,
-    b: '안전운임제 일몰에 반발한 화물연대가 총파업에 들어갔다. 항만 물동량이 평소의 20%로 떨어졌다.',
+    b: '화물 기사의 최저 운임을 보장하던 제도가 끝나자 화물 노조가 총파업에 들어갔다. 항만 물동량이 평소의 20%로 떨어졌다.',
     ch: [
       { l: '업무개시명령 발동', fx: 'eco+1', lean: 'c', hd: '사상 첫 화물 업무개시명령', m: '화물 총파업에 업무개시명령으로 강경 대응했다' },
-      { l: '안전운임제 연장 합의', fx: 'wel+1 eco-1', lean: 'p', hd: '안전운임제 3년 연장… 파업 철회', m: '안전운임제를 연장하며 화물 파업을 대화로 풀었다' },
+      { l: '최저 운임 제도 연장 합의', fx: 'wel+1 eco-1', lean: 'p', hd: '최저 운임 제도 3년 연장… 파업 철회', m: '최저 운임 제도를 연장하며 화물 파업을 대화로 풀었다' },
       { l: '장기전으로 방치', fx: 'eco-2', ev: true, chain: ['strike_recur', 1, 1], hd: '파업 2주째… 정부는 "지켜보겠다"', m: '화물 파업을 손 놓고 지켜봤다' }
     ] },
   { id: 'disaster', w: 2, t: '도심 대형 참사', tag: '재난', crisis: true,
@@ -211,7 +211,7 @@ const EVENTS = [
   { id: 'closures', t: '자영업 폐업 증가', tag: '민생', b: '최저임금 인상 뒤 소상공인 폐업이 지난해보다 18% 늘었다는 통계가 나왔다.',
     ch: [
       { l: '소상공인 지원금 지급', fx: 'bud-1 wel+1', hd: '소상공인 일자리안정자금 확대', m: '' },
-      { l: '구조조정의 진통으로 본다', fx: 'sup-1 eco+1', ev: true, hd: '정부 "일시적 진통"', m: '' }
+      { l: '시장이 바뀌는 과정으로 본다', fx: 'sup-1 eco+1', ev: true, hd: '정부 "일시적 진통"', m: '' }
     ] },
   { id: 'prosecutor_quit', t: '검찰총장 사퇴', tag: '사법', b: '수사권 분리에 반발한 검찰총장이 사표를 던지고 "민주주의의 위기"라고 말했다. 후임을 정해야 한다.',
     ch: [
@@ -283,7 +283,7 @@ function midterm(s, r, bonus) {
   s.f.midterm_done = true;
   if (score >= 48) { s.mid = 'win'; return { fx: 'asm+3 sup+1', hd: '여당 과반 압승… 국정 동력 확보', m: '중간선거에서 압승해 국정 동력을 얻었다', mood: 'good' }; }
   if (score >= 36) { s.mid = 'tie'; return { fx: 'asm+1', hd: '중간선거 여야 박빙… 현상 유지', m: '중간선거에서는 본전을 지켰다' }; }
-  s.mid = 'lose'; return { fx: 'asm-3 sup-1', hd: '여당 참패… "정권 심판" 민심', m: '중간선거에서 참패하며 여소야대에 갇혔다', mood: 'bad' };
+  s.mid = 'lose'; return { fx: 'asm-3 sup-1', hd: '여당 참패… "정권 심판" 민심', m: '중간선거에서 참패하며 야당이 다수인 국회에 갇혔다', mood: 'bad' };
 }
 function impeach(s, r, bonus) {
   const pass = 0.25 + (50 - s.v.sup) / 100 + (50 - s.v.asm) / 120 - bonus;
@@ -295,20 +295,20 @@ function impeach(s, r, bonus) {
 }
 
 // ===== 상시 정책 =====
-// bill: 국회 표결 필요(협치 지표로 가결 확률 결정), cd: 재사용 대기(주)
+// bill: 국회 표결 필요(국회 관계 지표로 가결 확률 결정), cd: 재사용 대기(주)
 const POLICIES = [
   { id: 'cash', l: '민생지원금 지급', d: '전 국민 1인당 25만 원', fx: 'wel+1 sup+1 bud-2', bill: true, cd: 39, hd: '민생지원금 지급안' },
   { id: 'welfare', l: '복지 확대', d: '기초연금·아동수당 인상', fx: 'wel+2 bud-2 leg+0', bill: true, cd: 52, lean: 'p', hd: '복지 확대법' },
   { id: 'corp_up', l: '법인세 인상', d: '대기업 최고세율 +3%p', fx: 'bud+2 eco-1', bill: true, cd: 52, lean: 'p', hd: '법인세 인상안' },
   { id: 'corp_down', l: '법인세 인하', d: '투자 촉진 감세', fx: 'eco+1 bud-2', bill: true, cd: 52, lean: 'c', hd: '법인세 인하안' },
-  { id: 'dereg', l: '규제 완화 패키지', d: '신산업 규제 일괄 정비', fx: 'eco+1 wel-0', bill: true, cd: 39, lean: 'c', hd: '규제 완화 패키지' },
-  { id: 'supp', l: '추경 편성', d: '경기 부양 추가 예산', fx: 'eco+1 wel+0 bud-2', bill: true, cd: 39, hd: '추가경정예산안' },
-  { id: 'austerity', l: '지출 구조조정', d: '나라 곳간 채우기', fx: 'bud+2 wel-1 sup-0', bill: true, cd: 39, hd: '재정 건전화법' },
+  { id: 'dereg', l: '규제 풀기', d: '새 산업을 막는 규제 정리', fx: 'eco+1 wel-0', bill: true, cd: 39, lean: 'c', hd: '규제 완화법' },
+  { id: 'supp', l: '추가 예산 편성', d: '경기를 살릴 돈 더 풀기', fx: 'eco+1 wel+0 bud-2', bill: true, cd: 39, hd: '추가 예산안' },
+  { id: 'austerity', l: '나라 지출 줄이기', d: '나라 곳간 채우기', fx: 'bud+2 wel-1 sup-0', bill: true, cd: 39, hd: '지출 절감안' },
   { id: 'defense', l: '국방비 증액', d: '첨단 전력 확충', fx: 'sec+2 bud-1', bill: true, cd: 52, hd: '국방비 증액안' },
-  { id: 'summit_opp', l: '여야 영수회담', d: '야당 대표와 마주 앉는다', fx: 'asm+1', bill: false, cd: 26, hd: '여야 영수회담' },
+  { id: 'summit_opp', l: '야당 대표와 회담', d: '마주 앉아 담판을 짓는다', fx: 'asm+1', bill: false, cd: 26, hd: '야당 대표와 회담' },
   { id: 'press', l: '대국민 기자회견', d: '각본 없이 질문을 받는다', fx: 'med+1 sup+0', bill: false, cd: 26, hd: '대국민 기자회견' },
   { id: 'tour', l: '정상 외교 순방', d: '동맹국과 이웃 정상 연쇄 회담', fx: 'sec+1 bud-0', bill: false, cd: 26, hd: '정상 외교 순방' },
-  { id: 'reshuffle', l: '개각', d: '분위기 쇄신용 인사', fx: 'cro-1 sup+0 asm+0', bill: false, cd: 52, hd: '개각' }
+  { id: 'reshuffle', l: '장관 교체', d: '분위기를 바꾸는 인사', fx: 'cro-1 sup+0 asm+0', bill: false, cd: 52, hd: '장관 교체' }
 ];
 const PO = Object.fromEntries(POLICIES.map(p => [p.id, p]));
 function passChance(s) { return Math.max(0.08, Math.min(0.92, 0.08 + s.v.asm * 0.0095)); }
@@ -474,10 +474,10 @@ function tick(s) {
     if (r() < b.p) {
       const d = applyFx(s, r, p.fx);
       leanAdj(s, r, p.lean, d);
-      feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 가결 확률 ${Math.round(b.p * 100)}%였다`, d);
+      feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     } else {
       const d = applyFx(s, r, 'sup-0');
-      feed(s, 'bill-no', `${p.hd} 국회 부결`, `야당 반대로 무산 · 가결 확률 ${Math.round(b.p * 100)}%였다`, d);
+      feed(s, 'bill-no', `${p.hd} 국회 통과 실패`, `야당 반대로 무산 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     }
   }
   s.bills = s.bills.filter(b => b.at > s.week);
@@ -503,7 +503,7 @@ function propose(s, id) {
   if (p.bill) {
     const pc = passChance(s);
     s.bills.push({ id, at: s.week + ri(r, 2, 4), p: pc });
-    feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 협치 수준으로 가결 확률 ${Math.round(pc * 100)}%`);
+    feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 국회 관계로 보면 통과 확률 ${Math.round(pc * 100)}%`);
     return 'bill';
   }
   let fx = p.fx, t = p.hd, sub = p.d;
@@ -603,7 +603,7 @@ function summarize(s, title) {
   const sc = SCENARIOS[s.sc];
   const n = 20 + (s.no || 1);
   const out = [];
-  out.push(`${s.party} 소속 제${n}대 대통령 ${josa(s.name, '은는')} 지지율 ${s.v0.sup}%로 ${s.minority ? '여소야대' : '여대야소'} 국회, ${sc.t}에 취임했다.`);
+  out.push(`${s.party} 소속 제${n}대 대통령 ${josa(s.name, '은는')} 지지율 ${s.v0.sup}%로 ${s.minority ? '야당이 다수인' : '여당이 다수인'} 국회, ${sc.t}에 취임했다.`);
   const picks = s.log.filter(x => x.id !== 'retire').slice().sort((a, b) => b.impact - a.impact).slice(0, 4).sort((a, b) => a.q - b.q);
   const lead = ['임기 첫해에는', '임기 2년 차에는', '임기 3년 차에는', '임기 4년 차에는', '임기 마지막 해에는'];
   let lastY = -1;
