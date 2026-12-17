@@ -4,13 +4,14 @@ const app = $('app');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NAMES = Object.fromEntries([...STATS, ...HIDDEN]);
 const LEADERS = [['대서양연방 대통령', '하워드 클라인'], ['대륙국 주석', '룽전위'], ['열도국 총리', '사카모토 레이'], ['북율 국무위원장', '리창혁']];
+let held = false;
 let S = null, view = 'start', spd = 1, running = false, ff = false, auto = false, acc = 0, autoT = null, autoKey = null;
 
 const store = {
   get() { try { return JSON.parse(localStorage.getItem('hanyul-presidents') || '[]'); } catch (e) { return []; } },
   add(x) { try { const a = store.get(); a.unshift(x); localStorage.setItem('hanyul-presidents', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
 };
-function save() { window.claude?.hot?.snapshot?.(() => ({ S, view, spd })); }
+function save() { window.claude?.hot?.snapshot?.(() => ({ S, view, spd, held })); }
 
 const START = new Date(2027, 4, 10);
 function dateOf(w) { const d = new Date(START); d.setDate(d.getDate() + w * 7); return d; }
@@ -93,6 +94,7 @@ function renderGame() {
       <button id="c-quit">나가기</button>
     </div>
   </div></div>
+  <div class="heldbar" id="heldbar" hidden></div>
   <div class="cols">
     <aside class="col">
       <section class="pcard">
@@ -101,12 +103,9 @@ function renderGame() {
           <div class="ptop"><div class="avatar" aria-hidden="true">${esc(S.name.slice(0, 1))}</div><h2>${esc(S.name)}</h2></div>
           <dl>
             <dt>소속</dt><dd>${esc(S.party)}</dd>
-            <dt>성향</dt><dd>${S.lean === 'c' ? '보수' : '진보'}</dd>
             <dt>나이</dt><dd>${S.prof.age}세</dd>
             <dt>출신</dt><dd>${esc(S.prof.home)}</dd>
-            <dt>전 직업</dt><dd>${esc(S.prof.job)}</dd>
             <dt>학력</dt><dd>${esc(S.prof.edu)}</dd>
-            <dt>기질</dt><dd>${esc(S.prof.trait)}</dd>
             <dt>취임 상황</dt><dd>${esc(SCENARIOS[S.sc].t)}</dd>
           </dl>
         </div>
@@ -179,14 +178,21 @@ function update() {
 }
 
 function renderModal() {
-  const m = $('modal');
-  if (S.phase !== 'event') { m.hidden = true; m.__id = null; return; }
+  const m = $('modal'), hb = $('heldbar');
+  if (S.phase !== 'event') { m.hidden = true; m.__id = null; hb.hidden = true; held = false; return; }
+  if (held) {
+    m.hidden = true; m.__id = null;
+    setHTML('heldbar', `<span class="hl">보류 중인 결정</span><b>${esc(EV[S.cur].t)}</b><span class="mu sm">결정하기 전까지 시간이 멈춰 있다</span><button id="ev-resume" class="primary">다시 보기</button>`);
+    hb.hidden = false;
+    return;
+  }
+  hb.hidden = true;
   const key = S.cur + '@' + S.week + (auto ? 'a' : '');
   if (m.__id === key) return;
   m.__id = key;
   const e = EV[S.cur];
   m.innerHTML = `<article class="ev" role="dialog" aria-modal="true" aria-labelledby="ev-t">
-    <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span></div>
+    <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></div>
     <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${esc(e.b)}</p>
     <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}">${esc(c.l)}</button>`).join('')}</div>
     ${auto ? '<p class="sm mu">자동 결정이 켜져 있다. 잠시 뒤 무작위로 고른다.</p>' : ''}
@@ -197,7 +203,7 @@ function renderModal() {
 
 function decide(i) {
   if (!S || S.phase !== 'event') return;
-  clearTimeout(autoT); autoKey = null;
+  clearTimeout(autoT); autoKey = null; held = false;
   choose(S, i);
   if (ff) ff = false;
   save(); update();
@@ -213,7 +219,7 @@ function step() {
   if (S.phase === 'event') {
     acc = 0;
     const k = S.cur + '@' + S.week;
-    if (auto && autoKey !== k) { autoKey = k; clearTimeout(autoT); autoT = setTimeout(() => { if (S && S.phase === 'event') decide(Math.floor(Math.random() * EV[S.cur].ch.length)); }, 1600); }
+    if (auto && !held && autoKey !== k) { autoKey = k; clearTimeout(autoT); autoT = setTimeout(() => { if (S && S.phase === 'event') decide(Math.floor(Math.random() * EV[S.cur].ch.length)); }, 1600); }
     return;
   }
   const per = ff ? 25 : 650 / spd;
@@ -288,7 +294,7 @@ const HELP = `
 <section id="h-how"><h3>게임 방법</h3>
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
-<li><b>결정의 순간이 온다.</b> 석 달에 한 번쯤 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. "자동 결정"을 켜면 알아서 고른다.</li>
+<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
 <li><b>정책은 언제든 낼 수 있다.</b> 오른쪽 상시 정책 중 법안은 국회에 내면 2~4주 뒤 표결한다. 국회 관계가 좋을수록 통과될 확률이 높다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다. 한 번 쓴 정책은 몇 주 기다려야 다시 쓸 수 있다.</li>
 <li><b>국정 기조를 정한다.</b> 고른 분야가 석 달마다 조금씩 오른다. 대신 나라 살림이 조금 든다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
@@ -369,10 +375,12 @@ app.addEventListener('click', e => {
   if (view !== 'game' || !S) return;
   const f = e.target.closest('[data-f]'); if (f) { S.focus = f.dataset.f; save(); update(); return; }
   const p = e.target.closest('[data-pol]'); if (p && !p.disabled) { propose(S, p.dataset.pol); save(); update(); return; }
-  const c = e.target.closest('[data-c]'); if (c) decide(+c.dataset.c);
+  const c = e.target.closest('[data-c]'); if (c) return decide(+c.dataset.c);
+  if (e.target.closest('#ev-hold')) { held = true; clearTimeout(autoT); autoKey = null; save(); update(); return; }
+  if (e.target.closest('#ev-resume')) { held = false; save(); update(); }
 });
 function boot(d) {
-  if (d && d.S) { S = d.S; view = d.view || 'game'; spd = d.spd || 1; }
+  if (d && d.S) { S = d.S; view = d.view || 'game'; spd = d.spd || 1; held = !!d.held; }
   render();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});

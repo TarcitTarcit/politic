@@ -24,3 +24,4 @@ console.log('quantiles', [0.01, 0.1, 0.35, 0.65, 0.9, 0.97, 0.99].map(p => p + '
 console.log('grades', grades, 'ends', ends, 'bill pass', passed / bills, 'minors/game', minors / N);
 const q = []; for (let p = 0; p <= 100; p++) q.push(totals[Math.min(N - 1, Math.floor(p / 100 * N))]);
 require('fs').writeFileSync('quant.json', JSON.stringify(q));
+{ let dec = 0; for (let i = 0; i < 500; i++) { const s = G.newGame(5 + i); const r = G.mulberry(i); G.begin(s, 'a', 'b', 0); let g = 0; while (s.phase !== 'end' && g++ < 2000) { if (s.phase === 'event') G.choose(s, 0); else G.tick(s); } dec += s.decisions; } console.log('decisions/game', dec / 500); }
