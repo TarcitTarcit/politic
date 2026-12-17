@@ -527,11 +527,33 @@ const MINOR = [
   ['외국 방송 인터뷰에서 영어 발음이 화제가 됐다. 반응은 반반이다.', 'med+0']
 ];
 
+// ===== 지수를 크게 흔드는 돌발 사건 (드물게 발생) =====
+const BIG = [
+  ['국제 금융시장이 하루 만에 폭락했다. 주가와 환율이 함께 요동친다.', 'eco-2 bud-1'],
+  ['대형 반도체 공장 수주 소식이 터졌다. 수출 전망이 확 밝아졌다.', 'eco+2 bud+1'],
+  ['대통령실 녹취가 통째로 유출됐다. 거친 말이 고스란히 담겼다.', 'sup-2 med-1'],
+  ['북율 경비정이 북방 해역을 넘어와 총격전이 벌어졌다.', 'sec-2 sup-1'],
+  ['한율 출신 과학자가 노벨상을 받았다. 나라 전체가 들떴다.', 'sup+2 leg+1'],
+  ['여당 의원 20명이 집단 탈당해 신당을 만들었다.', 'asm-2 sup-1'],
+  ['대규모 정전이 사흘째 이어졌다. 냉방이 끊긴 노인 사망 소식이 잇따른다.', 'wel-2 sup-1'],
+  ['세수가 예상보다 크게 덜 걷혔다. 수십조 원 구멍이 났다.', 'bud-2 eco-1'],
+  ['남북 이산가족 상봉이 깜짝 합의됐다.', 'sec+2 sup+1'],
+  ['해외 거대 기업이 한율에 대규모 투자를 발표했다.', 'eco+2 wel+1']
+];
+function fireMinor(s, r, big, i) {
+  const [t, fx] = (big ? BIG : MINOR)[i];
+  feed(s, big ? 'shock' : 'minor', t, big ? '돌발 사건' : '', applyFx(s, r, fx));
+}
+function devFire(s, kind, i) {
+  const r = rng(s);
+  if (kind === 'big' && i < 0) i = Math.floor(r() * BIG.length);
+  fireMinor(s, r, kind === 'big', i);
+}
+
 // ===== 장면 (이미지 자리) =====
 // 나중에 이미지를 넣을 때 img에 data: URL이나 파일 경로를 채우면 된다
 const SCENES = [
   { k: 'impeached', when: s => s.over === 'impeached', t: '헌법재판소 앞에 몰려든 취재진', img: '' },
-  { k: 'crisis-room', when: s => s.phase === 'event', t: '긴급회의가 열린 대통령실 상황실', img: '' },
   { k: 'budget-ruin', when: s => s.v.bud < 25, t: '정당 앞 쓰레기와 낙엽이 뒹굴거리는 이미지', img: '' },
   { k: 'protest', when: s => s.v.sup < 30, t: '정당 앞 시위하는 국민들', img: '' },
   { k: 'tension', when: s => s.v.sec < 25, t: '접경 지역에 배치된 장갑차와 긴장한 병사들', img: '' },
@@ -595,7 +617,8 @@ function applyFx(s, r, str) {
   return d;
 }
 function feed(s, kind, t, sub, d) {
-  s.feed.unshift({ w: s.week, kind, t, sub: sub || '', d: d || {} });
+  s.fn = (s.fn || 0) + 1;
+  s.feed.unshift({ n: s.fn, w: s.week, kind, t, sub: sub || '', d: d || {} });
   if (s.feed.length > 160) s.feed.length = 160;
 }
 
@@ -617,23 +640,37 @@ function pickRandom(s, r, skip) {
   for (let i = 0; i < pool.length; i++) { x -= ws.at(i); if (x <= 0) return pool.at(i).id; }
   return pool.at(-1).id;
 }
+// 매 판 정기 이벤트 순서를 섞는다. 취임 첫 인선·중간선거·퇴임만 제자리.
+function planFixed(s, r) {
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const plan = { 1: 'cabinet', 8: 'midterm', 20: 'retire' };
+  const put = (id, qs) => { const free = shuf(qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
+  put('press100', [2, 3]);
+  put('budget1', [2, 3, 4, 5, 6]);
+  shuf(['succession', 'election_law', 'final_pardon']).forEach(id => put(id, [15, 16, 17, 18, 19]));
+  shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']).slice(0, 6)
+    .forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  s.plan = plan;
+}
 function pickEvent(s, r) {
   const q = s.q;
-  const fixed = EVENTS.find(e => e.q === q);
-  if (fixed) return fixed.id;
+  const fixed = s.plan ? s.plan[q] : (EVENTS.find(e => e.q === q) || {}).id;
+  if (fixed) return fixed;
   const dueI = s.queue.findIndex(c => c.at <= q);
   if (dueI >= 0) return s.queue.splice(dueI, 1)[0].id;
-  return pickRandom(s, r, []);
+  return r() < 0.6 ? pickRandom(s, r, []) : null;
 }
 
-// 분기마다 결정 이벤트 1개, 55% 확률로 1개 더
+// 분기마다 결정 이벤트 0~1개, 밀린 후속 사건이나 15% 확률로 1개 더
 function newQuarter(s, r) {
   s.q += 1;
   s.pends = [];
+  if (s.q === 1 && !s.plan) planFixed(s, r);
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
-  if (s.q < 20 && r() < 0.55) {
-    const id2 = pickRandom(s, r, id ? [id] : []);
+  if (s.q < 20) {
+    const dueI = s.queue.findIndex(c => c.at <= s.q);
+    const id2 = dueI >= 0 ? s.queue.splice(dueI, 1)[0].id : r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null;
     if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 8, 11) });
   }
 }
@@ -647,9 +684,8 @@ function tick(s) {
   if (r() < 0.2) {
     const pool = MINOR.map((m, i) => i).filter(i => !s.minorUsed.slice(-14).includes(i));
     const i = pool[Math.floor(r() * pool.length)];
-    s.minorUsed.push(i);
-    const [t, fx] = MINOR[i];
-    feed(s, 'minor', t, '', applyFx(s, r, fx));
+    if (r() < 0.1) { fireMinor(s, r, true, Math.floor(r() * BIG.length)); }
+    else { s.minorUsed.push(i); fireMinor(s, r, false, i); }
   }
   // 국회 표결
   for (const b of s.bills.filter(b => b.at <= s.week)) {
@@ -657,9 +693,11 @@ function tick(s) {
     if (r() < b.p) {
       const d = applyFx(s, r, p.fx);
       leanAdj(s, r, p.lean, d);
+      (s.res ??= {})[b.id] = 'ok';
       feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     } else {
       const d = applyFx(s, r, 'sup-0');
+      (s.res ??= {})[b.id] = 'no';
       feed(s, 'bill-no', `${p.hd} 국회 통과 실패`, `야당 반대로 무산 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     }
   }
@@ -685,6 +723,7 @@ function propose(s, id) {
   s.cd[id] = s.week + p.cd;
   if (p.bill) {
     const pc = passChance(s);
+    if (s.res) delete s.res[id];
     s.bills.push({ id, at: s.week + ri(r, 2, 4), p: pc });
     feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 국회 관계로 보면 통과 확률 ${Math.round(pc * 100)}%`);
     return 'bill';
@@ -805,4 +844,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };
+if (typeof module !== 'undefined') module.exports = { STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };

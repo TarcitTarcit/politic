@@ -28,16 +28,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red2);outline-o
 .ghost{background:none;border:1.5px solid var(--line);color:var(--ink);padding:0 22px}
 .mu{color:var(--mute)}.sm{font-size:13px}
 .kicker{color:var(--red2);font-weight:700;margin:0 0 .3em;font-size:15px}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:center}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:760px;margin:0 auto}
+.hero .hero-art{width:100%;margin:10px 0 22px}.hero .lede{margin:0 auto .9em}.hero .primary{margin-top:10px;min-width:200px;min-height:52px}
 .hero-art svg{width:100%;height:auto;border-radius:10px;display:block}
 .lede{font-size:17px;max-width:34em}
 .fine{font-size:13px;color:var(--mute);margin-top:12px}
-.memorial{margin-top:48px;border-top:2px solid var(--ink);padding-top:16px}
+.memorial{max-width:760px;margin:56px auto 0;border-top:2px solid var(--ink);padding-top:16px}
 .mem{list-style:none;padding:0;margin:0}
 .mem li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .g{font-family:'Noto Serif KR',serif;font-weight:900;font-size:22px;text-align:center}
 .g-S,.g-A{color:var(--blue2)}.g-D,.g-F{color:var(--red2)}
-.inaug{max-width:860px}
+.inaug{max-width:860px;margin:0 auto;text-align:center}
+.inaug .card,.inaug .choice{text-align:left}.inaug .cards{text-align:left}
+.inaug .form{max-width:600px;margin:6px auto 30px;text-align:left}
+.inaug .tq{font-size:clamp(19px,2.6vw,24px);margin-bottom:14px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 26px}
 .card{background:var(--paper);border-radius:8px;padding:14px 16px}
 .card b{display:block;font-size:19px;margin:2px 0}.card b.big{font-size:32px;font-family:'Noto Serif KR',serif}
@@ -54,6 +58,15 @@ input{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--lin
 .bt{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .bt b{display:block;height:100%;background:var(--blue2);border-radius:5px;transition:width .5s}
 .warn .bt b{background:var(--red2)}
+#g-bars .bar{border:2px solid transparent;border-radius:7px;padding:4px 6px;margin:0 -8px;transition:border-color .3s}
+#g-bars .bt{position:relative}
+#g-bars .bt i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:5px;background:transparent}
+#g-bars .bt b{position:relative;width:0;transition:none}
+#g-bars .loss .bt i{background:#f0a08f}
+#g-bars .gain .bt i{background:#8fd3a2}
+#g-bars .bar.crit{border-color:#d93a2b;animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 4px 0 rgba(217,58,43,.45)}50%{box-shadow:0 0 14px 3px rgba(217,58,43,.75)}}
+@media(prefers-reduced-motion:reduce){#g-bars .bar.crit{animation:none;box-shadow:0 0 8px 1px rgba(217,58,43,.6)}}
 .bv{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .ba{font-size:11px;letter-spacing:-1px}.ba.up{color:var(--blue2)}.ba.dn{color:var(--red2)}
 #g-bars .bar{grid-template-columns:6.6em minmax(0,1fr) 2.4em}
@@ -130,6 +143,11 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .pb b{font-size:15px}.pb span{font-size:13px;color:var(--mute)}.pb em{font-style:normal;font-size:12px;color:var(--blue2);margin-top:2px}
 .pb em.pend{color:var(--red2)}
 .pb:disabled{opacity:.5;cursor:default}
+.pb{position:relative}
+.pb.r-ok{border:2px solid #2f6fb3;padding:9px 11px}.pb.r-no{border:2px solid #c0392b;padding:9px 11px}
+.pb.r-ok:disabled,.pb.r-no:disabled{opacity:.85}
+.pb .rt{font-style:normal;font-size:11px;font-weight:700;color:#fff;padding:1px 6px;border-radius:3px;margin-bottom:3px}
+.pb.r-ok .rt{background:#2f6fb3}.pb.r-no .rt{background:#c0392b}
 .feed{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto}
 .feed li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .feed .fw{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
@@ -143,7 +161,11 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .ppl li:first-child{border-top:0}
 .ppl li b{grid-column:1}.ppl li .mu{grid-column:1;grid-row:2}.ppl li span:last-child{grid-column:2;grid-row:1/3;align-self:center;text-align:right}
 .ppl li:has(> :nth-child(2):last-child) span:last-child{grid-row:1}
-.modal{position:fixed;inset:0;z-index:10;background:rgba(10,16,28,.55);display:grid;place-items:center;padding:16px}
+.modal{position:fixed;inset:0;z-index:10;background:rgba(8,12,22,.62);display:grid;place-items:center;padding:16px;animation:dim .45s ease both}
+.modal .ev{animation:slidein .5s cubic-bezier(.2,.8,.25,1) both}
+@keyframes dim{from{background:rgba(8,12,22,0)}to{background:rgba(8,12,22,.62)}}
+@keyframes slidein{from{transform:translateX(min(70vw,720px));opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.modal,.modal .ev{animation-duration:.01s}}
 .modal[hidden]{display:none}
 .ev{background:var(--bg);color:var(--ink);border-radius:10px;max-width:620px;width:100%;padding:22px 24px;border-top:6px solid var(--red);max-height:90vh;overflow:auto}
 
@@ -176,8 +198,40 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .heldbar .primary{margin-left:auto;min-height:40px;font-size:15px;padding:0 18px}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,280px) minmax(0,1fr)}.cols>.col:last-child{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
 @media(max-width:760px){.tb{padding:8px 12px;gap:8px}.ctl button{min-height:34px;padding:0 9px;font-size:13px}.cols{grid-template-columns:minmax(0,1fr);padding:12px}.cols>.col:first-child{order:2}.mon b{font-size:30px}.ctl{margin-left:0}}
-@media(max-width:760px){.hero,.office,.endgrid{grid-template-columns:minmax(0,1fr)}.hero-art{order:-1}.stats{position:static}.grade{width:100px;height:100px;font-size:76px}}
+@media(max-width:760px){.office,.endgrid{grid-template-columns:minmax(0,1fr)}.stats{position:static}.grade{width:100px;height:100px;font-size:76px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.devbtn{right:80px;background:#4a4f5a;display:grid;place-items:center}
+@media(max-width:600px){.devbtn{right:66px}}
+.dev{position:fixed;right:18px;bottom:82px;z-index:31;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 110px);overflow:auto;background:var(--bg);color:var(--ink);border:2px solid #4a4f5a;border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px}
+.dev[hidden]{display:none}
+.dev h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.dev h4{margin:14px 0 6px;font-size:13px;color:var(--mute)}
+.dev .dr{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.4em;gap:8px;align-items:center;padding:2px 0}
+.dev input[type=range]{width:100%;min-height:0;padding:0}
+.dev select{width:100%;font:inherit;font-size:13px;padding:6px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.dev .db{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.dev .db button{min-height:34px;padding:0 12px;font-size:13px}
+.dev .warnbtn{background:var(--red);color:#fff;border:0;font-weight:700}
+.dev .note{font-size:12px;color:var(--mute);margin:6px 0 0}
+.toasts{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:8px;width:min(560px,calc(100vw - 24px));pointer-events:none}
+.toast{background:var(--bg);color:var(--ink);border-radius:10px;border-left:6px solid var(--blue);box-shadow:0 8px 26px rgba(0,0,0,.22);padding:12px 16px;animation:tin .35s ease-out both}
+.toast.out{animation:tout .8s ease-in both}
+.toast .tk{font-size:12px;font-weight:700;color:var(--blue2)}
+.toast b{display:block;font-size:16px;margin:2px 0}
+.toast small{display:block;color:var(--mute);font-size:13px}
+.toast .cs{margin-top:6px}
+.toast.shock{border-left-color:var(--red2)}.toast.shock .tk{color:var(--red2)}
+@keyframes tin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translateY(-10px)}}
+.shake{animation:shake .6s cubic-bezier(.36,.07,.19,.97) both}
+.toast.shock{animation:tin .35s ease-out both,shake .6s .3s cubic-bezier(.36,.07,.19,.97) both}
+#g-bars .bar.shake{animation:shake .6s cubic-bezier(.36,.07,.19,.97) 2 both;background:rgba(217,58,43,.08);border-color:#d93a2b}
+#g-bars .bar.bump{animation:bump .6s cubic-bezier(.36,.07,.19,.97) 2 both;background:rgba(47,111,179,.1);border-color:#2f6fb3;box-shadow:0 0 10px 1px rgba(47,111,179,.45)}
+.bump{animation:bump .6s cubic-bezier(.36,.07,.19,.97) both}
+.toast.shock.good{border-left-color:#2f6fb3;animation:tin .35s ease-out both,bump .6s .3s cubic-bezier(.36,.07,.19,.97) both}.toast.shock.good .tk{color:#2f6fb3}
+.feed li.k-shock.bump p{color:#2f6fb3}
+@keyframes bump{10%,90%{transform:translateY(-1px)}20%,80%{transform:translateY(3px)}30%,50%,70%{transform:translateY(-5px)}40%,60%{transform:translateY(5px)}}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.feed li.k-shock p{color:var(--red2);font-weight:700}
 </style>
 </head>
 <body>
@@ -185,6 +239,9 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 <main id="app" class="wrap"><p>불러오는 중…</p></main>
 <button id="helpbtn" class="helpbtn" aria-label="도움말 열기">?</button>
 <div id="help" class="hmodal" hidden></div>
+<button id="devbtn" class="helpbtn devbtn" aria-label="개발자 테스트 메뉴" title="개발자 테스트 메뉴"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg></button>
+<aside id="dev" class="dev" hidden></aside>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 <script>
 // ===== 지정생존자 : 게임 엔진 (DOM 없음) =====
 const STATS = [
@@ -715,11 +772,33 @@ const MINOR = [
   ['외국 방송 인터뷰에서 영어 발음이 화제가 됐다. 반응은 반반이다.', 'med+0']
 ];
 
+// ===== 지수를 크게 흔드는 돌발 사건 (드물게 발생) =====
+const BIG = [
+  ['국제 금융시장이 하루 만에 폭락했다. 주가와 환율이 함께 요동친다.', 'eco-2 bud-1'],
+  ['대형 반도체 공장 수주 소식이 터졌다. 수출 전망이 확 밝아졌다.', 'eco+2 bud+1'],
+  ['대통령실 녹취가 통째로 유출됐다. 거친 말이 고스란히 담겼다.', 'sup-2 med-1'],
+  ['북율 경비정이 북방 해역을 넘어와 총격전이 벌어졌다.', 'sec-2 sup-1'],
+  ['한율 출신 과학자가 노벨상을 받았다. 나라 전체가 들떴다.', 'sup+2 leg+1'],
+  ['여당 의원 20명이 집단 탈당해 신당을 만들었다.', 'asm-2 sup-1'],
+  ['대규모 정전이 사흘째 이어졌다. 냉방이 끊긴 노인 사망 소식이 잇따른다.', 'wel-2 sup-1'],
+  ['세수가 예상보다 크게 덜 걷혔다. 수십조 원 구멍이 났다.', 'bud-2 eco-1'],
+  ['남북 이산가족 상봉이 깜짝 합의됐다.', 'sec+2 sup+1'],
+  ['해외 거대 기업이 한율에 대규모 투자를 발표했다.', 'eco+2 wel+1']
+];
+function fireMinor(s, r, big, i) {
+  const [t, fx] = (big ? BIG : MINOR)[i];
+  feed(s, big ? 'shock' : 'minor', t, big ? '돌발 사건' : '', applyFx(s, r, fx));
+}
+function devFire(s, kind, i) {
+  const r = rng(s);
+  if (kind === 'big' && i < 0) i = Math.floor(r() * BIG.length);
+  fireMinor(s, r, kind === 'big', i);
+}
+
 // ===== 장면 (이미지 자리) =====
 // 나중에 이미지를 넣을 때 img에 data: URL이나 파일 경로를 채우면 된다
 const SCENES = [
   { k: 'impeached', when: s => s.over === 'impeached', t: '헌법재판소 앞에 몰려든 취재진', img: '' },
-  { k: 'crisis-room', when: s => s.phase === 'event', t: '긴급회의가 열린 대통령실 상황실', img: '' },
   { k: 'budget-ruin', when: s => s.v.bud < 25, t: '정당 앞 쓰레기와 낙엽이 뒹굴거리는 이미지', img: '' },
   { k: 'protest', when: s => s.v.sup < 30, t: '정당 앞 시위하는 국민들', img: '' },
   { k: 'tension', when: s => s.v.sec < 25, t: '접경 지역에 배치된 장갑차와 긴장한 병사들', img: '' },
@@ -783,7 +862,8 @@ function applyFx(s, r, str) {
   return d;
 }
 function feed(s, kind, t, sub, d) {
-  s.feed.unshift({ w: s.week, kind, t, sub: sub || '', d: d || {} });
+  s.fn = (s.fn || 0) + 1;
+  s.feed.unshift({ n: s.fn, w: s.week, kind, t, sub: sub || '', d: d || {} });
   if (s.feed.length > 160) s.feed.length = 160;
 }
 
@@ -805,23 +885,37 @@ function pickRandom(s, r, skip) {
   for (let i = 0; i < pool.length; i++) { x -= ws.at(i); if (x <= 0) return pool.at(i).id; }
   return pool.at(-1).id;
 }
+// 매 판 정기 이벤트 순서를 섞는다. 취임 첫 인선·중간선거·퇴임만 제자리.
+function planFixed(s, r) {
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const plan = { 1: 'cabinet', 8: 'midterm', 20: 'retire' };
+  const put = (id, qs) => { const free = shuf(qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
+  put('press100', [2, 3]);
+  put('budget1', [2, 3, 4, 5, 6]);
+  shuf(['succession', 'election_law', 'final_pardon']).forEach(id => put(id, [15, 16, 17, 18, 19]));
+  shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']).slice(0, 6)
+    .forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  s.plan = plan;
+}
 function pickEvent(s, r) {
   const q = s.q;
-  const fixed = EVENTS.find(e => e.q === q);
-  if (fixed) return fixed.id;
+  const fixed = s.plan ? s.plan[q] : (EVENTS.find(e => e.q === q) || {}).id;
+  if (fixed) return fixed;
   const dueI = s.queue.findIndex(c => c.at <= q);
   if (dueI >= 0) return s.queue.splice(dueI, 1)[0].id;
-  return pickRandom(s, r, []);
+  return r() < 0.6 ? pickRandom(s, r, []) : null;
 }
 
-// 분기마다 결정 이벤트 1개, 55% 확률로 1개 더
+// 분기마다 결정 이벤트 0~1개, 밀린 후속 사건이나 15% 확률로 1개 더
 function newQuarter(s, r) {
   s.q += 1;
   s.pends = [];
+  if (s.q === 1 && !s.plan) planFixed(s, r);
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
-  if (s.q < 20 && r() < 0.55) {
-    const id2 = pickRandom(s, r, id ? [id] : []);
+  if (s.q < 20) {
+    const dueI = s.queue.findIndex(c => c.at <= s.q);
+    const id2 = dueI >= 0 ? s.queue.splice(dueI, 1)[0].id : r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null;
     if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 8, 11) });
   }
 }
@@ -835,9 +929,8 @@ function tick(s) {
   if (r() < 0.2) {
     const pool = MINOR.map((m, i) => i).filter(i => !s.minorUsed.slice(-14).includes(i));
     const i = pool[Math.floor(r() * pool.length)];
-    s.minorUsed.push(i);
-    const [t, fx] = MINOR[i];
-    feed(s, 'minor', t, '', applyFx(s, r, fx));
+    if (r() < 0.1) { fireMinor(s, r, true, Math.floor(r() * BIG.length)); }
+    else { s.minorUsed.push(i); fireMinor(s, r, false, i); }
   }
   // 국회 표결
   for (const b of s.bills.filter(b => b.at <= s.week)) {
@@ -845,9 +938,11 @@ function tick(s) {
     if (r() < b.p) {
       const d = applyFx(s, r, p.fx);
       leanAdj(s, r, p.lean, d);
+      (s.res ??= {})[b.id] = 'ok';
       feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     } else {
       const d = applyFx(s, r, 'sup-0');
+      (s.res ??= {})[b.id] = 'no';
       feed(s, 'bill-no', `${p.hd} 국회 통과 실패`, `야당 반대로 무산 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     }
   }
@@ -873,6 +968,7 @@ function propose(s, id) {
   s.cd[id] = s.week + p.cd;
   if (p.bill) {
     const pc = passChance(s);
+    if (s.res) delete s.res[id];
     s.bills.push({ id, at: s.week + ri(r, 2, 4), p: pc });
     feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 국회 관계로 보면 통과 확률 ${Math.round(pc * 100)}%`);
     return 'bill';
@@ -993,7 +1089,7 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };
+if (typeof module !== 'undefined') module.exports = { STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };
 // ===== 장면 일러스트 (손그림 스타일 SVG) =====
 const ART = (() => {
   const K = '#211a14';
@@ -1150,7 +1246,7 @@ const ART = (() => {
 
   return S;
 })();
-const QUANT=[12.9,23.2,25.3,26.5,27.4,28.3,28.9,29.5,30.1,30.6,31.1,31.5,31.8,32.2,32.5,32.9,33.2,33.6,33.9,34.2,34.5,34.8,35.1,35.3,35.6,35.8,36.1,36.4,36.6,36.8,37.1,37.3,37.5,37.7,38,38.2,38.4,38.6,38.8,39,39.2,39.4,39.7,39.9,40,40.2,40.4,40.6,40.8,41,41.2,41.4,41.6,41.8,42,42.2,42.4,42.6,42.8,43,43.3,43.5,43.7,43.9,44.1,44.3,44.5,44.8,45,45.2,45.5,45.7,45.9,46.1,46.3,46.6,46.9,47.1,47.4,47.7,48,48.3,48.6,48.9,49.2,49.6,49.9,50.2,50.6,51,51.4,51.9,52.3,52.9,53.5,54.1,54.9,55.9,57.3,59.4,68.5];
+const QUANT=[12.4,23.2,25.1,26.4,27.4,28.3,29,29.7,30.2,30.7,31.1,31.6,32,32.4,32.7,33.1,33.4,33.7,34,34.3,34.6,34.9,35.2,35.5,35.8,36,36.3,36.4,36.7,36.9,37.1,37.3,37.5,37.8,38,38.2,38.5,38.7,39,39.2,39.4,39.6,39.8,40,40.3,40.5,40.7,40.9,41.1,41.3,41.5,41.7,41.9,42.1,42.3,42.5,42.7,42.9,43.1,43.3,43.5,43.7,44,44.2,44.4,44.6,44.8,45.1,45.3,45.5,45.7,46,46.2,46.5,46.7,47,47.2,47.5,47.7,47.9,48.2,48.5,48.8,49.1,49.4,49.7,50,50.4,50.8,51.2,51.5,51.9,52.3,52.8,53.5,54.3,55.2,56,57,58.8,69.8];
 {
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -1188,15 +1284,13 @@ function renderStart() {
   app.className = 'wrap';
   app.innerHTML = `
   <section class="hero">
-    <div>
-      <p class="kicker">가상 정치 시뮬레이션</p>
-      <h1>지정생존자</h1>
-      <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
-      <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
-      <button class="primary" id="go">취임하기</button>
-      <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
-    </div>
-    ${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}
+    <p class="kicker">가상 정치 시뮬레이션</p>
+    <h1>지정생존자</h1>
+    <div class="hero-art">${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}</div>
+    <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
+    <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
+    <button class="primary" id="go">취임하기</button>
+    <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
   </section>
   <section class="memorial">
     <h2>역대 대통령 기념관</h2>
@@ -1223,7 +1317,7 @@ function renderInaug() {
       <div><label for="pname">대통령 이름</label><input id="pname" maxlength="8" placeholder="한지윤" autocomplete="off"></div>
       <div><label for="pparty">소속 정당 이름 (${leanW} 성향)</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '새날민주당'}" autocomplete="off"></div>
     </div>
-    <h2>취임사의 기조를 고르면 임기가 시작된다</h2>
+    <h2 class="tq">취임사의 기조를 고르면 임기가 시작된다</h2>
     <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span></button>`).join('')}</div>
   </section>`;
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
@@ -1231,6 +1325,34 @@ function renderInaug() {
     const pt = ($('pparty').value.trim() || $('pparty').placeholder).slice(0, 10);
     begin(S, nm, pt, +b.dataset.t);
     view = 'game'; save(); render(); play(); update();
+  });
+}
+
+// 지표 막대: 줄면 붉은 잔상이, 늘면 초록 잔상이 먼저 보이고 막대가 따라간다
+function updBars() {
+  const box = $('g-bars');
+  if (!box.firstChild) box.innerHTML = STATS.map(([k, n]) => `<div class="bar" data-k="${k}"><span>${n}</span><span class="bt"><i></i><b></b></span><span class="bv"></span></div>`).join('');
+  STATS.forEach(([k]) => {
+    const row = box.querySelector(`[data-k="${k}"]`), v = S.v[k];
+    const tr = row.querySelector('i'), fill = row.querySelector('b');
+    const old = row.__v;
+    row.classList.toggle('warn', v < 25);
+    row.classList.toggle('crit', v < 25);
+    row.querySelector('.bv').textContent = v;
+    if (old === v) return;
+    row.__v = v;
+    clearTimeout(row.__t);
+    if (old == null) { tr.style.transition = fill.style.transition = 'none'; tr.style.width = fill.style.width = v + '%'; return; }
+    if (v < old) {
+      row.classList.remove('gain'); row.classList.add('loss');
+      fill.style.transition = 'width .2s ease-out'; fill.style.width = v + '%';
+      tr.style.transition = 'none'; tr.style.width = Math.max(old, parseFloat(tr.style.width) || 0) + '%';
+      row.__t = setTimeout(() => { tr.style.transition = 'width .7s ease-in'; tr.style.width = v + '%'; }, 550);
+    } else {
+      row.classList.remove('loss'); row.classList.add('gain');
+      tr.style.transition = 'width .15s ease-out'; tr.style.width = v + '%';
+      fill.style.transition = 'width .8s ease-in-out .45s'; fill.style.width = v + '%';
+    }
   });
 }
 
@@ -1304,7 +1426,7 @@ function update() {
   app.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', running && !ff && +b.dataset.s === spd));
   $('c-ff').classList.toggle('on', ff && running);
   $('c-auto').classList.toggle('on', auto);
-  setHTML('g-bars', STATS.map(([k, n]) => `<div class="bar ${S.v[k] < 25 ? 'warn' : ''}"><span>${n}</span><span class="bt"><b style="width:${S.v[k]}%"></b></span><span class="bv">${S.v[k]}</span></div>`).join(''));
+  updBars();
   setHTML('g-scene', sceneBox(scene(S), `서경 · 대통령실 · ${ym(w)}`));
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
@@ -1315,9 +1437,11 @@ function update() {
     const left = (S.cd[p.id] || 0) - w;
     const dis = pend || left > 0 || S.phase !== 'run';
     const st = pend ? '국회 표결 기다리는 중' : left > 0 ? `${left}주 뒤 다시 가능` : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
-    return `<button class="pb" data-pol="${p.id}" ${dis ? 'disabled' : ''}><b>${p.l}</b><span>${p.d}</span><em class="${pend ? 'pend' : ''}">${st}</em></button>`;
+    const rs = !pend && S.res && S.res[p.id];
+    const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
+    return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span><em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
-  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
+  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}" data-n="${f.n || 0}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
   setHTML('g-ppl', [
     ['국무총리', S.staff.pm, rel(S.v.wel, ['든든한 버팀목', '무난함', '사퇴설 솔솔', '경질 압박'])],
     ['비서실장', S.staff.chief, S.h.cro >= 60 ? '구설이 끊이지 않음' : S.h.cro >= 40 ? '실세로 불림' : '충직함'],
@@ -1331,6 +1455,42 @@ function update() {
   cal.push(['임기 종료', `${260 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
   renderModal();
+  announce();
+}
+
+// 새 국정 기록 중 결정 결과와 돌발 사건은 상단 알림으로 띄운다
+let seenN = null;
+function announce() {
+  const top = S.feed[0] ? S.feed[0].n || 0 : 0;
+  if (seenN === null || top < seenN) { seenN = top; return; }
+  const fresh = S.feed.filter(f => (f.n || 0) > seenN).reverse();
+  seenN = top;
+  fresh.forEach(f => {
+    if (f.kind === 'dec') toast('', '결정 결과', f.t, f.sub, f.d);
+    if (f.kind === 'shock' || (f.kind === 'minor' && Object.values(f.d).some(n => Math.abs(n) >= 6))) {
+      const net = Object.entries(f.d).filter(([k]) => VIS.includes(k)).reduce((a, [, n]) => a + n, 0);
+      const fx = net > 0 ? 'bump' : 'shake';
+      toast('shock' + (net > 0 ? ' good' : ''), '돌발 사건', f.t, '', f.d);
+      const li = $('g-feed').querySelector(`[data-n="${f.n}"]`);
+      if (li) { li.classList.remove('shake', 'bump'); void li.offsetWidth; li.classList.add(fx); }
+      Object.entries(f.d).forEach(([k, n]) => {
+        if (Math.abs(n) < 6) return;
+        const row = $('g-bars').querySelector(`[data-k="${k}"]`);
+        const c = n > 0 ? 'bump' : 'shake';
+        if (row) { row.classList.remove('shake', 'bump'); void row.offsetWidth; row.classList.add(c); setTimeout(() => row.classList.remove(c), 1300); }
+      });
+    }
+  });
+}
+function toast(cls, kick, t, sub, d) {
+  const box = $('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + cls;
+  el.innerHTML = `<span class="tk">${esc(kick)}</span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${chips(d) ? `<div class="cs">${chips(d)}</div>` : ''}`;
+  box.prepend(el);
+  while (box.children.length > 3) box.lastChild.remove();
+  setTimeout(() => el.classList.add('out'), 3800);
+  setTimeout(() => el.remove(), 4700);
 }
 
 function renderModal() {
@@ -1526,6 +1686,43 @@ $('help').addEventListener('click', e => {
   if (j) { e.preventDefault(); const hb = $('help').querySelector('.hbody'), t = document.getElementById(j.dataset.jump); if (hb && t) hb.scrollTop = t.offsetTop - 4; }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('help').hidden) closeHelp(); });
+
+// ---------- 개발자 테스트 메뉴 ----------
+const DEVS = [...STATS, ...HIDDEN];
+function renderDev() {
+  const d = $('dev');
+  if (view !== 'game' || !S || S.phase === 'end') { d.innerHTML = '<h3>개발자 테스트 메뉴 <button class="ghost" id="dev-x">닫기</button></h3><p class="note">게임을 시작한 뒤에 쓸 수 있다.</p>'; return; }
+  const val = k => (k in S.v ? S.v : S.h)[k];
+  d.innerHTML = `<h3>개발자 테스트 메뉴 <button class="ghost" id="dev-x">닫기</button></h3>
+  <h4>지수 조정</h4>
+  ${DEVS.map(([k, n]) => `<label class="dr"><span>${n}</span><input type="range" min="0" max="100" value="${val(k)}" data-dk="${k}"><b id="dv-${k}">${val(k)}</b></label>`).join('')}
+  <h4>랜덤 이벤트</h4>
+  <div class="db"><button class="warnbtn" id="dev-big">지수 급변 이벤트 발동</button></div>
+  <select id="dev-minor" style="margin-top:6px">
+    <optgroup label="지수 급변">${BIG.map(([t], i) => `<option value="big:${i}">${esc(t)}</option>`).join('')}</optgroup>
+    <optgroup label="사소한 사건">${MINOR.map(([t], i) => `<option value="minor:${i}">${esc(t)}</option>`).join('')}</optgroup>
+  </select>
+  <div class="db"><button id="dev-minor-go">골라서 발생</button></div>
+  <h4>정기 이벤트 (결정)</h4>
+  <select id="dev-ev">${EVENTS.map(e => `<option value="${e.id}">${esc(e.t)}${e.q ? '' : e.w ? '' : ' · 후속'}</option>`).join('')}</select>
+  <div class="db"><button id="dev-ev-go">지금 발생</button></div>
+  <p class="note">결정 창이 떠 있는 동안에는 새 결정 이벤트를 띄울 수 없다.</p>`;
+}
+function devAfter() { const a = $('dev-minor').value, b = $('dev-ev').value; save(); update(); renderDev(); $('dev-minor').value = a; $('dev-ev').value = b; }
+$('devbtn').onclick = () => { const d = $('dev'); if (d.hidden) { renderDev(); d.hidden = false; } else d.hidden = true; };
+$('dev').addEventListener('input', e => {
+  const k = e.target.dataset.dk; if (!k || !S) return;
+  (k in S.v ? S.v : S.h)[k] = +e.target.value; $('dv-' + k).textContent = e.target.value;
+  save(); update();
+});
+$('dev').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'dev-x') { $('dev').hidden = true; return; }
+  if (!S || view !== 'game' || S.phase === 'end') return;
+  if (id === 'dev-big') { devFire(S, 'big', -1); devAfter(); }
+  if (id === 'dev-minor-go') { const [kind, i] = $('dev-minor').value.split(':'); devFire(S, kind, +i); devAfter(); }
+  if (id === 'dev-ev-go' && S.phase === 'run') { S.cur = $('dev-ev').value; S.phase = 'event'; held = false; devAfter(); }
+});
 
 app.addEventListener('click', e => {
   if (view !== 'game' || !S) return;

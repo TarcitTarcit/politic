@@ -35,15 +35,13 @@ function renderStart() {
   app.className = 'wrap';
   app.innerHTML = `
   <section class="hero">
-    <div>
-      <p class="kicker">가상 정치 시뮬레이션</p>
-      <h1>지정생존자</h1>
-      <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
-      <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
-      <button class="primary" id="go">취임하기</button>
-      <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
-    </div>
-    ${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}
+    <p class="kicker">가상 정치 시뮬레이션</p>
+    <h1>지정생존자</h1>
+    <div class="hero-art">${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}</div>
+    <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
+    <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
+    <button class="primary" id="go">취임하기</button>
+    <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
   </section>
   <section class="memorial">
     <h2>역대 대통령 기념관</h2>
@@ -70,7 +68,7 @@ function renderInaug() {
       <div><label for="pname">대통령 이름</label><input id="pname" maxlength="8" placeholder="한지윤" autocomplete="off"></div>
       <div><label for="pparty">소속 정당 이름 (${leanW} 성향)</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '새날민주당'}" autocomplete="off"></div>
     </div>
-    <h2>취임사의 기조를 고르면 임기가 시작된다</h2>
+    <h2 class="tq">취임사의 기조를 고르면 임기가 시작된다</h2>
     <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span></button>`).join('')}</div>
   </section>`;
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
@@ -78,6 +76,34 @@ function renderInaug() {
     const pt = ($('pparty').value.trim() || $('pparty').placeholder).slice(0, 10);
     begin(S, nm, pt, +b.dataset.t);
     view = 'game'; save(); render(); play(); update();
+  });
+}
+
+// 지표 막대: 줄면 붉은 잔상이, 늘면 초록 잔상이 먼저 보이고 막대가 따라간다
+function updBars() {
+  const box = $('g-bars');
+  if (!box.firstChild) box.innerHTML = STATS.map(([k, n]) => `<div class="bar" data-k="${k}"><span>${n}</span><span class="bt"><i></i><b></b></span><span class="bv"></span></div>`).join('');
+  STATS.forEach(([k]) => {
+    const row = box.querySelector(`[data-k="${k}"]`), v = S.v[k];
+    const tr = row.querySelector('i'), fill = row.querySelector('b');
+    const old = row.__v;
+    row.classList.toggle('warn', v < 25);
+    row.classList.toggle('crit', v < 25);
+    row.querySelector('.bv').textContent = v;
+    if (old === v) return;
+    row.__v = v;
+    clearTimeout(row.__t);
+    if (old == null) { tr.style.transition = fill.style.transition = 'none'; tr.style.width = fill.style.width = v + '%'; return; }
+    if (v < old) {
+      row.classList.remove('gain'); row.classList.add('loss');
+      fill.style.transition = 'width .2s ease-out'; fill.style.width = v + '%';
+      tr.style.transition = 'none'; tr.style.width = Math.max(old, parseFloat(tr.style.width) || 0) + '%';
+      row.__t = setTimeout(() => { tr.style.transition = 'width .7s ease-in'; tr.style.width = v + '%'; }, 550);
+    } else {
+      row.classList.remove('loss'); row.classList.add('gain');
+      tr.style.transition = 'width .15s ease-out'; tr.style.width = v + '%';
+      fill.style.transition = 'width .8s ease-in-out .45s'; fill.style.width = v + '%';
+    }
   });
 }
 
@@ -151,7 +177,7 @@ function update() {
   app.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', running && !ff && +b.dataset.s === spd));
   $('c-ff').classList.toggle('on', ff && running);
   $('c-auto').classList.toggle('on', auto);
-  setHTML('g-bars', STATS.map(([k, n]) => `<div class="bar ${S.v[k] < 25 ? 'warn' : ''}"><span>${n}</span><span class="bt"><b style="width:${S.v[k]}%"></b></span><span class="bv">${S.v[k]}</span></div>`).join(''));
+  updBars();
   setHTML('g-scene', sceneBox(scene(S), `서경 · 대통령실 · ${ym(w)}`));
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
@@ -162,9 +188,11 @@ function update() {
     const left = (S.cd[p.id] || 0) - w;
     const dis = pend || left > 0 || S.phase !== 'run';
     const st = pend ? '국회 표결 기다리는 중' : left > 0 ? `${left}주 뒤 다시 가능` : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
-    return `<button class="pb" data-pol="${p.id}" ${dis ? 'disabled' : ''}><b>${p.l}</b><span>${p.d}</span><em class="${pend ? 'pend' : ''}">${st}</em></button>`;
+    const rs = !pend && S.res && S.res[p.id];
+    const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
+    return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span><em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
-  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
+  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}" data-n="${f.n || 0}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
   setHTML('g-ppl', [
     ['국무총리', S.staff.pm, rel(S.v.wel, ['든든한 버팀목', '무난함', '사퇴설 솔솔', '경질 압박'])],
     ['비서실장', S.staff.chief, S.h.cro >= 60 ? '구설이 끊이지 않음' : S.h.cro >= 40 ? '실세로 불림' : '충직함'],
@@ -178,6 +206,42 @@ function update() {
   cal.push(['임기 종료', `${260 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
   renderModal();
+  announce();
+}
+
+// 새 국정 기록 중 결정 결과와 돌발 사건은 상단 알림으로 띄운다
+let seenN = null;
+function announce() {
+  const top = S.feed[0] ? S.feed[0].n || 0 : 0;
+  if (seenN === null || top < seenN) { seenN = top; return; }
+  const fresh = S.feed.filter(f => (f.n || 0) > seenN).reverse();
+  seenN = top;
+  fresh.forEach(f => {
+    if (f.kind === 'dec') toast('', '결정 결과', f.t, f.sub, f.d);
+    if (f.kind === 'shock' || (f.kind === 'minor' && Object.values(f.d).some(n => Math.abs(n) >= 6))) {
+      const net = Object.entries(f.d).filter(([k]) => VIS.includes(k)).reduce((a, [, n]) => a + n, 0);
+      const fx = net > 0 ? 'bump' : 'shake';
+      toast('shock' + (net > 0 ? ' good' : ''), '돌발 사건', f.t, '', f.d);
+      const li = $('g-feed').querySelector(`[data-n="${f.n}"]`);
+      if (li) { li.classList.remove('shake', 'bump'); void li.offsetWidth; li.classList.add(fx); }
+      Object.entries(f.d).forEach(([k, n]) => {
+        if (Math.abs(n) < 6) return;
+        const row = $('g-bars').querySelector(`[data-k="${k}"]`);
+        const c = n > 0 ? 'bump' : 'shake';
+        if (row) { row.classList.remove('shake', 'bump'); void row.offsetWidth; row.classList.add(c); setTimeout(() => row.classList.remove(c), 1300); }
+      });
+    }
+  });
+}
+function toast(cls, kick, t, sub, d) {
+  const box = $('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + cls;
+  el.innerHTML = `<span class="tk">${esc(kick)}</span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${chips(d) ? `<div class="cs">${chips(d)}</div>` : ''}`;
+  box.prepend(el);
+  while (box.children.length > 3) box.lastChild.remove();
+  setTimeout(() => el.classList.add('out'), 3800);
+  setTimeout(() => el.remove(), 4700);
 }
 
 function renderModal() {
@@ -373,6 +437,43 @@ $('help').addEventListener('click', e => {
   if (j) { e.preventDefault(); const hb = $('help').querySelector('.hbody'), t = document.getElementById(j.dataset.jump); if (hb && t) hb.scrollTop = t.offsetTop - 4; }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('help').hidden) closeHelp(); });
+
+// ---------- 개발자 테스트 메뉴 ----------
+const DEVS = [...STATS, ...HIDDEN];
+function renderDev() {
+  const d = $('dev');
+  if (view !== 'game' || !S || S.phase === 'end') { d.innerHTML = '<h3>개발자 테스트 메뉴 <button class="ghost" id="dev-x">닫기</button></h3><p class="note">게임을 시작한 뒤에 쓸 수 있다.</p>'; return; }
+  const val = k => (k in S.v ? S.v : S.h)[k];
+  d.innerHTML = `<h3>개발자 테스트 메뉴 <button class="ghost" id="dev-x">닫기</button></h3>
+  <h4>지수 조정</h4>
+  ${DEVS.map(([k, n]) => `<label class="dr"><span>${n}</span><input type="range" min="0" max="100" value="${val(k)}" data-dk="${k}"><b id="dv-${k}">${val(k)}</b></label>`).join('')}
+  <h4>랜덤 이벤트</h4>
+  <div class="db"><button class="warnbtn" id="dev-big">지수 급변 이벤트 발동</button></div>
+  <select id="dev-minor" style="margin-top:6px">
+    <optgroup label="지수 급변">${BIG.map(([t], i) => `<option value="big:${i}">${esc(t)}</option>`).join('')}</optgroup>
+    <optgroup label="사소한 사건">${MINOR.map(([t], i) => `<option value="minor:${i}">${esc(t)}</option>`).join('')}</optgroup>
+  </select>
+  <div class="db"><button id="dev-minor-go">골라서 발생</button></div>
+  <h4>정기 이벤트 (결정)</h4>
+  <select id="dev-ev">${EVENTS.map(e => `<option value="${e.id}">${esc(e.t)}${e.q ? '' : e.w ? '' : ' · 후속'}</option>`).join('')}</select>
+  <div class="db"><button id="dev-ev-go">지금 발생</button></div>
+  <p class="note">결정 창이 떠 있는 동안에는 새 결정 이벤트를 띄울 수 없다.</p>`;
+}
+function devAfter() { const a = $('dev-minor').value, b = $('dev-ev').value; save(); update(); renderDev(); $('dev-minor').value = a; $('dev-ev').value = b; }
+$('devbtn').onclick = () => { const d = $('dev'); if (d.hidden) { renderDev(); d.hidden = false; } else d.hidden = true; };
+$('dev').addEventListener('input', e => {
+  const k = e.target.dataset.dk; if (!k || !S) return;
+  (k in S.v ? S.v : S.h)[k] = +e.target.value; $('dv-' + k).textContent = e.target.value;
+  save(); update();
+});
+$('dev').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'dev-x') { $('dev').hidden = true; return; }
+  if (!S || view !== 'game' || S.phase === 'end') return;
+  if (id === 'dev-big') { devFire(S, 'big', -1); devAfter(); }
+  if (id === 'dev-minor-go') { const [kind, i] = $('dev-minor').value.split(':'); devFire(S, kind, +i); devAfter(); }
+  if (id === 'dev-ev-go' && S.phase === 'run') { S.cur = $('dev-ev').value; S.phase = 'event'; held = false; devAfter(); }
+});
 
 app.addEventListener('click', e => {
   if (view !== 'game' || !S) return;
