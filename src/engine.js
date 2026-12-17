@@ -657,9 +657,11 @@ function tick(s) {
     if (r() < b.p) {
       const d = applyFx(s, r, p.fx);
       leanAdj(s, r, p.lean, d);
+      (s.res ??= {})[b.id] = 'ok';
       feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     } else {
       const d = applyFx(s, r, 'sup-0');
+      (s.res ??= {})[b.id] = 'no';
       feed(s, 'bill-no', `${p.hd} 국회 통과 실패`, `야당 반대로 무산 · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
     }
   }
@@ -685,6 +687,7 @@ function propose(s, id) {
   s.cd[id] = s.week + p.cd;
   if (p.bill) {
     const pc = passChance(s);
+    if (s.res) delete s.res[id];
     s.bills.push({ id, at: s.week + ri(r, 2, 4), p: pc });
     feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 국회 관계로 보면 통과 확률 ${Math.round(pc * 100)}%`);
     return 'bill';
