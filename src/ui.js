@@ -192,7 +192,7 @@ function update() {
     const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
     return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span><em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
-  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
+  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}" data-n="${f.n || 0}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
   setHTML('g-ppl', [
     ['국무총리', S.staff.pm, rel(S.v.wel, ['든든한 버팀목', '무난함', '사퇴설 솔솔', '경질 압박'])],
     ['비서실장', S.staff.chief, S.h.cro >= 60 ? '구설이 끊이지 않음' : S.h.cro >= 40 ? '실세로 불림' : '충직함'],
@@ -206,6 +206,39 @@ function update() {
   cal.push(['임기 종료', `${260 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
   renderModal();
+  announce();
+}
+
+// 새 국정 기록 중 결정 결과와 돌발 사건은 상단 알림으로 띄운다
+let seenN = null;
+function announce() {
+  const top = S.feed[0] ? S.feed[0].n || 0 : 0;
+  if (seenN === null || top < seenN) { seenN = top; return; }
+  const fresh = S.feed.filter(f => (f.n || 0) > seenN).reverse();
+  seenN = top;
+  fresh.forEach(f => {
+    if (f.kind === 'dec') toast('', '결정 결과', f.t, f.sub, f.d);
+    if (f.kind === 'shock' || (f.kind === 'minor' && Object.values(f.d).some(n => Math.abs(n) >= 6))) {
+      toast('shock', '돌발 사건', f.t, '', f.d);
+      const li = $('g-feed').querySelector(`[data-n="${f.n}"]`);
+      if (li) { li.classList.remove('shake'); void li.offsetWidth; li.classList.add('shake'); }
+      Object.entries(f.d).forEach(([k, n]) => {
+        if (Math.abs(n) < 6) return;
+        const row = $('g-bars').querySelector(`[data-k="${k}"]`);
+        if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); setTimeout(() => row.classList.remove('shake'), 1300); }
+      });
+    }
+  });
+}
+function toast(cls, kick, t, sub, d) {
+  const box = $('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + cls;
+  el.innerHTML = `<span class="tk">${esc(kick)}</span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${chips(d) ? `<div class="cs">${chips(d)}</div>` : ''}`;
+  box.prepend(el);
+  while (box.children.length > 3) box.lastChild.remove();
+  setTimeout(() => el.classList.add('out'), 3800);
+  setTimeout(() => el.remove(), 4700);
 }
 
 function renderModal() {
@@ -401,6 +434,43 @@ $('help').addEventListener('click', e => {
   if (j) { e.preventDefault(); const hb = $('help').querySelector('.hbody'), t = document.getElementById(j.dataset.jump); if (hb && t) hb.scrollTop = t.offsetTop - 4; }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('help').hidden) closeHelp(); });
+
+// ---------- 개발자 테스트 메뉴 ----------
+const DEVS = [...STATS, ...HIDDEN];
+function renderDev() {
+  const d = $('dev');
+  if (view !== 'game' || !S || S.phase === 'end') { d.innerHTML = '<h3>개발자 테스트 메뉴 <button class="ghost" id="dev-x">닫기</button></h3><p class="note">게임을 시작한 뒤에 쓸 수 있다.</p>'; return; }
+  const val = k => (k in S.v ? S.v : S.h)[k];
+  d.innerHTML = `<h3>개발자 테스트 메뉴 <button class="ghost" id="dev-x">닫기</button></h3>
+  <h4>지수 조정</h4>
+  ${DEVS.map(([k, n]) => `<label class="dr"><span>${n}</span><input type="range" min="0" max="100" value="${val(k)}" data-dk="${k}"><b id="dv-${k}">${val(k)}</b></label>`).join('')}
+  <h4>랜덤 이벤트</h4>
+  <div class="db"><button class="warnbtn" id="dev-big">지수 급변 이벤트 발동</button></div>
+  <select id="dev-minor" style="margin-top:6px">
+    <optgroup label="지수 급변">${BIG.map(([t], i) => `<option value="big:${i}">${esc(t)}</option>`).join('')}</optgroup>
+    <optgroup label="사소한 사건">${MINOR.map(([t], i) => `<option value="minor:${i}">${esc(t)}</option>`).join('')}</optgroup>
+  </select>
+  <div class="db"><button id="dev-minor-go">골라서 발생</button></div>
+  <h4>정기 이벤트 (결정)</h4>
+  <select id="dev-ev">${EVENTS.map(e => `<option value="${e.id}">${esc(e.t)}${e.q ? '' : e.w ? '' : ' · 후속'}</option>`).join('')}</select>
+  <div class="db"><button id="dev-ev-go">지금 발생</button></div>
+  <p class="note">결정 창이 떠 있는 동안에는 새 결정 이벤트를 띄울 수 없다.</p>`;
+}
+function devAfter() { const a = $('dev-minor').value, b = $('dev-ev').value; save(); update(); renderDev(); $('dev-minor').value = a; $('dev-ev').value = b; }
+$('devbtn').onclick = () => { const d = $('dev'); if (d.hidden) { renderDev(); d.hidden = false; } else d.hidden = true; };
+$('dev').addEventListener('input', e => {
+  const k = e.target.dataset.dk; if (!k || !S) return;
+  (k in S.v ? S.v : S.h)[k] = +e.target.value; $('dv-' + k).textContent = e.target.value;
+  save(); update();
+});
+$('dev').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'dev-x') { $('dev').hidden = true; return; }
+  if (!S || view !== 'game' || S.phase === 'end') return;
+  if (id === 'dev-big') { devFire(S, 'big', -1); devAfter(); }
+  if (id === 'dev-minor-go') { const [kind, i] = $('dev-minor').value.split(':'); devFire(S, kind, +i); devAfter(); }
+  if (id === 'dev-ev-go' && S.phase === 'run') { S.cur = $('dev-ev').value; S.phase = 'event'; held = false; devAfter(); }
+});
 
 app.addEventListener('click', e => {
   if (view !== 'game' || !S) return;

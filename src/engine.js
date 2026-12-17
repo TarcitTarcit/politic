@@ -527,6 +527,29 @@ const MINOR = [
   ['외국 방송 인터뷰에서 영어 발음이 화제가 됐다. 반응은 반반이다.', 'med+0']
 ];
 
+// ===== 지수를 크게 흔드는 돌발 사건 (드물게 발생) =====
+const BIG = [
+  ['국제 금융시장이 하루 만에 폭락했다. 주가와 환율이 함께 요동친다.', 'eco-2 bud-1'],
+  ['대형 반도체 공장 수주 소식이 터졌다. 수출 전망이 확 밝아졌다.', 'eco+2 bud+1'],
+  ['대통령실 녹취가 통째로 유출됐다. 거친 말이 고스란히 담겼다.', 'sup-2 med-1'],
+  ['북율 경비정이 북방 해역을 넘어와 총격전이 벌어졌다.', 'sec-2 sup-1'],
+  ['한율 출신 과학자가 노벨상을 받았다. 나라 전체가 들떴다.', 'sup+2 leg+1'],
+  ['여당 의원 20명이 집단 탈당해 신당을 만들었다.', 'asm-2 sup-1'],
+  ['대규모 정전이 사흘째 이어졌다. 냉방이 끊긴 노인 사망 소식이 잇따른다.', 'wel-2 sup-1'],
+  ['세수가 예상보다 크게 덜 걷혔다. 수십조 원 구멍이 났다.', 'bud-2 eco-1'],
+  ['남북 이산가족 상봉이 깜짝 합의됐다.', 'sec+2 sup+1'],
+  ['해외 거대 기업이 한율에 대규모 투자를 발표했다.', 'eco+2 wel+1']
+];
+function fireMinor(s, r, big, i) {
+  const [t, fx] = (big ? BIG : MINOR)[i];
+  feed(s, big ? 'shock' : 'minor', t, big ? '돌발 사건' : '', applyFx(s, r, fx));
+}
+function devFire(s, kind, i) {
+  const r = rng(s);
+  if (kind === 'big' && i < 0) i = Math.floor(r() * BIG.length);
+  fireMinor(s, r, kind === 'big', i);
+}
+
 // ===== 장면 (이미지 자리) =====
 // 나중에 이미지를 넣을 때 img에 data: URL이나 파일 경로를 채우면 된다
 const SCENES = [
@@ -594,7 +617,8 @@ function applyFx(s, r, str) {
   return d;
 }
 function feed(s, kind, t, sub, d) {
-  s.feed.unshift({ w: s.week, kind, t, sub: sub || '', d: d || {} });
+  s.fn = (s.fn || 0) + 1;
+  s.feed.unshift({ n: s.fn, w: s.week, kind, t, sub: sub || '', d: d || {} });
   if (s.feed.length > 160) s.feed.length = 160;
 }
 
@@ -660,9 +684,8 @@ function tick(s) {
   if (r() < 0.2) {
     const pool = MINOR.map((m, i) => i).filter(i => !s.minorUsed.slice(-14).includes(i));
     const i = pool[Math.floor(r() * pool.length)];
-    s.minorUsed.push(i);
-    const [t, fx] = MINOR[i];
-    feed(s, 'minor', t, '', applyFx(s, r, fx));
+    if (r() < 0.1) { fireMinor(s, r, true, Math.floor(r() * BIG.length)); }
+    else { s.minorUsed.push(i); fireMinor(s, r, false, i); }
   }
   // 국회 표결
   for (const b of s.bills.filter(b => b.at <= s.week)) {
@@ -821,4 +844,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };
+if (typeof module !== 'undefined') module.exports = { STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };
