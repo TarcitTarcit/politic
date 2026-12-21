@@ -389,6 +389,74 @@ const EVENTS = [
       { l: '교육청에 맡긴다', fx: 'sup-1 bud+0', ev: true, hd: '교육부 "시도 교육청이 대책 마련"', m: '' }
     ] },
 
+  // ---- 딜레마: 셋(넷) 중 하나만 채택한다. 회피 선택지 없음 ----
+  // dilemma: true 이면 보고 창에 '하나만 채택' 띠가 붙고, 선택지마다 d(얻는 것과 잃는 것)와 '버리는 것'(다른 안들의 s)이 보인다.
+  // k: 그 안이 지키는 국정 기조(PRIORITIES). 지금 기조와 같은 안을 고르면 지지층이 반기고, 기조 안이 있는데 다른 안을 고르면 실망한다 (choose 참고).
+  // 어느 안도 뚜렷이 낫지 않게 보이는 효과의 합을 비슷하게 맞춘다. 대개 '내 분야 ↑, 버린 분야 ↓' 꼴로 돌려 맞춘다.
+  { id: 'dl_agenda', dilemma: true, t: '세수 펑크, 국정 과제 하나만 살린다', tag: '딜레마',
+    b: '세금이 예상보다 30조 원 덜 걷혔다. 재정 당국은 "4대 국정 과제 가운데 하나만 예산을 지키고 나머지는 접어야 한다"고 보고했다. 어느 과제를 접든 그 과제를 믿고 기다린 사람들이 있다.',
+    ch: [
+      { l: '경제: 투자 세액공제를 지킨다', s: '투자 지원', k: 'eco', d: '기업 투자와 일자리 계획은 그대로 간다. 돌봄 예산과 국방 전력화는 해를 넘긴다.', fx: 'eco+2 wel-1 sec-0', hd: '"성장 엔진은 못 끈다" 투자 지원만 살려', m: '세수 펑크 속에 투자 지원 예산만 지켰다' },
+      { l: '민생: 공공 돌봄 예산을 지킨다', s: '공공 돌봄', k: 'wel', d: '어린이집·노인 돌봄 확대는 약속대로 간다. 기업 투자 지원과 지역 예산이 깎인다.', fx: 'wel+2 eco-1 asm-0', hd: '"돌봄은 미룰 수 없다" 돌봄 예산만 지켜', m: '세수 펑크 속에 공공 돌봄 예산만 지켰다' },
+      { l: '안보: 국방 전력화를 지킨다', s: '국방 전력화', k: 'sec', d: '첨단 무기 도입 일정을 지킨다. 복지와 지역 사업은 줄줄이 늦춰진다.', fx: 'sec+2 wel-1 eco-0', hd: '"안보에 공백은 없다" 국방 예산만 지켜', m: '세수 펑크 속에 국방 전력화 예산만 지켰다' },
+      { l: '국회: 지역 예산을 고루 나눈다', s: '지역 예산', k: 'asm', d: '야당 지역구까지 고루 나눠 예산안이 순조롭게 통과된다. 대신 큰 과제는 모두 조금씩 멈춘다.', fx: 'asm+2 eco-1 sup-0', hd: '여야, 지역 예산 나눠 예산안 합의… "나눠 먹기" 비판도', m: '세수 펑크 속에 지역 예산을 고루 나눠 국회와 손을 잡았다' }
+    ] },
+  { id: 'dl_reserve', dilemma: true, w: 3, t: '남은 예비비 3조, 한 곳에만', tag: '딜레마',
+    b: '올해 남은 예비비는 3조 원이다. 세 부처가 모두 "지금 아니면 늦는다"며 같은 돈을 달라고 한다. 재정 당국은 "셋으로 쪼개면 어느 쪽도 효과가 없다"고 보고했다.',
+    ch: [
+      { l: '지방 응급의료망 확충', s: '응급의료', k: 'wel', d: '응급실 없는 군 지역 40곳에 응급센터를 세운다. 반도체 연구는 경쟁국에 1년 더 뒤처진다.', fx: 'wel+2 eco-1 leg+0', hd: '예비비 3조, 지방 응급센터 40곳에', m: '남은 예비비를 지방 응급의료망에 몰아줬다' },
+      { l: '접경 지역 방공망 조기 배치', s: '방공망', k: 'sec', d: '북율 무인기 침투에 뚫린 하늘을 막는다. 응급센터를 기다리던 지역은 또 미뤄진다.', fx: 'sec+2 wel-1 med+0', hd: '예비비 3조, 접경 방공망에', m: '남은 예비비를 접경 지역 방공망에 썼다' },
+      { l: '차세대 반도체 연구개발', s: '반도체 연구', k: 'eco', d: '기술 격차를 따라잡을 마지막 기회다. 방공망 배치는 2년 늦어지고 효과는 5년 뒤에나 보인다.', fx: 'eco+2 sec-1 leg+0', hd: '예비비 3조, 반도체 연구개발에 올인', m: '남은 예비비를 차세대 반도체 연구에 걸었다' }
+    ] },
+  { id: 'dl_drought', dilemma: true, crisis: true, sb: 'wel-', w: 3, t: '50년 만의 가뭄, 남은 물은 한 곳분', tag: '딜레마',
+    b: '남부 최대 댐의 저수율이 9%까지 떨어졌다. 남은 물로는 세 곳 중 한 곳만 정상 공급할 수 있다. 모내기를 앞둔 농민, 하루도 멈출 수 없는 반도체 공장, 격일 급수 중인 도시 30만 가구가 모두 기다린다.',
+    ch: [
+      { l: '농업용수를 먼저', s: '농사', k: 'wel', d: '올해 농사와 먹거리 값은 지킨다. 공장은 감산하고, 도시는 격일 급수를 이어 간다.', fx: 'wel+2 eco-1 sup-1', hd: '"농사는 1년을 기다려 주지 않는다" 농업용수 우선', m: '가뭄 속 남은 물을 농업용수에 먼저 돌렸다' },
+      { l: '반도체 공장을 먼저', s: '공장 가동', k: 'eco', d: '수출과 일자리는 지킨다. 논은 갈라지고, 도시 주민은 "사람보다 공장이냐"고 묻는다.', fx: 'eco+2 wel-1 sup-1', hd: '가뭄 속 공장 용수 우선… "사람보다 공장?"', m: '가뭄 속 남은 물을 반도체 공장에 먼저 보냈다' },
+      { l: '도시 생활용수를 먼저', s: '도시 수돗물', d: '30만 가구의 수돗물을 되살린다. 대신 농사와 공장 가동을 함께 포기한다.', fx: 'sup+2 eco-1 wel-1', hd: '도시 급수 정상화… 농민·공장 "우린 버렸나"', m: '가뭄 속 남은 물을 도시 가정에 먼저 돌렸다' }
+    ] },
+  { id: 'dl_vaccine', dilemma: true, sb: 'wel-', w: 3, t: '백신 첫 물량 100만 명분', tag: '딜레마',
+    b: '신종 독감이 번지는 가운데 첫 백신 100만 명분이 들어왔다. 다음 물량은 석 달 뒤다. 누구에게 먼저 놓을지 오늘 정해야 한다.',
+    ch: [
+      { l: '75세 이상 고령층부터', s: '고령층', k: 'wel', d: '사망자를 가장 많이 줄인다. 대신 병원과 택배·돌봄 현장에 감염이 번져 일손이 끊길 수 있다.', fx: 'wel+2 eco-1', hd: '백신 첫 물량, 75세 이상부터', m: '백신 첫 물량을 고령층에 먼저 돌렸다' },
+      { l: '의료진·필수 인력부터', s: '필수 인력', k: 'eco', d: '병원과 물류가 멈추지 않는다. 고령층 가족들은 "우리 부모님은 뒷전이냐"고 항의한다.', fx: 'eco+1 wel+1 sup-1 med+0', hd: '백신 첫 물량, 의료진·필수 인력에', m: '백신 첫 물량을 의료진과 필수 인력에 먼저 놓았다' },
+      { l: '학생·교사부터, 학교 정상화', s: '학교', d: '아이들이 학교로, 부모들이 일터로 돌아간다. 아이들은 위험이 가장 낮은 집단이라는 비판이 따른다.', fx: 'sup+1 eco+1 wel-1', hd: '백신 첫 물량, 학교로… "등교가 먼저"', m: '백신 첫 물량을 학생과 교사에게 먼저 놓아 학교 문을 열었다' }
+    ] },
+  { id: 'dl_hostage', dilemma: true, crisis: true, sb: 'sec-', w: 3, t: '구호단체 직원 7명 피랍', tag: '딜레마',
+    b: '서쪽 대륙 내전 지역에서 한율 구호단체 직원 7명이 무장단체에 붙잡혔다. 단체는 2주 안에 몸값을 내라고 한다. "무장단체와는 거래하지 않는다"는 정부 원칙도 걸려 있다.',
+    ch: [
+      { l: '몸값을 비밀리에 낸다', s: '확실한 귀환', d: '7명은 거의 확실히 살아 돌아온다. 하지만 알려지면 "몸값 주는 나라"가 되어 다음 납치를 부를 수 있다.', fx: 'sup+1 bud-1 cro+1 sec-0', hd: '피랍 7명 전원 귀국… "뒷돈 거래" 의혹', m: '피랍된 국민을 몸값을 주고 데려왔다' },
+      { l: '특수부대 구출 작전', s: '구출 작전', k: 'sec', d: '성공하면 원칙도 사람도 지킨다. 실패하면 인질과 대원이 다칠 수 있다. 군은 성공 가능성을 열에 여섯으로 본다.', fx: 'sup+0 sec-0',
+        x: (s, r) => r() < 0.6
+          ? { fx: 'sec+2 sup+1', hd: '특수부대, 피랍 7명 전원 구출', m: '특수부대를 보내 피랍된 국민을 모두 구해 냈다', mood: 'good' }
+          : { fx: 'sup-2 sec-2', hd: '구출 작전 중 교전… 인질 2명 부상', m: '피랍 국민 구출 작전이 교전으로 번져 사상자가 났다' } },
+      { l: '국제기구를 통해 협상', s: '원칙', d: '원칙은 지키고 외교적 신뢰도 얻는다. 협상이 몇 달씩 걸리는 동안 가족들의 원망은 정부로 향한다.', fx: 'sec+1 sup-1 med+1', hd: '정부 "국제 공조로 끝까지 협상"', m: '피랍 사태를 원칙대로 국제 공조 협상으로 풀었다' }
+    ] },
+  { id: 'dl_factory', dilemma: true, sb: 'eco-', w: 3, t: '자동차 공장 해외 이전 통보', tag: '딜레마',
+    b: '한율 3위 자동차 회사가 남령도 공장을 대서양연방으로 옮기겠다고 통보했다. 협력업체까지 일자리 1만 2천 개가 걸렸다. 회사는 "인건비와 규제 때문"이라고 말한다.',
+    ch: [
+      { l: '여야 합의 특별법으로 지원', s: '여야 합의', k: 'asm', d: '여야가 함께 지원법을 만들어 공장을 붙잡는다. 다른 기업들도 "우리도 떠나겠다"며 줄줄이 지원을 요구할 수 있다.', fx: 'asm+1 wel+1 bud-1', hd: '여야, 공장 잔류 지원 특별법 합의', m: '여야 합의 특별법으로 떠나려던 자동차 공장을 붙잡았다' },
+      { l: '규제를 풀어 붙잡는다', s: '규제 완화', k: 'eco', d: '근무시간·환경 규제를 완화해 기업 부담을 던다. 공장은 남지만 노동자와 주민의 반발이 거세다.', fx: 'eco+2 wel-1', lean: 'c', hd: '"규제 풀어 공장 지킨다"… 노동계 반발', m: '규제를 풀어 주는 조건으로 자동차 공장을 붙잡았다' },
+      { l: '보내고, 그 돈으로 새 산업', s: '노동자 재교육', k: 'wel', d: '노동자 재교육과 새 산업 유치에 돈을 쓴다. 길게 보면 체질이 바뀌지만, 공장 문이 닫히는 건 막지 못한다.', fx: 'wel+2 eco-1', lean: 'p', hd: '공장 이전 수용… "재교육·새 산업으로 간다"', m: '떠나는 공장을 붙잡지 않고 지역의 새 산업에 투자했다' }
+    ] },
+  { id: 'dl_land', dilemma: true, sb: 'wel-', w: 3, t: '서경 도심 마지막 국유지', tag: '딜레마',
+    b: '서경 한복판의 옛 군부대 터 30만 ㎡가 비었다. 서경에 이만한 땅은 다시 나오지 않는다. 쓰임새를 두고 세 가지 안이 올라왔다.',
+    ch: [
+      { l: '공공임대주택 2만 호', s: '공공임대', k: 'wel', d: '집 없는 청년·신혼부부의 숨통을 틔운다. 땅을 팔지 않으니 나라 살림엔 한 푼도 안 들어온다.', fx: 'wel+2 bud-1', lean: 'p', hd: '도심 군부대 터에 공공임대 2만 호', m: '서경 도심 마지막 국유지에 공공임대주택을 짓기로 했다' },
+      { l: '국제업무지구로 매각', s: '매각 대금', k: 'eco', d: '땅을 팔아 10조 원을 마련하고 해외 기업을 부른다. "도심 땅을 대기업에 넘겼다"는 비판이 따른다.', fx: 'bud+2 wel-1', lean: 'c', hd: '도심 군부대 터 매각… 국제업무지구로', m: '서경 도심 마지막 국유지를 팔아 국제업무지구를 세우기로 했다' },
+      { l: '도심 숲 공원', s: '시민의 숲', d: '100년 갈 시민의 숲을 남긴다. 집도 돈도 생기지 않아 "지금 급한 게 공원이냐"는 말을 듣는다.', fx: 'sup+2 eco-1 bud-0 leg+1', hd: '도심 군부대 터, 시민의 숲으로', m: '서경 도심 마지막 국유지를 시민의 숲으로 남겼다' }
+    ] },
+  { id: 'dl_dam', dilemma: true, crisis: true, sb: 'bud-', w: 3, t: '한계 수위에 다다른 댐', tag: '딜레마',
+    b: '기록적인 폭우로 중부 댐이 한계 수위에 가까워졌다. 수문을 크게 열면 하류 농촌 마을 세 곳이 잠긴다. 버티다 댐이 위험해지면 아래쪽 도시 15만 명이 위험하다. 결정까지 남은 시간은 두 시간이다.',
+    ch: [
+      { l: '지금 수문을 크게 연다', s: '하류 마을', d: '도시는 확실히 지킨다. 마을 주민은 급히 대피해야 하고, 논과 집이 물에 잠긴다.', fx: 'sup+1 wel-1 bud-0', hd: '댐 수문 전면 개방… 하류 마을 침수', m: '도시를 지키려 댐 수문을 열어 하류 마을이 잠기는 것을 감수했다' },
+      { l: '조금씩 열며 비가 그치길 기다린다', s: '기다림', d: '비가 일찍 그치면 아무도 잃지 않는다. 예보가 틀리면 마을과 도시가 함께 위험해진다.', fx: 'sup+0 wel-0',
+        x: (s, r) => r() < 0.65
+          ? { fx: 'sup+1 wel+0', hd: '비 그쳐 고비 넘겨… "운이 좋았다"', m: '댐 수문을 조금씩 열며 버텨 고비를 넘겼다' }
+          : { fx: 'wel-2 sup-2', hd: '뒤늦은 방류에 도시 저지대까지 침수', m: '댐 방류를 미루다 도시 저지대까지 물에 잠겼다' } },
+      { l: '도시 저지대까지 미리 대피시키고 단계 방류', s: '사전 대피', d: '사람은 모두 피하지만, 15만 명 대피에 공장과 상점이 사흘 멈춘다. "괜한 소동"이었다는 말이 나올 수 있다.', fx: 'wel+1 eco-1 bud-0', hd: '15만 명 사전 대피령… 단계 방류', m: '15만 명을 미리 대피시키고 댐 물을 단계적으로 흘려보냈다' }
+    ] },
+
   // ---- 연쇄 이벤트 (무작위 풀 제외) ----
   { id: 'factcheck', t: '팩트체크 기사', tag: '언론', b: '"일자리 12만 개 중 9만 개가 노인 단기 일자리"라는 팩트체크 기사가 나왔다.',
     ch: [
@@ -685,6 +753,7 @@ function planFixed(s, r) {
   const put = (id, qs) => { const free = shuf(qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
   put('press100', [2, 3]);
   put('budget1', [2, 3, 4, 5, 6]);
+  put('dl_agenda', [10, 11, 12, 13, 14]);
   shuf(['succession', 'election_law', 'final_pardon']).forEach(id => put(id, [15, 16, 17, 18, 19]));
   shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']).slice(0, 6)
     .forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
@@ -745,7 +814,7 @@ function tick(s) {
   }
   s.bills = s.bills.filter(b => b.at > s.week);
   // 결정 이벤트
-  if (s.pends && s.pends.length && s.week >= s.pends[0].at) { s.cur = s.pends.shift().id; s.phase = 'event'; }
+  if (s.pends && s.pends.length && s.week >= s.pends[0].at) { s.cur = s.pends.shift().id; s.phase = 'event'; s.curFocus = s.focus; }
   // 분기 말
   if (s.week % 13 === 0) quarterEnd(s, r);
 }
@@ -757,6 +826,26 @@ function leanAdj(s, r, lean, d) {
   d.sup = (d.sup || 0) + s.v.sup - old;
   capSup(s, d);
   return lean === s.lean ? '지지층이 환호했다' : '지지층 일부가 실망했다';
+}
+
+// 딜레마에서 지금 국정 기조(s.focus)와 같은 안을 고르면 기조를 지킨 것이고, 기조 안이 있는데 다른 안을 고르면 스스로 접은 것이다
+const FOCUS_KEEP = [1, 2], FOCUS_DROP = [1, 2];
+// 보고가 올라온 순간의 기조로 따진다 (보류해 두고 기조를 바꿔 끼우지 못하게)
+const focusNow = s => s.curFocus || s.focus;
+function focusSide(s, e, c) {
+  const f = focusNow(s);
+  if (!e.dilemma || !e.ch.some(x => x.k === f)) return 0;
+  return c.k === f ? 1 : -1;
+}
+function focusAdj(s, r, e, c, d) {
+  const side = focusSide(s, e, c);
+  if (!side) return null;
+  const old = s.v.sup;
+  s.v.sup = clamp(old + (side > 0 ? ri(r, ...FOCUS_KEEP) : -ri(r, ...FOCUS_DROP)));
+  d.sup = (d.sup || 0) + s.v.sup - old;
+  capSup(s, d);
+  const name = (PRIORITIES.find(p => p[0] === focusNow(s)) || [])[1];
+  return side > 0 ? `'${name}' 기조를 지켰다` : `'${name}' 기조를 스스로 접었다`;
 }
 
 function propose(s, id) {
@@ -788,7 +877,8 @@ function choose(s, i) {
   let fx = c.fx, hd = c.hd, m = c.m, mood = null, pen = c.pen || 0;
   if (c.x) { const o = c.x(s, r); if (o) { fx = (o.fx !== undefined ? o.fx : fx); hd = o.hd || hd; m = o.m !== undefined ? o.m : m; mood = o.mood || null; pen += o.pen || 0; } }
   const d = applyFx(s, r, fx);
-  const note = [leanAdj(s, r, c.lean, d), ripple(s, r, d)].filter(Boolean).join(' · ');
+  const note = [leanAdj(s, r, c.lean, d), focusAdj(s, r, e, c, d), ripple(s, r, d)].filter(Boolean).join(' · ');
+  const drop = e.dilemma ? ' · 버린 안: ' + e.ch.filter(x => x !== c).map(x => x.s || x.l).join(', ') : '';
   if (!s.used.includes(e.id)) s.used.push(e.id);
   (s.picks ??= []).push({ id: e.id, c: i, q: s.q, x: !!c.x });
   (c.fl || []).forEach(f => s.f[f] = true);
@@ -799,7 +889,7 @@ function choose(s, i) {
   const impact = VIS.reduce((a, k) => a + Math.abs(d[k] || 0), 0) + Math.abs(d.leg || 0);
   if (e.crisis) { const net = VIS.reduce((a, k) => a + (d[k] || 0), 0); s.crisis.push(Math.max(0, Math.min(100, 50 + net * 2.5))); }
   if (m) s.log.push({ q: s.q, m, impact: impact + (e.q ? 0 : 3) + (mood ? 10 : 0), id: e.id });
-  feed(s, 'dec', hd, `${e.t} · 결정: ${c.l}${note ? ' · ' + note : ''}`, d);
+  feed(s, 'dec', hd, `${e.t} · 결정: ${c.l}${drop}${note ? ' · ' + note : ''}`, d);
   s.last = { hd, mood };
   s.cur = null;
   s.phase = 'run';
@@ -958,7 +1048,7 @@ function hiddenSignals(s) {
 // ===== 결과 =====
 const GRADES = [
   // 기준선: 선택지 효과 배지(이지모드가 아니면 숨은 지표 점선 배지 없이)를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
-  ['S', 67, '교과서에 실린'], ['A', 63.9, '존경받는'], ['B', 60.7, '무난했던'],
+  ['S', 67.4, '교과서에 실린'], ['A', 64.5, '존경받는'], ['B', 61.2, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
 function score(s) {
@@ -1097,4 +1187,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
+if (typeof module !== 'undefined') module.exports = { focusSide, mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
