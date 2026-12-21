@@ -191,7 +191,9 @@ function renderGame() {
             <dt>출신</dt><dd>${esc(S.prof.home)}</dd>
             <dt>학력</dt><dd>${esc(S.prof.edu)}</dd>
             <dt>취임 상황</dt><dd>${esc(SCENARIOS[S.sc].t)}</dd>
+            <dt>지지층</dt><dd>${linkTerms(esc(S.lean === 'c' ? '보수' : '진보'))} 성향</dd>
           </dl>
+          <p class="sm mu plean">지지층과 성향이 맞는 결정을 내리면 지지율이 더 오르고, 반대로 가면 실망한 지지층이 떠난다. 결정 창에서 "우리 지지층"이 반기는지 확인할 수 있다.</p>
         </div>
       </section>
       <section class="box"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
@@ -208,6 +210,8 @@ function renderGame() {
     <aside class="col">
       <section class="box"><div class="bh"><h3>상시 정책</h3><span class="mu sm" id="g-pass"></span></div><div class="pol" id="g-pol"></div></section>
       <section class="box"><h3>다가오는 일정</h3><ul class="ppl" id="g-cal"></ul></section>
+      <section class="box"><div class="bh"><h3>국정의 사람들</h3><span class="mu sm">지표에 따라 태도가 바뀐다</span></div><ul class="ppl" id="g-ppl"></ul></section>
+      <section class="box"><div class="bh"><h3>이웃 나라 정상</h3><span class="mu sm">안보·외교에 따라</span></div><ul class="ppl" id="g-lead"></ul></section>
     </aside>
   </div>
   <div class="modal" id="modal" hidden></div>`;
@@ -320,11 +324,42 @@ function renderModal() {
     <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><span class="evbtns"><button class="evgloss" data-open-gloss title="모르는 단어를 단어장에서 찾아본다" aria-label="단어장에서 단어 찾기"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></span></div>
     <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${linkTerms(esc(e.b))}</p>
     ${ts.length ? `<details class="evterms"><summary>이 보고에 나온 정치 용어 ${ts.length}개</summary><ul>${ts.map(i => `<li>${termBtn(i, GW[i].w)} ${firstSentence(GW[i].d)}</li>`).join('')}</ul></details>` : ''}
-    <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}"><span class="cl">${esc(c.l)}</span>${fxArrows(c)}</button>`).join('')}</div>
+    ${voicesBox(S.cur)}
+    <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}"><span class="cl">${esc(c.l)}</span>${fxArrows(c)}${reactLine(S.cur, i, c)}</button>`).join('')}</div>
     ${auto ? '<p class="sm mu">자동 결정이 켜져 있다. 잠시 뒤 무작위로 고른다.</p>' : ''}
   </article>`;
   m.hidden = false;
+  // 선택지에 손을 올리면 그 선택을 반기는 목소리와 반발하는 목소리가 표시된다
+  const vs = m.querySelectorAll('.voices li');
+  const mark = i => vs.forEach((li, k) => { const r = i == null ? 0 : voiceReact(S.cur, i)[k] || 0; li.classList.toggle('pos', r > 0); li.classList.toggle('neg', r < 0); });
+  m.querySelectorAll('.choice').forEach(b => {
+    b.onmouseenter = b.onfocus = () => mark(+b.dataset.c);
+    b.onmouseleave = b.onblur = () => mark(null);
+  });
   $('ev-hold')?.focus({ preventScroll: true });
+}
+
+// ---------- 이해관계자 목소리 ----------
+// voices.js의 '+0 -1' 꼴을 {0: 1, 1: -1}로 바꾼다
+function voiceReact(id, i) {
+  const o = {};
+  for (const t of ((VOICES[id] || {}).c || [])[i]?.split(/\s+/) || []) { const m = t.match(/^([+-])(\d)$/); if (m) o[+m[2]] = m[1] === '+' ? 1 : -1; }
+  return o;
+}
+function voicesBox(id) {
+  const vo = VOICES[id];
+  if (!vo) return '';
+  return `<section class="voices"><h3>이 결정을 둘러싼 목소리</h3><ul>${vo.v.map(([who, say]) => `<li><b>${esc(who)}</b><span>“${linkTerms(esc(say))}”</span></li>`).join('')}</ul></section>`;
+}
+// 선택지 아래 한 줄: 누가 반기고 누가 반발하는지. 지지층의 반응은 선택지의 성향(lean)으로 정해진다.
+function reactLine(id, i, c) {
+  const vo = VOICES[id], r = voiceReact(id, i);
+  const pos = [], neg = [];
+  if (c.lean) (c.lean === S.lean ? pos : neg).push('우리 지지층');
+  if (vo) Object.entries(r).forEach(([k, n]) => vo.v[k] && (n > 0 ? pos : neg).push(vo.v[k][0]));
+  if (!pos.length && !neg.length) return '';
+  const part = (cls, word, names) => names.length ? `<span class="rx ${cls}"><i>${word}</i>${esc(names.join(', '))}</span>` : '';
+  return `<span class="rxs">${part('pos', '반김', pos)}${part('neg', '반발', neg)}</span>`;
 }
 
 function decide(i) {
