@@ -780,7 +780,9 @@ const EV_ART = {
   disaster: 'crisis-room', cyber: 'crisis-room',
   crony: 'rumor', pardon: 'rumor', final_pardon: 'rumor', more_leaks: 'rumor', prosecutor_quit: 'rumor', election_law: 'rumor',
   chaebol: 'stocks', ai_jobs: 'ai-office', olympics: 'stage', idol: 'stage', typhoon: 'storm',
-  nuclear: 'plant', utility: 'plant', rocket: 'rocket', teachers: 'school', impeach: 'impeached', retire: 'calm'
+  nuclear: 'plant', utility: 'plant', rocket: 'rocket', teachers: 'school', impeach: 'impeached', retire: 'calm',
+  dl_agenda: 'cabinet', dl_reserve: 'cabinet', dl_vaccine: 'hospital', dl_factory: 'port', dl_land: 'housing',
+  dm_tax: 'housing', dm_jobs: 'cabinet', dm_airport: 'farm'
 };
 const TAG_ART = { '증시': 'stocks', '주식': 'stocks', '금융': 'stocks', '부동산': 'housing', '의료': 'hospital', '보건': 'hospital', '외교': 'summit', '안보': 'tension', '노동': 'port', '통상': 'port', '물가': 'market', '민생': 'market', '재난': 'crisis-room', '선거': 'vote', '언론': 'press', '스캔들': 'rumor', '교육': 'school', '농업': 'farm', '복지': 'park', '연금': 'park', '인구': 'park', '탄핵': 'impeached' };
 const ART_T = {
