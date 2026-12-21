@@ -130,7 +130,9 @@ function fxArrows(c) {
     const say = `지지층 결속 ${n > 1 ? '꽤' : '조금'} ${up ? '오름' : '내림'}`;
     groups[dir].push(`<span class="fb ${dir}" title="${say}"><span class="fn">결속</span><span class="far" aria-hidden="true">${FX_ARROW[dir].repeat(n)}</span><span class="sr">${say}</span></span>`);
   }
-  if (EASY && c.fut) hid.push(`<span class="fb h d" title="미래 세대 부담이 늘어남 (금액은 퇴임 때 공개)"><span class="fn">미래 부담</span><span class="far" aria-hidden="true">${FX_ARROW.u}</span><span class="sr">미래 세대 부담이 늘어남</span></span>`);
+  // 미래 세대 부담(지지층 청구서): 사건 본문에 대놓고 적힌 대가라 이지모드가 아니어도 보여 준다. 금액은 퇴임 때 공개
+  if (c.fut) { const n = c.fut >= 20 ? 2 : 1, say = `미래 세대 부담 ${n > 1 ? '크게' : '조금'} 늘어남 (금액은 퇴임 때 공개)`;
+    groups.d.push(`<span class="fb d" title="${say}"><span class="fn">미래 부담</span><span class="far" aria-hidden="true">${FX_ARROW.u.repeat(n)}</span><span class="sr">${say}</span></span>`); }
   const all = [...groups.u, ...groups.m, ...groups.d, ...hid];
   return all.length ? `<span class="fxr">${all.join('')}</span>` : '';
 }
