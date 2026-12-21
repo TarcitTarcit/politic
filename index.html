@@ -1578,7 +1578,6 @@ const ART = (() => {
       wc(R(cx - 34 * s, by - 50 * s, 68 * s, 50 * s), C.brown, { w: 4 }) +
       line(`M${cx - w / 2 - 20 * s} ${by + 6 * s}H${cx + w / 2 + 20 * s}`, 5);
   };
-  const flag = (x, by, h) => line(`M${x} ${by}V${by - h}`, 5) + wc(`M${x} ${by - h}h56q-6 16 0 34h-56Z`, C.white, { w: 4.5 }) + `<path d="M${x + 2} ${by - h + 2}h16v30h-16Z" fill="${C.terra}"/>` + `<circle cx="${x + 36}" cy="${by - h + 17}" r="8" fill="${C.ochre}" stroke="${K}" stroke-width="2.5"/>`;
 
   const S = {};
   S.title = () => wrap('t', '눈을 뜬 아침, 햇살이 드는 국회의사당',
@@ -1657,7 +1656,7 @@ const ART = (() => {
     '');
 
   S.cheer = () => wrap('h', '대통령실 앞에서 손을 흔드는 시민들',
-    sky('#f4dcaa', '#f0b88a') + wc(E(120, 80, 40, 40), '#f6c867') + cloud(640, 110, .9) + office(400, 250, .9) + flag(640, 250, 120) +
+    sky('#f4dcaa', '#f0b88a') + wc(E(120, 80, 40, 40), '#f6c867') + cloud(640, 110, .9) + office(400, 250, .9) +
     ground(255, C.sage) +
     person(80, 350, 1.05, C.terra, 2) + person(170, 340, 1, C.ochre, 1) + person(270, 352, 1.1, C.navy, 2) + person(380, 342, 1, C.peach, 1) +
     person(480, 354, 1.08, C.sage, 2) + person(580, 342, 1, C.red, 1) + person(690, 352, 1.08, C.blue, 2) +
@@ -1667,7 +1666,7 @@ const ART = (() => {
   S.calm = () => wrap('m', '맑은 날의 대통령실 전경',
     sky('#f3dcaa', '#e8b682') + wc(E(660, 80, 36, 36), '#f6c867') + cloud(180, 110, 1) + cloud(470, 70, .7) +
     wc(`M-10 250l180 -90l150 70l160 -100l170 90l160 -60V300H-10Z`, '#b9b27a') +
-    ground(280, C.sage) + office(400, 290, 1) + flag(630, 290, 140) +
+    ground(280, C.sage) + office(400, 290, 1) +
     tree(110, 300, 1.1) + tree(190, 310, .9, C.green) + tree(700, 304, 1.05, C.green) +
     wc(`M330 296h140l60 110H270Z`, '#d9c39a', { w: 4 }) + person(250, 372, .9, C.navy, 0) + person(560, 376, .9, C.terra, 1));
 
@@ -1681,7 +1680,7 @@ const ART = (() => {
     person(150, 368, 1.1, C.navy, 1) + person(240, 380, 1.1, C.dgray, 0) + person(330, 372, 1.1, C.terra, 1) + person(470, 378, 1.1, C.olive, 0) + person(560, 370, 1.1, C.navy, 1) + person(650, 382, 1.1, C.brown, 0) +
     [[168, 300], [348, 302], [578, 300]].map(([x, y]) => wc(E(x + 14, y - 2, 7, 9), K, { w: 2 }) + line(`M${x + 14} ${y + 6}l-8 22`, 4)).join(''));
 
-  // ===== 사건별 장면 (가상 국가 기준, 실제 건물·인물·국기 없음) =====
+  // ===== 사건별 장면 (가상 국가 기준, 실제 건물·인물 없음, 국기 없음) =====
   const tx = (x, y, s, t, c = K) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="900" text-anchor="middle" fill="${c}" font-family="'Noto Sans KR',sans-serif">${t}</text>`;
   const cam = (x, y) => wc(R(x, y, 40, 28), C.dgray, { w: 4 }) + wc(E(x + 20, y + 14, 9, 9), '#2f3f4a', { w: 3 });
   const apt = (x, by, w, h, c) => wc(R(x, by - h, w, h), c) + Array.from({ length: Math.floor((h - 20) / 30) }, (_, r) => [0, 1, 2].map(i => wc(R(x + 10 + i * (w - 20) / 3, by - h + 14 + r * 30, (w - 20) / 3 - 8, 14), '#9fb0b0', { w: 2.5 })).join('')).join('');
@@ -1690,7 +1689,7 @@ const ART = (() => {
 
   S.press = () => wrap('pr', '대통령실 브리핑룸의 기자회견',
     `<rect width="800" height="400" fill="#c9a774"/>` + wc(R(-10, -10, 820, 250), '#7f9aa6', { noline: true }) +
-    wc(R(250, 40, 300, 140), C.navy) + tx(400, 118, 34, '국정 브리핑', C.cream) + flag(600, 230, 150) +
+    wc(R(250, 40, 300, 140), C.navy) + tx(400, 118, 34, '국정 브리핑', C.cream) +
     person(400, 250, 1.2, C.dgray, 0) +
     wc(`M330 230h140l-14 90h-112Z`, C.brown) + wc(E(400, 262, 16, 16), C.ochre, { w: 3.5 }) +
     [372, 400, 428].map(x => line(`M${x} 232l${(x - 400) / 3} -34`, 4)).join('') +
@@ -1767,8 +1766,6 @@ const ART = (() => {
   S.summit = () => wrap('su', '두 나라 대표단이 마주 앉은 정상회담장',
     `<rect width="800" height="400" fill="#c9a774"/>` + wc(R(-10, -10, 820, 240), '#e2c99a', { noline: true }) +
     wc(R(240, 40, 320, 140), C.cream) + [0, 1, 2, 3].map(i => wc(R(266 + i * 74, 60, 50, 100), '#b9cbd0', { w: 3.5 })).join('') +
-    line('M200 230V60', 5) + wc(`M200 60h64q-6 18 0 36h-64Z`, C.sage, { w: 4 }) + wc(E(232, 78, 9, 9), C.white, { w: 2.5 }) +
-    line('M600 230V60', 5) + wc(`M600 60h-64q6 18 0 36h64Z`, C.blue, { w: 4 }) + wc(R(556, 70, 22, 16), C.ochre, { w: 2.5 }) +
     person(300, 300, 1.2, C.navy, 0) + person(500, 300, 1.2, C.dgray, 0) + line('M316 262l78 -14M484 262l-78 -14', 5) + wc(E(400, 248, 10, 8), C.skin, { w: 3 }) +
     wc(`M120 300h560l30 60H90Z`, C.brown) + wc(E(400, 312, 30, 8), C.sage, { w: 3 }) +
     wc(R(200, 312, 60, 30), C.white, { w: 3 }) + wc(R(540, 312, 60, 30), C.white, { w: 3 }) +
@@ -1838,7 +1835,7 @@ const ART = (() => {
 
   S.cabinet = () => wrap('cb', '긴 탁자에 둘러앉은 국무회의',
     `<rect width="800" height="400" fill="#c9a774"/>` + wc(R(-10, -10, 820, 230), '#e0c592', { noline: true }) +
-    wc(R(300, 30, 200, 110), C.cream) + wc(E(400, 85, 34, 34), C.ochre, { w: 4 }) + flag(150, 220, 160) + flag(620, 220, 160) +
+    wc(R(300, 30, 200, 110), C.cream) + wc(`M310 130l50 -60l36 36l30 -24l64 48Z`, C.sage, { w: 4 }) + wc(E(450, 60, 12, 12), C.ochre, { w: 3 }) +
     person(400, 246, 1.1, C.navy, 0) +
     [[200, C.terra], [280, C.sage], [520, C.olive], [600, C.dgray]].map(([x, c]) => person(x, 262, 1, c, 0)).join('') +
     wc(`M120 250h560l60 90H60Z`, C.brown) + [190, 290, 400, 510, 610].map(x => wc(R(x - 26, 274, 52, 30), C.white, { w: 3 })).join('') +
