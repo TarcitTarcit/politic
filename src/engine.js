@@ -573,10 +573,43 @@ const SCENES = [
   { k: 'tension', when: s => s.v.sec < 25, t: '접경 지역에 배치된 장갑차와 긴장한 병사들', img: '' },
   { k: 'recession', when: s => s.v.eco < 25, t: '셔터가 내려진 텅 빈 상점가', img: '' },
   { k: 'gridlock', when: s => s.v.asm < 20, t: '야당 의원들이 퇴장한 텅 빈 국회 본회의장', img: '' },
+  { k: 'rumor', when: s => (s.feed || []).slice(0, 4).some(f => f.kind === 'hint-bad' && s.week - f.w <= 3), t: '불 꺼진 복도에서 수군대는 두 사람', img: '' },
   { k: 'cheer', when: s => s.v.sup >= 65, t: '대통령실 앞에서 손을 흔드는 시민들', img: '' },
   { k: 'calm', when: () => true, t: '맑은 날의 대통령실 전경', img: '' }
 ];
-function scene(s) { return SCENES.find(x => x.when(s)); }
+// 사건마다 붙는 장면 그림 (src/art.js의 키). 표에 없으면 tag로 고르고, 그래도 없으면 국정 상태 장면
+const EV_ART = {
+  cabinet: 'cabinet', budget1: 'cabinet', prosecution: 'cabinet', reshuffle: 'cabinet',
+  press100: 'press', nominee: 'press', lawsuit: 'press', fakenews: 'press', factcheck: 'press',
+  wage: 'market', grocery: 'market', closures: 'market', immigrant: 'market',
+  housing: 'housing', jeonse: 'housing', housing_freeze: 'housing', supply_check: 'housing', property_tax: 'housing',
+  birth: 'park', pension: 'park', elderly: 'park',
+  medical: 'hospital', med_gap: 'hospital', pandemic: 'hospital',
+  midterm: 'vote', constitution: 'vote', succession: 'vote',
+  chip: 'port', island_export: 'port', strike: 'port', strike_recur: 'port', refugee: 'port',
+  region: 'farm', rice: 'farm',
+  missile: 'tension', border_clash: 'tension', service: 'tension',
+  alliance: 'summit', renegotiate: 'summit', history: 'summit', summit: 'summit',
+  disaster: 'crisis-room', cyber: 'crisis-room',
+  crony: 'rumor', pardon: 'rumor', final_pardon: 'rumor', more_leaks: 'rumor', prosecutor_quit: 'rumor', election_law: 'rumor',
+  chaebol: 'stocks', ai_jobs: 'ai-office', olympics: 'stage', idol: 'stage', typhoon: 'storm',
+  nuclear: 'plant', utility: 'plant', rocket: 'rocket', teachers: 'school', impeach: 'impeached', retire: 'calm'
+};
+const TAG_ART = { '증시': 'stocks', '주식': 'stocks', '금융': 'stocks', '부동산': 'housing', '의료': 'hospital', '보건': 'hospital', '외교': 'summit', '안보': 'tension', '노동': 'port', '통상': 'port', '물가': 'market', '민생': 'market', '재난': 'crisis-room', '선거': 'vote', '언론': 'press', '스캔들': 'rumor', '교육': 'school', '농업': 'farm', '복지': 'park', '연금': 'park', '인구': 'park', '탄핵': 'impeached' };
+const ART_T = {
+  cabinet: '긴 탁자에 둘러앉은 국무회의', press: '대통령실 브리핑룸의 기자회견', market: '장바구니를 든 시민과 시장 가판대', housing: '공사 크레인이 선 아파트 단지',
+  park: '공원 벤치의 어르신과 유모차를 끄는 부모', hospital: '응급실 앞에 멈춘 구급차', vote: '투표소 앞에 줄을 선 유권자들', port: '컨테이너가 쌓인 항구',
+  farm: '수확을 마친 논과 쌓인 쌀 포대', tension: '접경 지역에 배치된 장갑차와 긴장한 병사들', summit: '두 나라 대표단이 마주 앉은 정상회담장',
+  'crisis-room': '긴급회의가 열린 대통령실 상황실', rumor: '불 꺼진 복도에서 수군대는 두 사람', stocks: '증권거래소 시세판 앞에 모인 투자자들',
+  'ai-office': '빈자리가 늘어난 사무실', stage: '조명이 비추는 경기장과 관중', storm: '비바람이 몰아치는 물에 잠긴 거리', plant: '발전소 냉각탑과 송전탑',
+  rocket: '발사대에서 솟아오르는 우주 발사체', school: '운동장이 보이는 학교', impeached: '헌법재판소 앞에 몰려든 취재진', calm: '맑은 날의 대통령실 전경'
+};
+function evScene(id) {
+  const e = EV[id]; if (!e) return null;
+  const k = EV_ART[id] || TAG_ART[e.tag] || (e.crisis ? 'crisis-room' : null);
+  return k ? { k, t: ART_T[k] || e.t, img: '' } : null;
+}
+function scene(s) { return (s.phase === 'event' && s.cur && evScene(s.cur)) || SCENES.find(x => x.when(s)); }
 
 // ===== 상태 =====
 function mulberry(seed) {
@@ -1097,4 +1130,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
