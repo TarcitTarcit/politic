@@ -6,7 +6,7 @@
 <title>운수대통</title>
 <meta name="claude:search" content="어느 날 아침 눈을 떠 보니 가상 국가의 대통령이 되어 있는 당신이 5년 동안 시간이 흐르는 가운데 국정 결정을 내리는 브라우저 정치 시뮬레이션 게임. 상시 정책을 국회에 내고, 예고 없이 뜨는 위기에 답하고, 퇴임하면 S~F 등급과 임기 요약문을 받는다. 정치 용어 150여 개를 쉽게 풀어 쓴 단어장이 들어 있어, 게임 속 밑줄 친 용어를 누르면 바로 뜻을 볼 수 있다. 대통령 게임, 국정 운영 시뮬레이터.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#121519,#edf1f6);--mute:light-dark(#5a6370,#9ba7b8);
@@ -350,6 +350,13 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .gtools{padding:10px 14px 8px;gap:8px}.gprog{flex:1 1 100%;grid-template-columns:auto 1fr;align-items:center;gap:10px}
 .gchips,.gidx{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}.gchips::-webkit-scrollbar,.gidx::-webkit-scrollbar{display:none}
 .gchips .gonly{margin-left:0}.gbody{padding:0 12px 18px}.gw{padding:14px 14px 12px}.gw::before{left:14px}}
+/* 큰 글자: 단어장과 같은 IBM Plex Sans KR (굵은 명조 대신 담백한 고딕) */
+h1,h2,.g,.card b.big,.grade,.logo,.mon b,.avatar,.scene .ph b,.hbody h3,.tword .twh b{font-family:'IBM Plex Sans KR','Noto Sans KR',sans-serif;font-weight:700;letter-spacing:-.025em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.2}
+.hero h1{font-size:clamp(40px,7vw,64px);letter-spacing:-.04em}
+.grade{font-size:88px;border-width:2px;border-radius:12px;letter-spacing:-.04em}
+.mon b{font-weight:500}
+@media(max-width:760px){.grade{font-size:62px}}
 </style>
 </head>
 <body>
