@@ -477,6 +477,7 @@ const known = {
     try { localStorage.setItem('unsu-words', JSON.stringify([...this.s])); } catch (e) {}
   }
 };
+const catTag = c => `<span class="gcat c-${c}">${GCAT[c]}</span>`;
 const knownCount = () => GW.filter(g => known.s.has(g.w)).length;
 const firstSentence = d => { const k = d.indexOf('다. '); return k < 0 ? d : d.slice(0, k + 2); };
 
@@ -507,7 +508,7 @@ function updWord() {
   const g = list[(Math.floor(S.week / 4) * 37 + (S.no || 0) * 11) % list.length];
   $('g-wc').textContent = `알게 된 단어 ${knownCount()} / ${GW.length}`;
   setHTML('g-word', `${pool.length ? '' : '<p class="sm gdone">단어장의 모든 단어를 알게 됐다! 복습해 보자.</p>'}
-    <div class="twh"><b>${g.w}</b><span class="gcat">${GCAT[g.c]}</span></div>
+    <div class="twh"><b>${g.w}</b>${catTag(g.c)}</div>
     <p class="sm">${g.d}</p><p class="gex sm"><span>예</span>${g.ex}</p>${g.g ? `<p class="ingame sm">게임에서는 ${g.g}</p>` : ''}
     <div class="gpa">${knowBtn(g.i)}<button class="ghost" data-open-gloss>단어장 전체 보기</button></div>`);
 }
@@ -518,7 +519,7 @@ let popFor = null;
 function showPop(i, anchor) {
   const g = GW[i], p = $('gpop');
   p.dataset.i = i;
-  p.innerHTML = `<div class="gph"><b>${g.w}</b><span class="gcat">${GCAT[g.c]}</span><button class="gx" data-pop-x aria-label="닫기">×</button></div>
+  p.innerHTML = `<div class="gph"><b>${g.w}</b>${catTag(g.c)}<button class="gx" data-pop-x aria-label="닫기">×</button></div>
     <p>${g.d}</p><p class="gex"><span>예</span>${g.ex}</p>${g.g ? `<p class="ingame">게임에서는 ${g.g}</p>` : ''}
     <div class="gpa">${knowBtn(i)}<button class="ghost" data-open-gloss="${i}">단어장에서 보기</button></div>`;
   p.hidden = false;
@@ -537,9 +538,10 @@ const CHO = 'ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ';
 const choOf = w => { const c = w.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : '기타'; };
 const GSORT = [...GW].sort((a, b) => (choOf(a.w) === '기타') - (choOf(b.w) === '기타') || a.w.localeCompare(b.w, 'ko'));
 let gq = '', gc = 'all', gonly = false;
-const card = g => `<article class="gw${known.has(g.i) ? ' k' : ''}" id="gw-${g.i}">
-  <div class="gwh"><h4>${g.w}</h4>${g.al.length ? `<span class="gal">${g.al.join(' · ')}</span>` : ''}<span class="gcat">${GCAT[g.c]}</span>${knowBtn(g.i)}</div>
-  <p>${g.d}</p><p class="gex"><span>예</span>${g.ex}</p>${g.g ? `<p class="ingame">게임에서는 ${g.g}</p>` : ''}</article>`;
+const card = g => `<article class="gw c-${g.c}${known.has(g.i) ? ' k' : ''}" id="gw-${g.i}">
+  <div class="gwh"><div class="gwt"><h4>${g.w}</h4>${g.al.length ? `<span class="gal">${g.al.join(' · ')}</span>` : ''}</div>${catTag(g.c)}</div>
+  <p class="gd">${g.d}</p><p class="gex"><span>예</span>${g.ex}</p>${g.g ? `<p class="ingame"><span>게임에서는</span>${g.g}</p>` : ''}
+  <div class="gwf">${knowBtn(g.i)}</div></article>`;
 function glossProg() {
   const n = knownCount();
   $('gl-count').innerHTML = `알게 된 단어 <b>${n}</b> / ${GW.length}`;
@@ -556,7 +558,7 @@ function glossList() {
   hit.forEach(g => { const k = q ? '' : choOf(g.w); const last = groups.at(-1); if (last && last[0] === k) last[1].push(g); else groups.push([k, [g]]); });
   $('gl-idx').innerHTML = q ? `<span class="mu sm">“${esc(q)}” 찾은 단어 ${hit.length}개</span>` :
     groups.map(([k]) => `<button data-cho="${k}">${k}</button>`).join('');
-  $('gl-list').innerHTML = hit.length ? groups.map(([k, gs]) => `${k ? `<h3 id="gi-${k}">${k}</h3>` : ''}<div class="gws">${gs.map(card).join('')}</div>`).join('')
+  $('gl-list').innerHTML = hit.length ? groups.map(([k, gs]) => `${k ? `<h3 id="gi-${k}"><span>${k}</span><em>${gs.length}</em></h3>` : ''}<div class="gws">${gs.map(card).join('')}</div>`).join('')
     : `<p class="gempty">${gonly && !q && gc === 'all' ? '모르는 단어가 하나도 없다. 대단하다!' : '찾는 단어가 없다. 다른 말로 찾아보거나 "전체"를 눌러 보세요.'}</p>`;
   $('gl-cats').querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === gc));
   $('gl-cats').querySelector('[data-only]').classList.toggle('on', gonly);
@@ -566,11 +568,11 @@ function openGloss(i) {
   const g = $('gloss');
   if (!g.innerHTML) {
     g.innerHTML = `<div class="hpanel gpanel" role="dialog" aria-modal="true" aria-labelledby="gloss-t">
-    <div class="hhead"><div><h2 id="gloss-t">정치 용어 단어장</h2><p class="mu sm gsub">게임에 나오는 정치·경제·외교 용어를 쉽게 풀었다. 아는 단어는 "알았어요"로 표시해 두자.</p></div><button class="hclose" id="gloss-x">닫기</button></div>
+    <div class="hhead ghead"><div class="gtitle"><span class="gicon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5c-.8 0-1.5.5-1.5 1.2V5.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.5 1.5 1.2V5.5z" fill="currentColor"/></svg></span><div><h2 id="gloss-t">정치 용어 단어장</h2><p class="gsub">게임에 나오는 정치·경제·외교 용어를 쉽게 풀었다. 아는 단어는 "알았어요"로 표시해 두자.</p></div></div><button class="hclose" id="gloss-x">닫기</button></div>
     <div class="gtools">
-      <div class="gtop"><input id="gl-q" type="search" placeholder="모르는 단어를 찾아보세요 (예: 특검, 추경, 동맹)" autocomplete="off" aria-label="단어 찾기">
+      <div class="gtop"><label class="gsearch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><input id="gl-q" type="search" placeholder="모르는 단어를 찾아보세요 (예: 특검, 추경, 동맹)" autocomplete="off" aria-label="단어 찾기"></label>
       <div class="gprog"><span id="gl-count"></span><span class="prog"><i id="gl-bar"></i></span></div></div>
-      <div class="gchips" id="gl-cats">${[['all', '전체'], ...GLOSS_CATS].map(([k, n]) => `<button data-cat="${k}">${n}</button>`).join('')}<button data-only class="gonly">아직 모르는 단어만</button></div>
+      <div class="gchips" id="gl-cats">${[['all', '전체'], ...GLOSS_CATS].map(([k, n]) => `<button data-cat="${k}" class="c-${k}"><i></i>${n}</button>`).join('')}<button data-only class="gonly">아직 모르는 단어만</button></div>
       <nav class="gidx" id="gl-idx" aria-label="ㄱㄴㄷ 순으로 가기"></nav>
     </div>
     <div class="hbody gbody" id="gl-list"></div></div>`;
