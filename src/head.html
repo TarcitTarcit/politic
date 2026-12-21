@@ -217,7 +217,7 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .heldbar .hl{background:var(--red);color:#fff;font-size:13px;font-weight:700;padding:2px 8px;border-radius:4px}
 .heldbar .primary{margin-left:auto;min-height:40px;font-size:15px;padding:0 18px}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,280px) minmax(0,1fr)}.cols>.col:last-child{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
-@media(max-width:760px){.tb{padding:8px 12px;gap:8px}.ctl button{min-height:34px;padding:0 9px;font-size:13px}.cols{grid-template-columns:minmax(0,1fr);padding:12px}.cols>.col:first-child{order:2}.mon b{font-size:30px}.ctl{margin-left:0}}
+@media(max-width:760px){.tb{padding:8px 12px;gap:8px}.ctl button{min-height:34px;padding:0 9px;font-size:13px}.cols{grid-template-columns:minmax(0,1fr);padding:12px}.cols>.col:first-child{display:contents}.cols>.col:first-child>*{order:2}.cols>.col:first-child>.statbox{order:0}.cols>.col:nth-child(2){order:1}.cols>.col:last-child{order:3}.mon b{font-size:30px}.ctl{margin-left:0}}
 @media(max-width:760px){.office,.endgrid{grid-template-columns:minmax(0,1fr)}.stats{position:static}.grade{width:100px;height:100px;font-size:76px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .devbtn{right:80px;background:#4a4f5a;display:grid;place-items:center}
