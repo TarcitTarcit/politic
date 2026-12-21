@@ -36,9 +36,9 @@ function renderStart() {
   app.innerHTML = `
   <section class="hero">
     <p class="kicker">가상 정치 시뮬레이션</p>
-    <h1>지정생존자</h1>
-    <div class="hero-art">${sceneBox({ k: 'title', t: '폭발 다음 날 아침, 연기가 걷히는 국회의사당' }, '서경 · 국회의사당')}</div>
-    <p class="lede">국정 연설이 열리던 밤, 국회의사당에서 폭발이 일어났다. 대통령도 장관들도 돌아오지 못했다. 만일에 대비해 홀로 자리를 비웠던 단 한 사람, 지정생존자였던 당신이 하루아침에 나라를 이끌게 됐다.</p>
+    <h1>운수대통</h1>
+    <div class="hero-art">${sceneBox({ k: 'title', t: '눈을 뜬 아침, 햇살이 드는 국회의사당' }, '서경 · 국회의사당')}</div>
+    <p class="lede">여느 때처럼 잠들었던 밤이 지나고, 눈을 떠 보니 낯선 천장이 보인다. 머리맡에는 ‘대외비’ 도장이 찍힌 보고서가 쌓여 있고, 문밖에서 누군가 “대통령님, 일어나셨습니까?” 하고 묻는다. 어찌 된 영문인지 모르지만, 당신이 이 나라의 대통령이 되어 있다.</p>
     <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
     <button class="primary" id="go">취임하기</button>
     <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
@@ -57,7 +57,7 @@ function renderInaug() {
   app.className = 'wrap';
   app.innerHTML = `
   <section class="inaug">
-    <p class="kicker">지정생존자에서 제${20 + S.no}대 대통령으로</p>
+    <p class="kicker">눈 떠 보니 제${20 + S.no}대 대통령</p>
     <h1>${esc(sc.t)}, 당신이 취임한다</h1>
     <div class="cards">
       <div class="card"><span class="mu">국정 상황</span><b>${esc(sc.t)}</b><p>${esc(sc.d)}</p></div>
@@ -112,7 +112,7 @@ function renderGame() {
   app.className = 'game';
   app.innerHTML = `
   <div class="topbar"><div class="tb">
-    <span class="logo">지정생존자</span>
+    <span class="logo">운수대통</span>
     <span class="mon"><b id="t-mon"></b><small>개월째</small></span>
     <span class="when"><span id="t-when"></span><span class="prog"><i id="t-prog"></i></span></span>
     <div class="ctl">
@@ -332,7 +332,7 @@ function renderEnd() {
   </section>`;
   $('again').onclick = () => { S = null; view = 'start'; save(); render(); };
   $('copy').onclick = async () => {
-    const txt = `[지정생존자] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n상위 ${top}%`;
+    const txt = `[운수대통] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n상위 ${top}%`;
     try { await navigator.clipboard.writeText(txt); $('copied').textContent = '복사했다'; } catch (e) { $('copied').textContent = '복사가 막혔다. 위 글을 직접 선택해 복사하세요.'; }
   };
 }

@@ -49,16 +49,13 @@ const ART = (() => {
   const flag = (x, by, h) => line(`M${x} ${by}V${by - h}`, 5) + wc(`M${x} ${by - h}h56q-6 16 0 34h-56Z`, C.white, { w: 4.5 }) + `<path d="M${x + 2} ${by - h + 2}h16v30h-16Z" fill="${C.terra}"/>` + `<circle cx="${x + 36}" cy="${by - h + 17}" r="8" fill="${C.ochre}" stroke="${K}" stroke-width="2.5"/>`;
 
   const S = {};
-  S.title = () => wrap('t', '폭발 다음 날 아침, 연기가 걷히는 국회의사당',
+  S.title = () => wrap('t', '눈을 뜬 아침, 햇살이 드는 국회의사당',
     sky(C.sky, C.dusk) + wc(E(640, 90, 42, 42), '#f6c867') + cloud(200, 120, 1.1, '#e8d6b8') + cloud(330, 80, .8, '#dcc6a5') +
     ground(300, C.olive) +
     wc(R(230, 190, 340, 110), C.cream) +
     [0, 1, 2, 3, 4, 5, 6, 7].map(i => wc(R(248 + i * 40, 206, 14, 94), C.wall, { w: 3.5 })).join('') +
     wc(R(214, 176, 372, 18), C.wall2) +
     wc(`M300 176q100 -112 200 0Z`, '#b9a37c') + line('M330 150q70 -40 140 0', 3.5) +
-    wc(`M462 118q30 -40 70 -40q20 -40 64 -20q40 -10 44 26q26 10 6 34q-90 20 -184 0Z`, '#b8ab98', { w: 4 }) +
-    wc(`M500 92q16 -40 52 -36q14 -34 50 -14`, 'none', { w: 4 }) +
-    wc(R(480, 210, 40, 24), C.dgray, { w: 3.5 }) + line('M488 214l10 16M510 212l-6 18', 3) +
     person(120, 360, 1, C.navy, 0) + person(170, 366, .95, C.terra, 0) + person(660, 362, 1, C.sage, 1) +
     wc(R(0, 366, 800, 40), C.wall2, { w: 0, noline: true }));
 
