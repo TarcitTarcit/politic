@@ -1,27 +1,59 @@
+// 밸런스 시뮬레이터: node src/sim.js [판 수]
+// 세 가지 플레이어로 등급 분포를 재고, '상위 n%' 표시에 쓰는 quant.json을 '대충 하는 플레이어' 기준으로 다시 쓴다.
+//  - random: 아무거나 누른다
+//  - badge : 선택지 효과 배지(보이는 지표만)를 보고 가장 좋은 쪽을 고른다
+//  - casual: 60%는 badge처럼, 40%는 아무거나 고른다
 const G = require('./engine.js');
 const N = +process.argv[2] || 10000;
-const totals = [], grades = {}, ends = {}; let bills = 0, passed = 0, minors = 0;
-for (let i = 0; i < N; i++) {
+const MID = [1.5, 4.5, 9.5, 15.5]; // ui.js FX_MID와 같은 값
+const seen = fx => G.parseFx(fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] : 0), 0);
+const best = list => { const v = list.map(seen); return v.indexOf(Math.max(...v)); };
+
+function play(mode, i) {
   const s = G.newGame(1000 + i * 7919);
   const r = G.mulberry(i * 31 + 7);
   G.begin(s, '테스트', '미래한율당', Math.floor(r() * 3));
   let guard = 0;
   while (s.phase !== 'end' && guard++ < 2000) {
-    if (s.phase === 'event') { G.choose(s, Math.floor(r() * G.EV[s.cur].ch.length)); continue; }
-    if (r() < 0.12) { const p = G.POLICIES[Math.floor(r() * G.POLICIES.length)]; G.propose(s, p.id); }
-    if (s.week % 52 === 0) s.focus = ['eco', 'wel', 'sec', 'asm'][Math.floor(r() * 4)];
+    if (s.phase === 'event') {
+      const ch = G.EV[s.cur].ch;
+      const smart = mode === 'badge' || (mode === 'casual' && r() < 0.6);
+      G.choose(s, smart ? best(ch.map(c => c.fx)) : Math.floor(r() * ch.length));
+      continue;
+    }
+    if (mode === 'random') {
+      if (r() < 0.12) G.propose(s, G.POLICIES[Math.floor(r() * G.POLICIES.length)].id);
+      if (s.week % 52 === 0) s.focus = ['eco', 'wel', 'sec', 'asm'][Math.floor(r() * 4)];
+    } else {
+      if (s.week % 4 === 0) {
+        const ok = G.POLICIES.filter(p => (s.cd[p.id] || 0) <= s.week && (!p.bill || G.passChance(s) > 0.45) && seen(p.fx) > 0);
+        if (ok.length) G.propose(s, ok[best(ok.map(p => p.fx))].id);
+      }
+      if (s.week % 13 === 0) s.focus = ['eco', 'wel', 'sec', 'asm'].sort((a, b) => s.v[a] - s.v[b])[0];
+    }
     G.tick(s);
   }
-  for (const f of s.feed) { if (f.kind === 'bill-ok') { bills++; passed++; } if (f.kind === 'bill-no') bills++; if (f.kind === 'minor') minors++; }
-  totals.push(s.result.score.total);
-  grades[s.result.grade] = (grades[s.result.grade] || 0) + 1;
-  ends[s.over || 'full'] = (ends[s.over || 'full'] || 0) + 1;
-  if (i < 1) console.log(s.result.title, s.week, s.decisions, '\n' + s.result.summary.join(' '));
+  return s;
 }
-totals.sort((a, b) => a - b);
-const pct = p => totals[Math.floor(p * (N - 1))];
-console.log('quantiles', [0.01, 0.1, 0.35, 0.65, 0.9, 0.97, 0.99].map(p => p + ':' + pct(p)).join(' '));
-console.log('grades', grades, 'ends', ends, 'bill pass', passed / bills, 'minors/game', minors / N);
-const q = []; for (let p = 0; p <= 100; p++) q.push(totals[Math.min(N - 1, Math.floor(p / 100 * N))]);
-require('fs').writeFileSync('quant.json', JSON.stringify(q));
-{ let dec = 0; for (let i = 0; i < 500; i++) { const s = G.newGame(5 + i); const r = G.mulberry(i); G.begin(s, 'a', 'b', 0); let g = 0; while (s.phase !== 'end' && g++ < 2000) { if (s.phase === 'event') G.choose(s, 0); else G.tick(s); } dec += s.decisions; } console.log('decisions/game', dec / 500); }
+
+const pc = (o, n) => Object.keys(o).sort().map(k => `${k} ${(100 * o[k] / n).toFixed(1)}%`).join(' · ');
+let quant = null;
+for (const mode of ['random', 'badge', 'casual']) {
+  const totals = [], grades = {}, ends = {}; let bills = 0, passed = 0, dec = 0;
+  for (let i = 0; i < N; i++) {
+    const s = play(mode, i);
+    for (const f of s.feed) { if (f.kind === 'bill-ok') { bills++; passed++; } if (f.kind === 'bill-no') bills++; }
+    totals.push(s.result.score.total); dec += s.decisions;
+    grades[s.result.grade] = (grades[s.result.grade] || 0) + 1;
+    ends[s.over || 'full'] = (ends[s.over || 'full'] || 0) + 1;
+  }
+  totals.sort((a, b) => a - b);
+  const at = p => totals[Math.floor(p * (N - 1))];
+  console.log(`\n== ${mode}`);
+  console.log('grades  ', pc(grades, N));
+  console.log('ends    ', pc(ends, N));
+  console.log('score   ', [0.1, 0.25, 0.5, 0.75, 0.9].map(p => p + ':' + at(p)).join(' '));
+  console.log('bill pass', (passed / bills).toFixed(2), '· decisions/game', (dec / N).toFixed(1));
+  if (mode === 'casual') { quant = []; for (let p = 0; p <= 100; p++) quant.push(totals[Math.min(N - 1, Math.floor(p / 100 * N))]); }
+}
+require('fs').writeFileSync(require('path').join(__dirname, 'quant.json'), JSON.stringify(quant));
