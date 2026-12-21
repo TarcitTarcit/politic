@@ -1,12 +1,13 @@
 // 밸런스 시뮬레이터: node src/sim.js [판 수]
 // 세 가지 플레이어로 등급 분포를 재고, '상위 n%' 표시에 쓰는 quant.json을 '대충 하는 플레이어' 기준으로 다시 쓴다.
 //  - random: 아무거나 누른다
-//  - badge : 선택지 효과 배지를 보고 가장 좋은 쪽을 고른다. 숨은 지표·결단력·감점 점선 배지는 방향만 보이므로 한 개에 2점쯤으로 친다
+//  - badge : 선택지 효과 배지를 보고 가장 좋은 쪽을 고른다. 이지모드(EASY)에서는 숨은 지표·결단력·감점 점선 배지도 보이므로 한 개에 2점쯤으로 친다
 //  - casual: 60%는 badge처럼, 40%는 아무거나 고른다
 const G = require('./engine.js');
 const N = +process.argv[2] || 10000;
 const MID = [1.5, 4.5, 9.5, 15.5]; // ui.js FX_MID와 같은 값
-const HINT = 2;
+const EASY = false; // ui.js의 EASY와 같은 값
+const HINT = EASY ? 2 : 0;
 const seen = c => G.parseFx(c.fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] : (k === 'cro' ? -s : s) * HINT), 0)
   - (c.ev ? HINT : 0) - (c.pen ? HINT : 0);
 const best = list => { const v = list.map(seen); return v.indexOf(Math.max(...v)); };
