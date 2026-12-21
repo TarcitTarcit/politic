@@ -5,6 +5,19 @@ const STATS = [
 ];
 const HIDDEN = [['med', '언론 관계'], ['cro', '측근 리스크'], ['leg', '역사적 유산']];
 const VIS = STATS.map(s => s[0]);
+// 숨은 지표는 숫자 대신 분위기 말로만 알려 준다 (낮은 쪽부터). 측근 리스크는 높을수록 나쁘다.
+const HINTS = {
+  med: { at: [30, 45, 60], w: ['적대적', '싸늘함', '무난함', '우호적'], bad: [1, 1, 0, 0],
+    say: ['주요 언론 대부분이 대통령실과 등을 졌다는 말이 나온다.', '기자들 사이에 "대통령실과 말이 안 통한다"는 불만이 돈다.', '언론과의 관계가 그럭저럭 굴러간다는 평이다.', '대통령실 브리핑에 기자들이 호의적이라는 말이 나온다.'] },
+  cro: { at: [35, 50], w: ['잠잠함', '소문이 돈다', '구설이 끊이지 않음'], bad: [0, 1, 1],
+    say: ['측근을 둘러싼 소문이 잠잠해졌다.', '정가에 "대통령 측근이 실세 노릇을 한다"는 소문이 돈다.', '측근 구설이 끊이지 않는다. 이대로면 큰 사고가 터질 수 있다.'] },
+  leg: { at: [40, 55, 70], w: ['아직 흐릿함', '조금씩 쌓이는 중', '뚜렷함', '교과서감'], bad: [1, 0, 0, 0],
+    say: ['"아직 이 정부를 대표할 업적이 안 보인다"는 칼럼이 실렸다.', '학자들 사이에서 이 정부가 남길 발자취를 눈여겨보는 사람이 생겼다.', '"훗날 교과서에 실릴 결정들"이라는 평가가 나오기 시작했다.', '역사학자들이 벌써 이 정부를 연구 대상으로 꼽는다.'] }
+};
+// 위 문장이 맞지 않는 방향으로 바뀔 때(예: 유산이 '뚜렷함'에서 '조금씩 쌓이는 중'으로 내려올 때) 쓰는 말
+const HINT_WORSE = { med: '언론의 시선이 예전보다 차가워졌다.', cro: '측근을 둘러싼 소문이 다시 고개를 든다.', leg: '"개혁의 동력이 떨어졌다"는 평가가 나온다.' };
+const HINT_BETTER = { med: '언론과의 냉기가 조금 풀렸다.', cro: '측근 구설이 한풀 꺾였다.', leg: '이 정부의 발자취를 다시 보는 평가가 나온다.' };
+function hintLv(k, v) { return HINTS[k].at.filter(x => v >= x).length; }
 
 const SCENARIOS = [
   { t: '경기 침체 한가운데', d: '성장률 0%대, 청년 실업이 역대 최고다.', fx: { eco: -15, wel: -6 } },
@@ -61,7 +74,7 @@ const EVENTS = [
     b: '최저임금위원회가 노사 대립 끝에 공을 정부로 넘겼다. 노동계는 15% 인상, 소상공인은 동결을 요구한다.',
     ch: [
       { l: '두 자릿수 인상', fx: 'wel+2 eco-1', lean: 'p', chain: ['closures', 2, 1], hd: '최저임금 12.4% 인상 확정', m: '최저임금을 두 자릿수로 올리며 노동자 편에 섰다' },
-      { l: '물가 수준만 인상', fx: 'wel+1', hd: '최저임금 3.1% 인상… 노사 모두 불만', m: '최저임금을 물가만큼 올리는 절충을 택했다' },
+      { l: '물가 수준만 인상', fx: 'wel+1 sup-0', hd: '최저임금 3.1% 인상… 노사 모두 불만', m: '최저임금을 물가만큼 올리는 절충을 택했다' },
       { l: '동결', fx: 'eco+1 sup-1', lean: 'c', fl: ['wage_freeze'], hd: '최저임금 사상 첫 동결', m: '최저임금을 동결해 노동계의 거센 반발을 샀다' }
     ] },
   { id: 'prosecution', q: 4, t: '수사기관 개혁', tag: '공약',
@@ -99,7 +112,7 @@ const EVENTS = [
     b: '지방 응급실이 문을 닫는 가운데 정부가 의대 정원 2천 명 증원을 발표하자, 전공의 9천 명이 사직서를 냈다.',
     ch: [
       { l: '원칙 고수, 업무 복귀 명령', fx: 'sup+1 wel-1', chain: ['med_gap', 2, 1], hd: '정부 "증원 물러설 수 없다"', m: '의대 증원 원칙을 고수하며 의사들과 정면으로 맞섰다' },
-      { l: '증원 규모 축소로 타협', fx: 'wel+1', fl: ['med_compromise'], hd: '의대 증원 1천 명으로 축소 합의', m: '의대 증원 규모를 줄이는 타협으로 의료 대란을 피했다' },
+      { l: '증원 규모 축소로 타협', fx: 'wel+1 sup-0', fl: ['med_compromise'], hd: '의대 증원 1천 명으로 축소 합의', m: '의대 증원 규모를 줄이는 타협으로 의료 대란을 피했다' },
       { l: '증원 철회', fx: 'wel+1 sup-2', ev: true, fl: ['caved'], hd: '의대 증원 전격 철회', m: '의사들의 반발에 의대 증원을 철회했다' }
     ] },
   { id: 'midterm', q: 8, t: '중간선거', tag: '선거',
@@ -135,7 +148,7 @@ const EVENTS = [
   { id: 'missile', sb: 'sec-', w: 3, t: '북율 장거리 미사일 발사', tag: '안보', crisis: true,
     b: '북율인민국이 동해상으로 장거리 탄도미사일을 쏘아 올렸다. 발사 4시간 뒤 대통령 담화를 발표해야 한다.',
     ch: [
-      { l: '강력 대응, 연합훈련 확대', fx: 'sec+2', lean: 'c', chain: ['border_clash', 2, 0.5], hd: '"도발엔 대가" 연합훈련 대폭 확대', m: '북율의 미사일 도발에 연합훈련 확대로 강하게 맞섰다' },
+      { l: '강력 대응, 연합훈련 확대', fx: 'sec+2 bud-0', lean: 'c', chain: ['border_clash', 2, 0.5], hd: '"도발엔 대가" 연합훈련 대폭 확대', m: '북율의 미사일 도발에 연합훈련 확대로 강하게 맞섰다' },
       { l: '대화 제의, 특사 파견', fx: 'sec-1', lean: 'p', chain: ['summit', 2, 1], hd: '도발 직후 대북 특사 파견 제안', m: '미사일 도발 직후 오히려 대화의 손을 내밀었다' },
       { l: '절제된 규탄 성명', fx: '', ev: true, hd: '정부 "깊은 유감" 성명', m: '미사일 도발에 절제된 성명으로 대응했다' }
     ] },
@@ -159,14 +172,14 @@ const EVENTS = [
     weight: s => s.f.wage_freeze ? 3 : 1,
     b: '화물 기사의 최저 운임을 보장하던 제도가 끝나자 화물 노조가 총파업에 들어갔다. 항만 물동량이 평소의 20%로 떨어졌다.',
     ch: [
-      { l: '업무개시명령 발동', fx: 'eco+1', lean: 'c', hd: '사상 첫 화물 업무개시명령', m: '화물 총파업에 업무개시명령으로 강경 대응했다' },
+      { l: '업무개시명령 발동', fx: 'eco+1 wel-0', lean: 'c', hd: '사상 첫 화물 업무개시명령', m: '화물 총파업에 업무개시명령으로 강경 대응했다' },
       { l: '최저 운임 제도 연장 합의', fx: 'wel+1 eco-1', lean: 'p', hd: '최저 운임 제도 3년 연장… 파업 철회', m: '최저 운임 제도를 연장하며 화물 파업을 대화로 풀었다' },
       { l: '장기전으로 방치', fx: 'eco-2', ev: true, chain: ['strike_recur', 1, 1], hd: '파업 2주째… 정부는 "지켜보겠다"', m: '화물 파업을 손 놓고 지켜봤다' }
     ] },
   { id: 'disaster', sb: 'sup-', w: 2, t: '도심 대형 참사', tag: '재난', crisis: true,
     b: '축제 인파가 몰린 골목에서 압사 사고가 나 150여 명이 숨졌다. 경찰의 사전 대비가 없었다는 보도가 쏟아진다.',
     ch: [
-      { l: '장관 경질, 독립 조사위 설치', fx: 'sup+1 asm+1 med+1 cro-1', hd: '행안부 장관 경질… 독립 조사위 출범', m: '대형 참사에 장관을 경질하고 독립 조사를 약속했다' },
+      { l: '장관 경질, 독립 조사위 설치', fx: 'sup+1 asm+1 med+1 cro-1 bud-0', hd: '행안부 장관 경질… 독립 조사위 출범', m: '대형 참사에 장관을 경질하고 독립 조사를 약속했다' },
       { l: '현장 책임자만 처벌', fx: 'sup-2 med-1', hd: '"현장 경찰 책임" 결론에 유족 반발', m: '대형 참사의 책임을 현장 책임자에게만 물어 비판을 받았다' },
       { l: '국가 애도 기간만 선포', fx: 'sup-1', ev: true, hd: '국가 애도 기간 선포… 책임론은 침묵', m: '대형 참사에 애도만 하고 책임은 묻지 않았다' }
     ] },
@@ -192,7 +205,7 @@ const EVENTS = [
     ch: [
       { l: '차기 주자를 공개 지지', fx: 'asm+1 sup-1', hd: '대통령, 차기 주자에 힘 실어줘', m: '임기 말 자신을 비판한 차기 주자에게 오히려 힘을 실어줬다' },
       { l: '측근을 후계자로 키운다', fx: 'cro+2 asm-1', hd: '"대통령의 남자" 대선 출마설', m: '측근을 후계자로 키우려다 당내 분열을 불렀다' },
-      { l: '정치와 거리, 국정에만 집중', fx: 'med+1 eco+1', hd: '대통령 "남은 임기 민생만"', m: '임기 말 정치 싸움에서 한발 물러나 국정에 집중했다' }
+      { l: '정치와 거리, 국정에만 집중', fx: 'med+1 eco+1 asm-0', hd: '대통령 "남은 임기 민생만"', m: '임기 말 정치 싸움에서 한발 물러나 국정에 집중했다' }
     ] },
   { id: 'retire', q: 20, t: '퇴임 후 행보', tag: '마지막',
     b: '임기 마지막 분기다. 기자들이 퇴임 후 계획을 묻는다.',
@@ -207,14 +220,14 @@ const EVENTS = [
     b: '취임 후 처음 짜는 1년 예산이다. 경제부처는 "곳간이 비어 간다", 여당은 "선거 전에 돈을 풀어야 한다"고 말한다.',
     ch: [
       { l: '돈을 넉넉히 푸는 확장 예산', fx: 'eco+1 wel+1 bud-2', hd: '사상 최대 확장 예산 편성', m: '첫 예산을 사상 최대 규모로 짜며 돈을 풀었다' },
-      { l: '쓰는 만큼 걷는 균형 예산', fx: 'bud+1', hd: '"수입만큼 쓴다" 균형 예산안', m: '' },
+      { l: '쓰는 만큼 걷는 균형 예산', fx: 'bud+1 eco-0', hd: '"수입만큼 쓴다" 균형 예산안', m: '' },
       { l: '허리띠를 졸라매는 긴축 예산', fx: 'bud+2 eco-1 wel-1', lean: 'c', hd: '긴축 예산… 복지 단체 반발', m: '첫 예산부터 허리띠를 졸라맸다' }
     ] },
   { id: 'pardon', q: 12, t: '광복절 특별사면', tag: '정기',
     b: '광복절을 앞두고 특별사면 명단을 정해야 한다. 여당은 "통합을 위해 전직 대통령도 풀어 주자"고 하고, 시민단체는 반대한다.',
     ch: [
       { l: '전직 대통령까지 포함한 대사면', fx: 'asm+1 sup-1 med-0', hd: '전직 대통령 포함 대규모 특별사면', m: '광복절에 전직 대통령까지 풀어 주는 대사면을 단행했다' },
-      { l: '생계형 사범만 사면', fx: 'wel+0 sup+0', hd: '생계형 사범 위주 "서민 사면"', m: '' },
+      { l: '생계형 사범만 사면', fx: 'wel+0 sup+0 asm-0', hd: '생계형 사범 위주 "서민 사면"', m: '' },
       { l: '사면하지 않는다', fx: 'leg+0 asm-0', hd: '대통령 "올해 특별사면은 없다"', m: '' }
     ] },
   { id: 'constitution', q: 14, t: '개헌 논의', tag: '정치',
@@ -224,7 +237,7 @@ const EVENTS = [
           ? { fx: 'leg+3 asm+1', hd: '개헌안 국회 통과… 국민투표로', m: '30년 넘게 묵은 개헌을 직접 이끌어 냈다', mood: 'good' }
           : { fx: 'asm-2 sup-1', hd: '개헌안 국회 문턱 못 넘어', m: '직접 내놓은 개헌안이 국회에서 좌초됐다', mood: 'bad' } },
       { l: '국회에 논의를 맡긴다', fx: 'asm+0', ev: true, hd: '대통령 "개헌은 국회가 주도해야"', m: '' },
-      { l: '임기 중 개헌은 하지 않는다', fx: 'med+0', hd: '"내 임기와 개헌은 무관해야" 선 그어', m: '' }
+      { l: '임기 중 개헌은 하지 않는다', fx: 'med+0 leg-0', hd: '"내 임기와 개헌은 무관해야" 선 그어', m: '' }
     ] },
   { id: 'election_law', q: 17, t: '대선 개입 논란', tag: '정치',
     b: '대통령이 행사장에서 한 "다음 정부도 이 정책을 이어 가야 한다"는 말이 선거 개입이라는 지적을 받았다.',
@@ -237,7 +250,7 @@ const EVENTS = [
     b: '임기를 반년 남기고, 비리로 수감된 옛 측근이 사면을 요청하는 편지를 보내왔다. 퇴임 전 마지막 사면 기회다.',
     ch: [
       { l: '조용히 사면한다', fx: 'cro+2 sup-2 med-1', pen: 3, fl: ['crony_pardon'], hd: '임기 말 "측근 사면" 논란', m: '임기 말 옛 측근을 사면해 "제 식구 감싸기"라는 비판을 받았다' },
-      { l: '거절한다', fx: 'leg+1 med+1', hd: '대통령, 측근 사면 요청 거절', m: '퇴임을 앞두고 옛 측근의 사면 요청을 끝내 거절했다' }
+      { l: '거절한다', fx: 'leg+1 med+1 asm-0', hd: '대통령, 측근 사면 요청 거절', m: '퇴임을 앞두고 옛 측근의 사면 요청을 끝내 거절했다' }
     ] },
 
   { id: 'chaebol', sb: 'eco-', w: 2, t: '재벌 총수 사면 요구', tag: '경제',
@@ -245,7 +258,7 @@ const EVENTS = [
     ch: [
       { l: '경제를 위해 사면한다', fx: 'eco+1 sup-1', lean: 'c', hd: '대기업 회장 경제인 특별사면', m: '경제를 이유로 횡령한 재벌 총수를 풀어 줬다' },
       { l: '법 앞에 예외는 없다', fx: 'eco-0 leg+1 sup+0', lean: 'p', hd: '대통령 "재벌 사면 없다"', m: '재벌 총수의 사면 요구를 단호히 거절했다' },
-      { l: '가석방으로 절충', fx: 'eco+0', hd: '대기업 회장 가석방… "꼼수" 비판도', m: '' }
+      { l: '가석방으로 절충', fx: 'eco+0 med-0', hd: '대기업 회장 가석방… "꼼수" 비판도', m: '' }
     ] },
   { id: 'ai_jobs', sb: 'eco+', w: 2, t: 'AI 확산과 사무직 감원', tag: '일자리',
     b: '대기업들이 AI 도입으로 사무직을 1만 명 넘게 줄이겠다고 발표했다. 청년들은 "일자리 사다리가 사라진다"고 말한다.',
@@ -257,7 +270,7 @@ const EVENTS = [
   { id: 'nominee', sb: 'cro+', w: 2, t: '장관 후보자 자녀 학교폭력 의혹', tag: '인사',
     b: '새 장관 후보자의 자녀가 학창 시절 학교폭력 가해자였다는 보도가 나왔다. 피해자 부모가 인터뷰에 나섰다.',
     ch: [
-      { l: '지명을 철회한다', fx: 'med+1 asm+1 cro-1', hd: '장관 후보자 지명 철회', m: '' },
+      { l: '지명을 철회한다', fx: 'med+1 asm+1 cro-1 sup-0', hd: '장관 후보자 지명 철회', m: '' },
       { l: '그대로 임명한다', fx: 'sup-2 asm-1 cro+1', hd: '청문 보고서 없이 장관 임명 강행', m: '학교폭력 의혹이 불거진 장관 후보자를 끝내 임명했다' },
       { l: '청문회 결과를 보고 정한다', fx: 'sup-0', ev: true, hd: '대통령실 "청문회 지켜보겠다"', m: '' }
     ] },
@@ -288,7 +301,7 @@ const EVENTS = [
     ch: [
       { l: '강력한 처벌법 추진', fx: 'med-2 sec+0', hd: '가짜뉴스 징벌적 손해배상법 추진', m: '가짜뉴스 처벌법을 밀어붙여 언론과 부딪쳤다' },
       { l: '플랫폼에 삭제 책임을 지운다', fx: 'med+0 eco-0', hd: '"플랫폼이 걸러라" 책임 강화', m: '' },
-      { l: '언론 자율에 맡긴다', fx: 'med+1', hd: '정부 "규제보다 자율"', m: '' }
+      { l: '언론 자율에 맡긴다', fx: 'med+1 sup-0', hd: '정부 "규제보다 자율"', m: '' }
     ] },
   { id: 'service', sb: 'sec+', w: 2, t: '군 복무 제도 개편', tag: '국방',
     b: '병력 자원이 해마다 줄고 있다. 청년들은 복무 기간 단축을, 군은 병력 유지를 요구한다.',
@@ -315,8 +328,8 @@ const EVENTS = [
     b: '세계 차트 1위를 한 아이돌 그룹 멤버들의 입대가 다가왔다. "국위 선양을 했으니 예외를 두자"는 목소리와 "공정"을 말하는 목소리가 맞선다.',
     ch: [
       { l: '특례를 인정한다', fx: 'sup+0 eco+0 sec-0', hd: '대중문화인 병역 특례 신설', m: '' },
-      { l: '예외 없이 입대한다', fx: 'leg+0 sup+0', hd: '정부 "병역에 예외 없다"', m: '' },
-      { l: '군 홍보 대체복무로 절충', fx: 'sup+0', hd: '군 홍보대사 대체복무안 검토', m: '' }
+      { l: '예외 없이 입대한다', fx: 'leg+0 sup+0 eco-0', hd: '정부 "병역에 예외 없다"', m: '' },
+      { l: '군 홍보 대체복무로 절충', fx: 'sup+0 med-0', hd: '군 홍보대사 대체복무안 검토', m: '' }
     ] },
   { id: 'cyber', sb: 'sec-', w: 2, t: '금융망 해킹 공격', tag: '안보', crisis: true,
     b: '은행 전산망이 해킹으로 하루 동안 멈췄다. 정보기관은 북율의 소행으로 보고 있다.',
@@ -335,14 +348,14 @@ const EVENTS = [
   { id: 'property_tax', sb: 'bud-', w: 2, t: '종합부동산세 논쟁', tag: '세금',
     b: '집을 여러 채 가진 사람에게 매기는 종합부동산세를 두고 "세금 폭탄"과 "부자 감세" 공방이 붙었다.',
     ch: [
-      { l: '세금을 강화한다', fx: 'bud+1 wel+0', lean: 'p', hd: '다주택자 종부세 강화', m: '' },
+      { l: '세금을 강화한다', fx: 'bud+1 wel+0 eco-0', lean: 'p', hd: '다주택자 종부세 강화', m: '' },
       { l: '세금을 없앤다', fx: 'eco+0 bud-1', lean: 'c', hd: '종합부동산세 폐지 추진', m: '종합부동산세 폐지를 밀어붙였다' },
       { l: '지금대로 둔다', fx: '', ev: true, hd: '정부 "종부세 현행 유지"', m: '' }
     ] },
   { id: 'lawsuit', sb: 'med-', w: 1, cond: s => s.h.med < 55, t: '대통령 비판 보도와 고소', tag: '언론',
     b: '한 신문이 대통령 가족의 부동산 투기 의혹을 보도했다. 대통령실 참모들은 명예훼손으로 고소하자고 한다.',
     ch: [
-      { l: '고소하지 않고 해명한다', fx: 'med+2', hd: '대통령실 "자료로 해명하겠다"', m: '' },
+      { l: '고소하지 않고 해명한다', fx: 'med+2 sup-0', hd: '대통령실 "자료로 해명하겠다"', m: '' },
       { l: '고소한다', fx: 'med-2 cro+1', hd: '대통령실, 언론사 명예훼손 고소', m: '비판 보도를 한 언론사를 고소해 언론 탄압 논란을 불렀다' },
       { l: '대변인 반박으로 끝낸다', fx: 'med-0', ev: true, hd: '대변인 "사실무근"', m: '' }
     ] },
@@ -371,7 +384,7 @@ const EVENTS = [
   { id: 'teachers', sb: 'wel-', w: 1, t: '교권 침해와 교사 집회', tag: '교육',
     b: '학부모의 악성 민원에 시달리던 교사가 세상을 떠났다. 교사 수만 명이 주말마다 거리로 나오고 있다.',
     ch: [
-      { l: '교권 보호법을 서둘러 만든다', fx: 'wel+1 asm+0 leg+0', hd: '교권 보호 4법 국회 통과', m: '' },
+      { l: '교권 보호법을 서둘러 만든다', fx: 'wel+1 asm+0 leg+0 bud-0', hd: '교권 보호 4법 국회 통과', m: '' },
       { l: '학생 인권도 함께 따진다', fx: 'asm-0 sup-0', hd: '"학생 인권과 균형" 신중론', m: '' },
       { l: '교육청에 맡긴다', fx: 'sup-1', ev: true, hd: '교육부 "시도 교육청이 대책 마련"', m: '' }
     ] },
@@ -390,7 +403,7 @@ const EVENTS = [
   { id: 'prosecutor_quit', t: '검찰총장 사퇴', tag: '사법', b: '수사권 분리에 반발한 검찰총장이 사표를 던지고 "민주주의의 위기"라고 말했다. 후임을 정해야 한다.',
     ch: [
       { l: '개혁 성향 후임 임명', fx: 'leg+1 asm-1 cro+1', hd: '개혁파 검찰총장 임명', m: '' },
-      { l: '중립 인사 임명', fx: 'asm+1 med+1', hd: '중립 성향 검찰총장 지명', m: '' }
+      { l: '중립 인사 임명', fx: 'asm+1 med+1 sup-0', hd: '중립 성향 검찰총장 지명', m: '' }
     ] },
   { id: 'housing_freeze', t: '부동산 거래 절벽', tag: '부동산', b: '대출 규제 이후 아파트 거래량이 반 토막 났다. 건설사들이 비명을 지른다.',
     ch: [
@@ -410,7 +423,7 @@ const EVENTS = [
   { id: 'med_gap', t: '의료 공백 장기화', tag: '의료', crisis: true, b: '전공의 이탈 넉 달째, 응급실을 찾아 헤매다 숨지는 사례가 잇따른다.',
     ch: [
       { l: '끝까지 원칙 고수', fx: 'wel-2 sup-1 leg+1', hd: '정부 "개혁 후퇴 없다"', m: '의료 공백이 길어져도 끝내 물러서지 않았다' },
-      { l: '의정 협의체 구성', fx: 'wel+1 asm+1', hd: '의정 협의체 출범… 전공의 일부 복귀', m: '' }
+      { l: '의정 협의체 구성', fx: 'wel+1 asm+1 sup-0', hd: '의정 협의체 출범… 전공의 일부 복귀', m: '' }
     ] },
   { id: 'border_clash', t: '접경 지역 포격', tag: '안보', crisis: true, b: '연합훈련에 반발한 북율이 접경 섬에 포탄을 쐈다. 군은 대응 사격 승인을 기다린다.',
     ch: [
@@ -422,7 +435,7 @@ const EVENTS = [
       { l: '전격 수락', fx: '', x: (s, r) => r() < 0.35 + (s.v.sec + s.v.asm) / 400
           ? { fx: 'sec+2 sup+2 leg+3', hd: '남북 정상, 판문점에서 손잡다', m: '남북정상회담을 성사시켜 한반도 긴장 완화의 물꼬를 텄다', mood: 'good' }
           : { fx: 'sup-1 sec-1', hd: '남북회담 빈손 종료… "보여주기" 비판', m: '야심 차게 남북정상회담에 나섰지만 빈손으로 돌아왔다' } },
-      { l: '비핵화 조건을 건다', fx: 'sec+1', hd: '"비핵화 진전이 먼저" 조건부 수용', m: '' }
+      { l: '비핵화 조건을 건다', fx: 'sec+1 sup-0', hd: '"비핵화 진전이 먼저" 조건부 수용', m: '' }
     ] },
   { id: 'island_export', t: '열도국 수출 규제', tag: '통상', crisis: true, b: '배상 판결 집행에 맞서 열도국이 반도체 핵심 부품 수출을 규제했다.',
     ch: [
@@ -631,6 +644,7 @@ function begin(s, name, party, tone) {
   applyFx(s, r, TONES[tone].fx);
   s.v0 = { ...s.v };
   s.phase = 'run';
+  s.hb = Object.fromEntries(HIDDEN.map(([k]) => [k, hintLv(k, s.h[k])]));
   feed(s, 'sys', `제${20 + (s.no || 1)}대 대통령 취임`, `${party} 소속 · ${TONES[tone].l}의 취임사 · 지지율 ${s.v.sup}%`);
   newQuarter(s, r);
 }
@@ -776,6 +790,7 @@ function choose(s, i) {
   const d = applyFx(s, r, fx);
   const note = [leanAdj(s, r, c.lean, d), ripple(s, r, d)].filter(Boolean).join(' · ');
   if (!s.used.includes(e.id)) s.used.push(e.id);
+  (s.picks ??= []).push({ id: e.id, c: i, q: s.q, x: !!c.x });
   (c.fl || []).forEach(f => s.f[f] = true);
   if (c.ev) s.evasive += 1;
   s.decisions += 1;
@@ -912,6 +927,7 @@ function quarterEnd(s, r) {
   s.qd = {};
   const notes = flowNotes(s, qd);
   if (notes.length && VIS.some(k => qd[k])) feed(s, 'flow', '석 달 동안의 국정 흐름', notes.join(' · '), qd);
+  hiddenSignals(s);
   s.hist.push({ ...v });
   if (v.sup < 5) s.low += 1; else s.low = 0;
   if (s.low >= 2) s.over = 'collapse';
@@ -923,11 +939,26 @@ function quarterEnd(s, r) {
   newQuarter(s, r);
 }
 
+// 숨은 지표의 분위기가 바뀌면 국정 기록에 소문처럼 한 줄 남긴다 (숫자는 퇴임 때 공개)
+function hiddenSignals(s) {
+  const hb = (s.hb ??= {});
+  for (const [k, n] of HIDDEN) {
+    const lv = hintLv(k, s.h[k]);
+    if (hb[k] === undefined) { hb[k] = lv; continue; }
+    const H = HINTS[k];
+    // 경계선 근처에서 오락가락하지 않게 2점 여유를 둔다
+    if (lv === hb[k] || (lv > hb[k] ? s.h[k] < H.at[lv - 1] + 2 : s.h[k] >= H.at[hb[k] - 1] - 2)) continue;
+    const worse = k === 'cro' ? lv > hb[k] : lv < hb[k];
+    hb[k] = lv;
+    const t = worse === !!H.bad[lv] ? H.say[lv] : (worse ? HINT_WORSE : HINT_BETTER)[k];
+    feed(s, worse ? 'hint-bad' : 'hint', t, `숨은 기류 · ${n}: ${H.w[lv]}`);
+  }
+}
 
 // ===== 결과 =====
 const GRADES = [
-  // 기준선: 선택지 효과 배지를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
-  ['S', 65.1, '교과서에 실린'], ['A', 62.2, '존경받는'], ['B', 59.1, '무난했던'],
+  // 기준선: 선택지 효과 배지(숨은 지표 점선 배지 포함)를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
+  ['S', 70, '교과서에 실린'], ['A', 66.8, '존경받는'], ['B', 62.9, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
 function score(s) {
@@ -950,6 +981,85 @@ function finish(s) {
   if (s.over === 'collapse') noun = '민심을 잃은 대통령';
   const title = g.at(2) + ' ' + noun;
   return { grade: g.at(0), title, score: sc, summary: summarize(s, title) };
+}
+
+// ===== 퇴임 조언: 무엇이 등급을 바꿨을까 =====
+// 점수 공식(score)을 거꾸로 따져 본 어림값이다. 효과 폭은 가운데 값으로 셈하고, 운과 연쇄 사건은 뺀다.
+const MIDV = [1.5, 4.5, 9.5, 15.5];
+function fxSum(s, c) {
+  const a = {};
+  for (const { k, s: sg, lv } of parseFx(c.fx || '')) a[k] = (a[k] || 0) + sg * MIDV[lv];
+  if (c.lean) a.sup = (a.sup || 0) + (c.lean === s.lean ? 3 : -2);
+  return a;
+}
+function choiceValue(s, e, c, q) {
+  const a = fxSum(s, c);
+  const vis = VIS.reduce((t, k) => t + (a[k] || 0), 0);
+  // 보이는 지표 변화는 남은 임기 동안 평균에 일부 남는다 (지표끼리 끌어당기며 조금씩 되돌아간다)
+  let v = 0.25 * vis / VIS.length * Math.max(1, 21 - q) / 20 * 0.6;
+  v += 0.2 * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
+  if (e.crisis) v += 0.15 * Math.max(0, Math.min(100, 50 + vis * 2.5)) / Math.max(1, s.crisis.length);
+  if (c.ev) v -= 2.2;
+  v -= (c.pen || 0) + ((c.fl || []).includes('broken_promise') ? 3 : 0);
+  return v;
+}
+// a 대신 b를 골랐다면 무엇이 오르고 무엇이 내렸을까
+function tradeOf(s, a, b) {
+  const A = fxSum(s, a), B = fxSum(s, b), up = [], dn = [];
+  for (const [k, n] of [...STATS, ...HIDDEN]) {
+    const d = (B[k] || 0) - (A[k] || 0);
+    if (Math.abs(d) < 1) continue;
+    const good = k === 'cro' ? d < 0 : d > 0;
+    (good ? up : dn).push(k === 'cro' ? (d < 0 ? '측근 리스크 줄어듦' : '측근 리스크 늘어남') : n);
+  }
+  if (a.ev && !b.ev) up.push('결단력');
+  if (b.ev && !a.ev) dn.push('결단력');
+  return { up, dn };
+}
+function advice(s) {
+  const R = s.result || finish(s), P = R.score.parts, tot = R.score.total, r1 = x => Math.round(x * 10) / 10;
+  const out = { next: null, gap: null, over: s.over, moves: [], tips: [] };
+  if (!s.over) {
+    const gi = GRADES.findIndex(g => g[0] === R.grade);
+    if (gi > 0) { out.next = GRADES[gi - 1][0]; out.gap = r1(GRADES[gi - 1][1] - tot); }
+  }
+  // 1) 다르게 골랐다면 점수가 가장 많이 달라졌을 결정 3개
+  for (const p of s.picks || []) {
+    const e = EV[p.id], c = e && e.ch[p.c];
+    if (!c || p.x) continue;
+    const mine = choiceValue(s, e, c, p.q);
+    let best = null;
+    e.ch.forEach((o, j) => {
+      if (j === p.c || o.x) return;
+      const g = choiceValue(s, e, o, p.q) - mine;
+      if (!best || g > best.g) best = { j, g };
+    });
+    if (best && best.g >= 0.4) out.moves.push({ q: p.q, t: e.t, mine: c.l, alt: e.ch[best.j].l, pts: r1(best.g), ...tradeOf(s, c, e.ch[best.j]) });
+  }
+  out.moves.sort((a, b) => b.pts - a.pts);
+  out.moves = out.moves.slice(0, 3);
+  // 2) 점수 항목별로 본 약점
+  const tips = out.tips;
+  if (s.over === 'impeached') tips.push({ t: '지지율이 15% 아래, 국회 관계가 30 아래로 함께 떨어지면 탄핵소추안이 올라온다. 둘 중 하나만 지켜도 버틸 수 있다.' });
+  if (s.over === 'collapse') tips.push({ t: '지지율이 석 달 동안 두 번 연속 5% 아래면 물러나야 한다. 지지율은 경제·민생·나라 살림 성적표를 따라가니, 무너진 분야부터 살려야 한다.' });
+  if (s.evasive) tips.push({ pts: r1(0.1 * (100 - P.resolve)), t: `결정을 미루거나 피한 것이 ${s.evasive}번이다. 한 번 피할 때마다 결단력 점수가 22점씩, 종합 점수가 2.2점씩 깎인다.` });
+  const pens = (s.picks || []).map(p => [EV[p.id], EV[p.id] && EV[p.id].ch[p.c]]).filter(([, c]) => c && c.pen).map(([e, c]) => `${e.t}에서 '${c.l}'(−${c.pen})`);
+  if (s.f.broken_promise) pens.push('핵심 공약 철회(−3)');
+  if (pens.length) tips.push({ pts: r1(P.pen), t: `감점 ${P.pen}점: ${pens.join(', ')}. 피하고 싶은 숙제일수록 미루면 감점이 붙는다.` });
+  if (P.leg < 55) tips.push({ pts: r1(0.2 * (55 - P.leg)), t: `역사적 유산이 ${P.leg}이다. 점수의 20%를 차지해, 10 오르면 종합 점수가 2점 오른다. 당장 인기는 깎여도 오래 남는 결정에서 쌓인다.` });
+  if (s.crisis.length && P.crisis < 50) tips.push({ pts: r1(0.15 * (50 - P.crisis)), t: `위기 사건 ${s.crisis.length}번의 대응 점수가 평균 ${Math.round(P.crisis)}점이다. 위기 때 보이는 지표가 깎인 만큼 위기 대응 점수(15%)가 내려간다.` });
+  if (P.final < 40 && !s.over) tips.push({ pts: r1(0.2 * (40 - P.final)), t: `퇴임 지지율 ${P.final}%. 4년 차부터 피로감이 쌓이니, 임기 마지막 해를 위해 지표를 미리 끌어올려 두는 편이 좋다.` });
+  if (s.hist.length) {
+    const avg = k => s.hist.reduce((a, x) => a + x[k], 0) / s.hist.length;
+    const [k, n] = STATS.slice().sort((a, b) => avg(a[0]) - avg(b[0]))[0];
+    const pr = PRIORITIES.find(x => x[0] === k);
+    const how = pr ? `국정 기조를 '${pr[1]}'로 두면 석 달마다 조금씩 오른다.` : k === 'bud' ? '돈을 쓰는 선택이 쌓이면 나라 살림이 먼저 바닥난다.' : '지지율은 경제·민생 성적표를 따라간다.';
+    if (avg(k) < 45) tips.push({ t: `임기 내내 ${josa(n, '이가')} 평균 ${Math.round(avg(k))}로 가장 약했다. ${how}` });
+  }
+  if (s.h.cro >= 50) tips.push({ t: `측근 리스크가 ${s.h.cro}였다. 50을 넘으면 넘는 만큼 민심이 깎이고, 측근 비리 사건이 잘 터진다.` });
+  if (s.h.med < 40) tips.push({ t: `언론 관계가 ${s.h.med}였다. 언론 관계가 나쁘면 민심 기준선이 함께 내려가 지지율이 오르기 어렵다.` });
+  out.tips = tips.slice(0, 4);
+  return out;
 }
 
 function josa(w, pair) { // pair: '은는' '을를' '이가' '으로로'
@@ -987,4 +1097,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
