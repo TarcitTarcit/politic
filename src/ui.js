@@ -21,11 +21,50 @@ function setHTML(id, h) { const e = $(id); if (e && e.__h !== h) { e.innerHTML =
 function chips(d) {
   return Object.entries(d || {}).filter(([k, n]) => n && VIS.includes(k)).map(([k, n]) => `<span class="chip ${n > 0 ? 'up' : 'dn'}">${NAMES[k]} ${n > 0 ? '+' : ''}${n}</span>`).join('');
 }
+// 선택지 버튼에 붙는 예상 효과: 오르면 빨간 ▲, 내리면 파란 ▼, 운에 따라 갈리면 ▲▼
+// 화살표 개수는 폭(1~2 · 3~7 · 8 이상)을 뜻한다. 숨은 지표는 보여 주지 않는다.
+const FX_MID = [1.5, 4.5, 9.5, 15.5];
+function fxNet(str, lean) {
+  const a = {};
+  for (const { k, s: sg, lv } of parseFx(str || '')) a[k] = (a[k] || 0) + sg * FX_MID[lv];
+  if (lean) a.sup = (a.sup || 0) + (lean === S.lean ? 3 : -2);
+  // 엔진의 ripple과 같은 조건: 곳간이 빈 채 돈을 쓰면, 불황 속에 긴축하면 경제가 더 깎인다
+  if ((a.bud || 0) < 0 && S.v.bud < 20) a.eco = (a.eco || 0) - 1.5;
+  else if ((a.bud || 0) > 0 && (a.wel || 0) <= 0 && S.v.eco < 35) a.eco = (a.eco || 0) - 1.5;
+  return a;
+}
+// 결과가 운에 달린 선택은 가장 좋은 경우와 가장 나쁜 경우를 미리 굴려 본다 (게임 상태는 건드리지 않는다)
+function outcomes(c) {
+  if (!c.x) return [c.fx].concat(c.alt || []);
+  return [0, 0.9999].map(x => {
+    const o = c.x(JSON.parse(JSON.stringify(S)), () => x);
+    return o && o.fx !== undefined ? o.fx : c.fx;
+  });
+}
+function fxArrows(c) {
+  const nets = outcomes(c).map(f => fxNet(f, c.lean));
+  const capped = S.v.sup >= supCeil(S);
+  const out = [];
+  for (const k of VIS) {
+    const vals = nets.map(a => a[k] || 0);
+    const up = vals.some(x => x > 0), dn = vals.some(x => x < 0);
+    if (!up && !dn) continue;
+    const big = Math.max(...vals.map(Math.abs));
+    const n = big < 3 ? 1 : big < 8 ? 2 : 3;
+    const maybe = vals.some(x => x === 0) ? '?' : '';
+    let ar;
+    if (up && dn) ar = '<b class="u">▲</b><b class="d">▼</b>';
+    else ar = `<b class="${up ? 'u' : 'd'}">${(up ? '▲' : '▼').repeat(n)}${maybe}</b>`;
+    const cap = k === 'sup' && up && !dn && capped;
+    out.push(`<i class="fa${cap ? ' cap' : ''}"${cap ? ' title="지금 성적으로는 지지율이 더 오르기 어렵다"' : ''}>${NAMES[k]} ${ar}</i>`);
+  }
+  return out.length ? `<span class="fxr">${out.join('')}</span>` : '';
+}
 const ARTC = {};
-function sceneBox(sc, cap) {
+function sceneBox(sc) {
   const art = ART[sc.k] ? (ARTC[sc.k] ??= ART[sc.k]()) : null;
   const pic = sc.img ? `<img src="${esc(sc.img)}" alt="${esc(sc.t)}">` : art ? `<div class="art">${art}</div>` : `<div class="ph"><span class="mu sm">이미지 자리</span><b>${esc(sc.t)}</b></div>`;
-  return `<figure class="scene" data-scene="${esc(sc.k)}">${pic}<figcaption><b>${esc(sc.t)}</b><span class="mu">${esc(cap)}</span></figcaption></figure>`;
+  return `<figure class="scene" data-scene="${esc(sc.k)}">${pic}</figure>`;
 }
 
 // ---------- 시작 ----------
@@ -37,7 +76,7 @@ function renderStart() {
   <section class="hero">
     <p class="kicker">가상 정치 시뮬레이션</p>
     <h1>운수대통</h1>
-    <div class="hero-art">${sceneBox({ k: 'title', t: '눈을 뜬 아침, 햇살이 드는 국회의사당' }, '서경 · 국회의사당')}</div>
+    <div class="hero-art">${sceneBox({ k: 'title', t: '눈을 뜬 아침, 햇살이 드는 국회의사당' })}</div>
     <p class="lede">여느 때처럼 잠들었던 밤이 지나고, 눈을 떠 보니 낯선 천장이 보인다. 머리맡에는 ‘대외비’ 도장이 찍힌 보고서가 쌓여 있고, 문밖에서 누군가 “대통령님, 일어나셨습니까?” 하고 묻는다. 어찌 된 영문인지 모르지만, 당신이 이 나라의 대통령이 되어 있다.</p>
     <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
     <button class="primary" id="go">취임하기</button>
@@ -69,7 +108,7 @@ function renderInaug() {
       <div><label for="pparty">소속 정당 이름 (${leanW} 성향)</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '새날민주당'}" autocomplete="off"></div>
     </div>
     <h2 class="tq">취임사의 기조를 고르면 임기가 시작된다</h2>
-    <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span></button>`).join('')}</div>
+    <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span>${fxArrows({ fx: t.fx })}</button>`).join('')}</div>
   </section>`;
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     const nm = ($('pname').value.trim() || '한지윤').slice(0, 8);
@@ -140,7 +179,7 @@ function renderGame() {
         </div>
       </section>
       <section class="box"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
-        <details><summary>지표는 무엇을 뜻하나요?</summary><p class="sm mu">지지율이 석 달 동안 두 번 연속 5% 아래면 임기가 끝난다. 나라 살림이 30 아래면 경제가 석 달마다 깎인다. 국회 관계가 좋을수록 법안이 잘 통과된다. 오른쪽 아래 ? 버튼에 더 자세한 설명이 있다. 언론 관계, 측근 리스크, 역사적 유산은 숨어 있다가 퇴임 때 공개된다.</p></details>
+        <details><summary>지표는 무엇을 뜻하나요?</summary><p class="sm mu">지표는 서로 얽혀 있다. 지지율은 경제, 민생, 나라 살림 같은 성적표를 따라 움직이고, 나라 살림이나 경제가 무너지면 좋은 소식이 와도 크게 오르지 못한다. 나라 살림이 30 아래로 내려가면 빚 이자가 경제를 끌어내린다. 지지율이 석 달 동안 두 번 연속 5% 아래면 임기가 끝난다. 국회 관계와 지지율이 좋을수록 법안이 잘 통과된다. 오른쪽 아래 ? 버튼에 더 자세한 설명이 있다. 언론 관계, 측근 리스크, 역사적 유산은 숨어 있다가 퇴임 때 공개된다.</p></details>
       </section>
     </aside>
     <div class="col">
@@ -178,7 +217,7 @@ function update() {
   $('c-ff').classList.toggle('on', ff && running);
   $('c-auto').classList.toggle('on', auto);
   updBars();
-  setHTML('g-scene', sceneBox(scene(S), `서경 · 대통령실 · ${ym(w)}`));
+  setHTML('g-scene', sceneBox(scene(S)));
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
   const pc = Math.round(passChance(S) * 100);
@@ -190,7 +229,7 @@ function update() {
     const st = pend ? '국회 표결 기다리는 중' : left > 0 ? `${left}주 뒤 다시 가능` : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
     const rs = !pend && S.res && S.res[p.id];
     const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
-    return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span><em class="${pend ? 'pend' : ''}">${st}</em></button>`;
+    return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span>${fxArrows(p)}<em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
   setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}" data-n="${f.n || 0}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
   setHTML('g-ppl', [
@@ -261,7 +300,7 @@ function renderModal() {
   m.innerHTML = `<article class="ev" role="dialog" aria-modal="true" aria-labelledby="ev-t">
     <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></div>
     <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${esc(e.b)}</p>
-    <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}">${esc(c.l)}</button>`).join('')}</div>
+    <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}"><span class="cl">${esc(c.l)}</span>${fxArrows(c)}</button>`).join('')}</div>
     ${auto ? '<p class="sm mu">자동 결정이 켜져 있다. 잠시 뒤 무작위로 고른다.</p>' : ''}
   </article>`;
   m.hidden = false;
@@ -361,20 +400,21 @@ const HELP = `
 <section id="h-how"><h3>게임 방법</h3>
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
-<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
+<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 빨간 ▲, 내릴 지표는 파란 ▼로 표시된다. 화살표가 많을수록 폭이 크고, ▲▼는 운에 따라 갈린다는 뜻이다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
 <li><b>정책은 언제든 낼 수 있다.</b> 오른쪽 상시 정책 중 법안은 국회에 내면 2~4주 뒤 표결한다. 국회 관계가 좋을수록 통과될 확률이 높다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다. 한 번 쓴 정책은 몇 주 기다려야 다시 쓸 수 있다.</li>
 <li><b>국정 기조를 정한다.</b> 고른 분야가 석 달마다 조금씩 오른다. 대신 나라 살림이 조금 든다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
+<li><b>지표는 서로 얽혀 있다.</b> 경기가 좋으면 세금이 더 걷히고, 시간이 지나면 서민 살림도 나아진다. 나라 곳간이 비면 빚 이자가 경제를 짓누르고 복지와 국방 예산이 깎인다. 지지율은 이런 성적표를 따라가서, 성적이 나쁜데 반짝 오른 지지율은 오래 버티지 못한다. 석 달마다 국정 기록에 그 흐름이 정리된다.</li>
 <li><b>흐름은 굴러간다.</b> 지표가 좋을수록 좋은 소식과 기회가, 나쁠수록 그 분야의 위기와 악재가 더 자주 찾아온다. 무너지기 시작한 분야는 일찍 손봐야 한다.</li>
 <li><b>5년이 지나면 평가를 받는다.</b> S부터 F까지 등급, 별칭, 임기 요약문이 나온다. 지지율이 바닥을 치거나 탄핵되면 일찍 끝난다.</li>
 </ol></section>
 <section id="h-stat"><h3>지표</h3><dl>
-${T('지지율', '국민 중 대통령이 일을 잘한다고 보는 사람의 비율이다.', '석 달 동안 두 번 연속 5% 아래로 떨어지면 물러나야 한다.')}
-${T('경제', '일자리, 성장, 주가처럼 나라 경기가 얼마나 좋은지를 합친 점수다.')}
-${T('민생·복지', '서민들의 살림살이와 나라가 어려운 사람을 얼마나 돕는지를 뜻한다.')}
+${T('지지율', '국민 중 대통령이 일을 잘한다고 보는 사람의 비율이다.', '경제(30%), 민생(27%), 나라 살림(15%), 안보(12%), 언론 관계, 국회 관계를 합친 성적표를 향해 움직인다. 취임 첫해에는 기대감이 얹히고, 4년 차부터는 피로감이 쌓인다. 나라 살림·경제·민생 중 하나라도 무너지면 지지율에 천장이 생긴다. 석 달 동안 두 번 연속 5% 아래로 떨어지면 물러나야 한다.')}
+${T('경제', '일자리, 성장, 주가처럼 나라 경기가 얼마나 좋은지를 합친 점수다.', '나라 살림이 바닥나거나 안보가 불안하거나 국회가 마비되면 저절로 깎인다.')}
+${T('민생·복지', '서민들의 살림살이와 나라가 어려운 사람을 얼마나 돕는지를 뜻한다.', '시간을 두고 경제를 따라간다. 나라 곳간이 비면 복지가 줄어든다.')}
 ${T('안보·외교', '나라를 지키는 힘과 다른 나라와의 관계다.')}
-${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 뜻한다.', '법안 통과 확률이 이 지표로 정해진다.')}
-${T('나라 살림', '정부가 쓸 수 있는 돈의 여유다. 세금을 더 걷으면 오르고, 돈을 풀면 내려간다.', '30 아래로 내려가면 경제가 석 달마다 깎인다.')}
+${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 뜻한다.', '법안 통과 확률이 주로 이 지표로 정해지고, 지지율도 조금 보탠다. 지지율이 낮으면 여당부터 등을 돌려 조금씩 떨어진다.')}
+${T('나라 살림', '정부가 쓸 수 있는 돈의 여유다. 세금을 더 걷으면 오르고, 돈을 풀면 내려간다.', '경제가 좋으면 저절로 채워지고, 나쁘면 줄어든다. 30 아래로 내려가면 빚 이자가 경제를 끌어내리고, 15 아래면 신용등급이 강등된다.')}
 ${T('숨은 지표 3개', '언론 관계, 측근 리스크(측근이 사고를 칠 위험), 역사적 유산(먼 훗날의 평가)은 보이지 않다가 퇴임 때 공개된다.')}
 </dl></section>
 <section id="h-pol"><h3>정치 상식</h3><dl>
