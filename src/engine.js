@@ -594,6 +594,51 @@ const EVENTS = [
     ch: [
       { l: '정면 돌파, 대국민 담화', fx: '', x: (s, r) => impeach(s, r, 0) },
       { l: '여당 의원 일일이 설득', fx: 'cro+1', x: (s, r) => impeach(s, r, 0.12) }
+    ] },
+  // ---- 지지층 청구서 (planFixed가 지지층 성향에 맞는 것 2개를 골라 넣는다) ----
+  // 보수·진보 쪽이 같은 짜임: 그대로 들어주기(지지율↑, 미래 세대 부담 큼) · 줄여서 일부만(부담 작음, 결속 조금↓) · 거절(부담 없음, 결속 크게↓, 같은 편 의원 반발)
+  // coh: 지지층 결속 변화, fut: 미래 세대 부담(조 원). 짝(감세↔공무원 증원, 신공항↔정년 연장, 건설사 보증↔지원금 정례화)끼리 숫자를 똑같이 둔다.
+  { id: 'dm_tax', dm: 'c', t: '지지층 청구서: 자산 세금 감면', tag: '세금',
+    b: '지지층의 중심인 중장년 자산가와 자영업자 단체가 "선거 때 약속한 상속세·보유세 감면을 당장 하라"고 요구한다. 들어주면 해마다 세금이 수조 원 덜 걷히고, 그 구멍은 나라 빚으로 메워 훗날 세금을 낼 세대가 갚게 된다.',
+    ch: [
+      { l: '약속대로 크게 깎는다', fx: 'sup+1 eco+0', lean: 'c', coh: 9, fut: 36, hd: '상속세·보유세 대폭 감면… 지지층 "약속 지켰다", 청년층 "빚은 우리 몫"', m: '지지층이 바라던 자산 세금 감면을 약속대로 크게 밀어붙였다' },
+      { l: '폭을 줄여 일부만 깎는다', fx: 'sup+0', coh: -4, fut: 14, hd: '세금 감면 절반으로… 지지층 "반쪽짜리", 재정 당국 "그래도 부담"', m: '' },
+      { l: '나라 빚을 이유로 거절한다', fx: 'asm-1', coh: -20, hd: '대통령 "지금은 감세 여력 없다"… 여당 의원들 "배신"', m: '지지층의 감세 요구를 나라 빚을 이유로 거절했다' }
+    ] },
+  { id: 'dm_jobs', dm: 'p', t: '지지층 청구서: 공무원 대폭 증원', tag: '일자리',
+    b: '지지층의 중심인 노동계와 시민단체가 "공약대로 공공 일자리 10만 개를 당장 늘리라"고 요구한다. 들어주면 한번 뽑은 공무원에게 30년 넘게 월급과 연금을 줘야 하고, 그 비용의 상당 부분은 훗날 세금을 낼 세대가 떠안게 된다.',
+    ch: [
+      { l: '약속대로 크게 늘린다', fx: 'sup+1 wel+0', lean: 'p', coh: 9, fut: 36, hd: '공공 일자리 10만 개 증원… 지지층 "약속 지켰다", 청년층 "연금은 우리 몫"', m: '지지층이 바라던 공공 일자리 증원을 약속대로 크게 밀어붙였다' },
+      { l: '규모를 줄여 일부만 늘린다', fx: 'sup+0', coh: -4, fut: 14, hd: '공공 일자리 증원 절반으로… 지지층 "반쪽짜리", 재정 당국 "그래도 부담"', m: '' },
+      { l: '나라 빚을 이유로 거절한다', fx: 'asm-1', coh: -20, hd: '대통령 "지금은 증원 여력 없다"… 여당 의원들 "배신"', m: '지지층의 공공 일자리 요구를 나라 빚을 이유로 거절했다' }
+    ] },
+  { id: 'dm_airport', dm: 'c', t: '지지층 청구서: 텃밭 신공항', tag: '지역',
+    b: '여당 텃밭인 동원도의 의원들과 지역 단체가 "숙원인 신공항을 예비타당성 조사 없이 바로 짓자"고 요구한다. 수요 조사로는 이용객이 모자라 해마다 적자가 날 것으로 보인다. 건설비와 적자는 나라 빚으로 남는다.',
+    ch: [
+      { l: '조사 없이 바로 짓는다', fx: 'sup+1 eco+0', lean: 'c', coh: 9, fut: 30, hd: '동원도 신공항 예타 면제… 지역 "숙원 풀었다", 청년층 "적자 공항 빚은 누가"', m: '지지층 텃밭의 숙원이던 신공항을 조사 없이 짓기로 했다' },
+      { l: '작은 공항으로 줄여 짓는다', fx: 'sup+0', coh: -4, fut: 12, hd: '신공항 규모 절반으로… 지역 "반쪽짜리", 재정 당국 "그래도 적자"', m: '' },
+      { l: '조사부터 하자며 거절한다', fx: 'asm-1', coh: -20, hd: '대통령 "예타 없는 공항은 없다"… 텃밭 의원들 "배신"', m: '텃밭의 신공항 요구에 조사부터 하자며 선을 그었다' }
+    ] },
+  { id: 'dm_retire', dm: 'p', t: '지지층 청구서: 공기업 정년 연장', tag: '노동',
+    b: '지지층의 중심인 공기업 노조들이 "정년을 65세로 늘리고 오래 일할수록 오르는 월급 체계를 지켜 달라"고 요구한다. 인건비가 불어난 공기업은 신입 채용을 줄일 수밖에 없고, 쌓이는 적자는 나라 빚으로 메워야 한다.',
+    ch: [
+      { l: '요구대로 정년을 늘린다', fx: 'sup+1 wel+0', lean: 'p', coh: 9, fut: 30, hd: '공기업 정년 65세로… 노조 "약속 지켰다", 청년층 "신입 자리는 어디에"', m: '지지층이 바라던 공기업 정년 연장을 요구대로 들어줬다' },
+      { l: '단계적으로 조금만 늘린다', fx: 'sup+0', coh: -4, fut: 12, hd: '공기업 정년 단계적 연장… 노조 "반쪽짜리", 재정 당국 "그래도 적자"', m: '' },
+      { l: '청년 채용을 이유로 거절한다', fx: 'asm-1', coh: -20, hd: '대통령 "청년 일자리가 먼저"… 여당 의원들 "배신"', m: '지지층의 정년 연장 요구를 청년 채용을 이유로 거절했다' }
+    ] },
+  { id: 'dm_builder', dm: 'c', t: '지지층 청구서: 건설사 빚 보증', tag: '부동산',
+    b: '지지 기반인 지역 건설업계가 "미분양으로 줄도산하게 생겼다, 정부가 대출을 보증해 달라"고 요구한다. 들어주면 당장은 공사장이 돌아가지만, 보증한 빚이 부실이 되면 나라가 대신 갚아야 한다.',
+    ch: [
+      { l: '요구대로 전부 보증한다', fx: 'sup+1 eco+0', lean: 'c', coh: 9, fut: 24, hd: '건설사 대출 정부 보증… 업계 "숨통 트였다", 청년층 "부실은 세금으로"', m: '지지 기반인 건설업계의 빚을 정부가 보증해 주었다' },
+      { l: '살릴 곳만 골라 보증한다', fx: 'sup+0', coh: -4, fut: 10, hd: '건설사 선별 보증… 업계 "반쪽짜리", 재정 당국 "그래도 위험"', m: '' },
+      { l: '시장 원칙을 들어 거절한다', fx: 'asm-1', coh: -20, hd: '대통령 "부실은 스스로 책임져야"… 여당 의원들 "배신"', m: '건설업계의 보증 요구를 시장 원칙을 들어 거절했다' }
+    ] },
+  { id: 'dm_cash', dm: 'p', t: '지지층 청구서: 지원금 해마다 주기', tag: '복지',
+    b: '지지층의 중심인 서민·자영업 단체가 "민생지원금을 해마다 주는 제도로 만들라"고 요구한다. 들어주면 당장은 살림에 숨통이 트이지만, 한번 만든 제도는 줄이기 어려워 해마다 빚을 내 나눠 주게 된다.',
+    ch: [
+      { l: '요구대로 해마다 준다', fx: 'sup+1 wel+0', lean: 'p', coh: 9, fut: 24, hd: '민생지원금 해마다 지급… 지지층 "숨통 트였다", 청년층 "빚은 세금으로"', m: '지지층이 바라던 민생지원금을 해마다 주는 제도로 만들었다' },
+      { l: '어려운 가구만 골라 준다', fx: 'sup+0', coh: -4, fut: 10, hd: '지원금 선별 지급… 지지층 "반쪽짜리", 재정 당국 "그래도 부담"', m: '' },
+      { l: '나라 빚을 이유로 거절한다', fx: 'asm-1', coh: -20, hd: '대통령 "빚내서 나눠 줄 수 없다"… 여당 의원들 "배신"', m: '지지층의 지원금 정례화 요구를 나라 빚을 이유로 거절했다' }
     ] }
 ];
 const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
@@ -601,7 +646,7 @@ const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 function evBody(e, s) { return typeof e.b === 'function' ? e.b(s) : e.b; }
 
 function midterm(s, r, bonus) {
-  const score = s.v.sup + bonus + (r() * 16 - 8);
+  const score = s.v.sup + bonus + cohAdj(s) * 0.5 + (r() * 16 - 8);
   s.f.midterm_done = true;
   if (score >= 48) { s.mid = 'win'; return { fx: 'asm+3 sup+1', hd: '여당 과반 압승… 국정 동력 확보', m: '중간선거에서 압승해 국정 동력을 얻었다', mood: 'good' }; }
   if (score >= 36) { s.mid = 'tie'; return { fx: 'asm+1', hd: '중간선거 여야 박빙… 현상 유지', m: '중간선거에서는 본전을 지켰다' }; }
@@ -634,7 +679,8 @@ const POLICIES = [
 ];
 const PO = Object.fromEntries(POLICIES.map(p => [p.id, p]));
 // 국회 관계가 기본이고, 지지율이 높으면 여당 이탈표가 줄고 야당도 쉽게 막지 못한다
-function passChance(s) { return Math.max(0.08, Math.min(0.92, 0.08 + s.v.asm * 0.0095 + (s.v.sup - 50) * 0.003)); }
+// 지지층 결속이 단단하면 여당 이탈표가 줄고, 흔들리면 같은 편에서도 반대표가 나온다
+function passChance(s) { return Math.max(0.08, Math.min(0.92, 0.08 + s.v.asm * 0.0095 + (s.v.sup - 50) * 0.003 + cohAdj(s) * 0.006)); }
 
 // ===== 사소한 사건 (플레이어가 고를 수 없음) =====
 const MINOR = [
@@ -787,7 +833,8 @@ function newGame(seed) {
     staff: { pm: ppl[0], chief: ppl[1], rulingLead: ppl[2], oppLead: ppl[3] },
     v, h, v0: { ...v }, f: {}, q: 0, week: 0, used: [], queue: [], log: [], hist: [], crisis: [], evasive: 0, decisions: 0,
     pen: 0, low: 0, over: null, mid: null, cur: null, pends: [], focus: 'eco', tone: null, phase: 'inaug',
-    feed: [], bills: [], cd: {}, minorUsed: [], mk: mkNew(r, SCENARIOS.indexOf(sc))
+    feed: [], bills: [], cd: {}, minorUsed: [], mk: mkNew(r, SCENARIOS.indexOf(sc)),
+    coh: COH0, fut: 0, debts: []
   };
 }
 // 상태 안에 난수 상태를 보관해 새로고침 후에도 이어지게 한다
@@ -972,6 +1019,10 @@ function planFixed(s, r) {
   put('press100', [2, 3]);
   put('budget1', [2, 3, 4, 5, 6]);
   put('dl_agenda', [10, 11, 12, 13, 14]);
+  // 지지층 청구서: 내 지지층 성향의 요구 3개 중 2개가 임기 초반과 중반에 하나씩 온다
+  const dm = shuf(EVENTS.filter(e => e.dm === s.lean).map(e => e.id));
+  put(dm[0], [3, 4, 5, 6, 7]);
+  put(dm[1], [10, 11, 12, 13, 14, 15]);
   shuf(['succession', 'election_law', 'final_pardon']).forEach(id => put(id, [15, 16, 17, 18, 19]));
   shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']).slice(0, 6)
     .forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
@@ -1013,6 +1064,7 @@ function tick(s) {
   alarms(s, r);
   mkAlarms(s, r);
   maybeForeign(s, r);
+  youthReact(s, r);
   // 사소한 사건
   if (r() < 0.2) {
     const pool = MINOR.map((m, i) => i).filter(i => !s.minorUsed.slice(-14).includes(i));
@@ -1047,6 +1099,7 @@ function leanAdj(s, r, lean, d) {
   const old = s.v.sup;
   s.v.sup = clamp(old + (lean === s.lean ? ri(r, 2, 4) : -ri(r, 1, 3)));
   d.sup = (d.sup || 0) + s.v.sup - old;
+  addCoh(s, lean === s.lean ? 3 : -3);
   capSup(s, d);
   return lean === s.lean ? '지지층이 환호했다' : '지지층 일부가 실망했다';
 }
@@ -1101,7 +1154,7 @@ function choose(s, i) {
   if (c.x) { const o = c.x(s, r); if (o) { fx = (o.fx !== undefined ? o.fx : fx); hd = o.hd || hd; m = o.m !== undefined ? o.m : m; mood = o.mood || null; pen += o.pen || 0; } }
   const d = applyFx(s, r, fx);
   merge(d, mkShock(s, r, c.mk));
-  const note = [leanAdj(s, r, c.lean, d), focusAdj(s, r, e, c, d), ripple(s, r, d)].filter(Boolean).join(' · ');
+  const note = [leanAdj(s, r, c.lean, d), focusAdj(s, r, e, c, d), ripple(s, r, d), demandFx(s, e, c)].filter(Boolean).join(' · ');
   const drop = e.dilemma ? ' · 버린 안: ' + e.ch.filter(x => x !== c).map(x => x.s || x.l).join(', ') : '';
   if (!s.used.includes(e.id)) s.used.push(e.id);
   (s.picks ??= []).push({ id: e.id, c: i, q: s.q, x: !!c.x });
@@ -1134,6 +1187,7 @@ function mood(s) {
   for (const k of ['eco', 'wel', 'sec']) t -= Math.max(0, 25 - v[k]) * 0.5; // 무너진 분야 하나가 전체 평가를 끌어내린다
   t -= Math.max(0, h.cro - 50) * 0.25;                // 측근 구설
   const mm = mkMood(s); t += mm.stk + mm.hom;           // 주가와 집값
+  t += cohAdj(s) * 0.12;                              // 지지층 결속: 단단하면 바닥을 받쳐 주고, 흔들리면 지지율이 샌다
   return Math.max(0, Math.min(100, t));
 }
 // 지지율은 순간적인 호재로 기준선보다 이만큼까지만 높아질 수 있다.
@@ -1174,7 +1228,7 @@ function drift(s) {
   const n = (k, x) => nudge(s, k, x / 13, d);
   const low = (k, t) => Math.max(0, t - v[k]);
   // 나라 살림: 경기가 좋으면 세금이 더 걷히고, 빚이 많으면 이자가 불어난다. 해마다 지출 구조조정으로 조금씩 메운다.
-  n('bud', 0.8 + 0.05 * (v.eco - 50) - low('bud', 30) * 0.03);
+  n('bud', 0.8 + 0.05 * (v.eco - 50) - low('bud', 30) * 0.03 - futDrag(s));
   // 경제: 경기 순환으로 조금씩 평균에 돌아가되, 재정 위기·안보 불안·국회 마비가 발목을 잡는다
   n('eco', 0.03 * (50 - v.eco) - low('bud', 30) * 0.06 - low('sec', 30) * 0.05 - low('asm', 20) * 0.03);
   // 민생: 경기를 시차를 두고 따라가고, 곳간이 비면 복지가 줄어든다
@@ -1196,11 +1250,54 @@ const ALARMS = [
 ];
 function alarms(s, r) {
   const al = (s.al ??= {});
-  for (const a of ALARMS) {
+  for (const a of ALARMS.concat(COH_ALARMS)) {
     if (al[a.f] && a.off(s)) al[a.f] = false;
     else if (!al[a.f] && a.on(s)) { al[a.f] = true; feed(s, 'shock', a.t, '연쇄 위기', merge(applyFx(s, r, a.fx), mkShock(s, r, a.mk))); }
   }
 }
+// ===== 지지층 결속 · 미래 세대 부담 =====
+// 결속(s.coh, 0~100): 지지층이 얼마나 똘똘 뭉쳐 있나. 지지층이 반기는 결정이면 오르고, 요구를 거절하거나 반대편 정책을 펴면 내려간다.
+//   단단하면 중간선거와 국회 표결이 쉬워지고, 무너지면 같은 편 의원들부터 등을 돌린다. 석 달마다 조금씩 제자리(COH0)로 돌아온다.
+// 미래 세대 부담(s.fut, 조 원): 지지층 청구서를 들어줄 때 쌓이는 숨은 빚. 임기 후반(3년 차)부터 나라 살림을 갉아먹고,
+//   일정 선을 넘을 때마다 청년층이 반발하며, 퇴임 점수에서 빠진다. 퇴임 화면에 2040년 청년 한 명당 금액으로 보여 준다.
+const COH0 = 60;
+const YOUTH_2040 = 750; // 2040년 청년(19~34세) 인구, 만 명 (가상)
+const FUT_PEN = 25;     // 부담 25조 원마다 퇴임 점수 1점
+function cohAdj(s) { return (s.coh ?? COH0) - COH0; }
+function addCoh(s, n) { s.coh = Math.max(0, Math.min(100, Math.round((s.coh ?? COH0) + n))); }
+function perYouth(fut) { return Math.round(fut * 10000 / YOUTH_2040); } // 만 원
+function futDrag(s) { return s.q >= 9 ? (s.fut || 0) / 50 : 0; }
+const COH_WORD = [[70, '단단함'], [50, '무난함'], [35, '흔들림'], [0, '등 돌리는 중']];
+function cohWord(c) { return COH_WORD.find(([at]) => c >= at)[1]; }
+const COH_ALARMS = [
+  { f: 'coh_rebel', on: s => (s.coh ?? COH0) < 40, off: s => (s.coh ?? COH0) >= 52, fx: 'asm-1 sup-0', t: '여당 의원들이 "지지층을 버린 대통령"이라며 공개적으로 반기를 들었다. 정부 법안에 반대표를 던지겠다는 말까지 나온다.' },
+  { f: 'coh_split', on: s => (s.coh ?? COH0) < 25, off: s => (s.coh ?? COH0) >= 40, fx: 'sup-1 asm-1', t: '등 돌린 지지층 일부가 "배신"을 외치며 거리로 나왔다. 여당 안에서 신당을 만들자는 말이 돈다.' }
+];
+const YOUTH_SAY = [
+  [25, '청년 단체가 성명을 냈다. "선거 때 표를 준 쪽의 청구서를 왜 우리가 갚아야 하나."'],
+  [50, '대학가에 "2040년 청구서" 대자보가 붙었다. 청년층 지지율이 눈에 띄게 빠진다.'],
+  [75, '"미래 세대 빚 시계" 사이트가 화제다. 청년들이 "우리 몫을 당겨 쓴 정부"라며 거리로 나왔다.']
+];
+// 지지층 청구서 선택의 결속·부담 반영. 국정 기록에 붙일 짧은 말을 돌려준다
+function demandFx(s, e, c) {
+  const out = [];
+  if (c.coh) { addCoh(s, c.coh); if (c.coh < 0) out.push(c.coh <= -10 ? '지지층이 등을 돌렸다' : '지지층이 서운해한다'); }
+  if (c.fut) {
+    const old = s.fut || 0;
+    s.fut = old + c.fut;
+    (s.debts ??= []).push({ id: e.id, t: e.t.replace(/^지지층 청구서: /, ''), l: c.l, fut: c.fut, q: s.q });
+    out.push('청구서는 다음 세대 앞으로 미뤄졌다');
+    for (const [at, t] of YOUTH_SAY) if (old < at && s.fut >= at) s.youthQ = (s.youthQ || []).concat([[at, t]]);
+  }
+  return out.join(' · ');
+}
+// 청년층 반발은 결정 바로 다음 주에 국정 기록에 뜬다
+function youthReact(s, r) {
+  if (!s.youthQ || !s.youthQ.length) return;
+  const [at, t] = s.youthQ.shift();
+  feed(s, 'shock', t, `청년층 반발 · 미래 세대 부담 ${at}조 원 넘음`, applyFx(s, r, at >= 50 ? 'sup-1 wel-0' : 'sup-0'));
+}
+
 // 결정의 결과가 지금 형편과 맞물려 덧붙는 효과
 function ripple(s, r, d) {
   const notes = [];
@@ -1241,6 +1338,7 @@ function quarterEnd(s, r) {
   const f = s.focus;
   if (f) { v[f] = clamp(v[f] + 2); if (f !== 'asm') v.bud = clamp(v.bud - 1); }
   if (s.q >= 13) { v.asm = clamp(v.asm - 1); h.cro = clamp(h.cro + 2); }
+  addCoh(s, (COH0 - (s.coh ?? COH0)) * 0.08);
   capSup(s, null);
   const qd = s.qd || {};
   s.qd = {};
@@ -1284,8 +1382,9 @@ function score(s) {
   const avg = s.hist.length ? s.hist.reduce((a, x) => a + VIS.reduce((b, k) => b + x[k], 0) / VIS.length, 0) / s.hist.length : 50;
   const C = s.crisis.length ? s.crisis.reduce((a, b) => a + b, 0) / s.crisis.length : 50;
   const R = Math.max(0, 100 - 22 * s.evasive);
-  const parts = { avg, final: s.v.sup, leg: s.h.leg, crisis: C, resolve: R, pen: s.pen + (s.f.broken_promise ? 3 : 0) };
-  const total = 0.25 * avg + 0.20 * s.v.sup + 0.20 * s.h.leg + 0.15 * C + 0.10 * R - parts.pen;
+  const fut = Math.round((s.fut || 0) / FUT_PEN * 10) / 10;
+  const parts = { avg, final: s.v.sup, leg: s.h.leg, crisis: C, resolve: R, pen: s.pen + (s.f.broken_promise ? 3 : 0), fut };
+  const total = 0.25 * avg + 0.20 * s.v.sup + 0.20 * s.h.leg + 0.15 * C + 0.10 * R - parts.pen - fut;
   return { total: Math.round(total * 10) / 10, parts };
 }
 function finish(s) {
@@ -1319,6 +1418,7 @@ function choiceValue(s, e, c, q) {
   v += 0.2 * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
   if (e.crisis) v += 0.15 * Math.max(0, Math.min(100, 50 + vis * 2.5)) / Math.max(1, s.crisis.length);
   if (c.ev) v -= 2.2;
+  v -= (c.fut || 0) / FUT_PEN - 0.04 * (c.coh || 0);
   v -= (c.pen || 0) + ((c.fl || []).includes('broken_promise') ? 3 : 0);
   return v;
 }
@@ -1331,6 +1431,9 @@ function tradeOf(s, a, b) {
     const good = k === 'cro' ? d < 0 : d > 0;
     (good ? up : dn).push(k === 'cro' ? (d < 0 ? '측근 리스크 줄어듦' : '측근 리스크 늘어남') : n);
   }
+  const df = (b.fut || 0) - (a.fut || 0), dc = (b.coh || 0) - (a.coh || 0);
+  if (df) (df < 0 ? up : dn).push(df < 0 ? '미래 세대 부담 줄어듦' : '미래 세대 부담 늘어남');
+  if (Math.abs(dc) >= 5) (dc > 0 ? up : dn).push('지지층 결속');
   if (a.ev && !b.ev) up.push('결단력');
   if (b.ev && !a.ev) dn.push('결단력');
   return { up, dn };
@@ -1365,6 +1468,8 @@ function advice(s) {
   const pens = (s.picks || []).map(p => [EV[p.id], EV[p.id] && EV[p.id].ch[p.c]]).filter(([, c]) => c && c.pen).map(([e, c]) => `${e.t}에서 '${c.l}'(−${c.pen})`);
   if (s.f.broken_promise) pens.push('핵심 공약 철회(−3)');
   if (pens.length) tips.push({ pts: r1(P.pen), t: `감점 ${P.pen}점: ${pens.join(', ')}. 피하고 싶은 숙제일수록 미루면 감점이 붙는다.` });
+  if (s.fut) tips.push({ pts: P.fut, t: `지지층 청구서를 들어주며 다음 세대에 ${s.fut}조 원을 넘겼다. 2040년 청년 한 명당 ${perYouth(s.fut)}만 원이다. ${FUT_PEN}조 원마다 종합 점수가 1점씩 깎이고, 3년 차부터는 나라 살림도 갉아먹는다.` });
+  if ((s.coh ?? COH0) < 35) tips.push({ t: `퇴임 때 지지층 결속이 ${s.coh}였다. 결속이 무너지면 같은 편 의원들부터 등을 돌려 중간선거와 국회 표결이 어려워진다. 거절할 때는 다른 결정에서 지지층을 챙겨 두자.` });
   if (P.leg < 55) tips.push({ pts: r1(0.2 * (55 - P.leg)), t: `역사적 유산이 ${P.leg}이다. 점수의 20%를 차지해, 10 오르면 종합 점수가 2점 오른다. 당장 인기는 깎여도 오래 남는 결정에서 쌓인다.` });
   if (s.crisis.length && P.crisis < 50) tips.push({ pts: r1(0.15 * (50 - P.crisis)), t: `위기 사건 ${s.crisis.length}번의 대응 점수가 평균 ${Math.round(P.crisis)}점이다. 위기 때 보이는 지표가 깎인 만큼 위기 대응 점수(15%)가 내려간다.` });
   if (P.final < 40 && !s.over) tips.push({ pts: r1(0.2 * (40 - P.final)), t: `퇴임 지지율 ${P.final}%. 4년 차부터 피로감이 쌓이니, 임기 마지막 해를 위해 지표를 미리 끌어올려 두는 편이 좋다.` });
@@ -1416,4 +1521,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN };

@@ -115,15 +115,22 @@ function fxArrows(c) {
     const up = sg.has(1), good = k === 'cro' ? !up : up;
     hid.push(hb(good ? 'u' : 'd', H_SHORT[k], up ? 'u' : 'd', `숨은 지표 ${n} ${up ? '오름' : '내림'} (폭은 퇴임 때 공개)`));
   }
+  if (c.ev) hid.push(hb('d', '결단력', 'd', '결정을 피하는 선택: 결단력 점수가 깎인다'));
+  if (c.pen) hid.push(hb('d', `감점 ${c.pen}`, '', `최종 점수에서 ${c.pen}점을 뺀다`));
+  }
   // 주가·집값: 회색 배지에 방향만. 집값은 오르든 내리든 너무 크게 움직이면 민심이 나빠진다
   for (const { k, s: sg, lv } of parseFx(c.mk || '')) {
     const dir = sg > 0 ? 'u' : 'd', n = lv >= 2 ? 2 : 1;
     const say = `${MK_NAME[k]} ${lv >= 2 ? '크게 ' : ''}${sg > 0 ? '오름' : '내림'}`;
     hid.push(`<span class="fb mkb" title="${say}"><span class="fn">${k === 'stk' ? '주가' : '집값'}</span><span class="far" aria-hidden="true">${FX_ARROW[dir].repeat(n)}</span><span class="sr">${say}</span></span>`);
   }
-  if (c.ev) hid.push(hb('d', '결단력', 'd', '결정을 피하는 선택: 결단력 점수가 깎인다'));
-  if (c.pen) hid.push(hb('d', `감점 ${c.pen}`, '', `최종 점수에서 ${c.pen}점을 뺀다`));
+  // 지지층 결속(지지층 청구서): 보이는 지표는 아니지만 거절의 대가가 눈에 보이게 따로 붙인다
+  if (c.coh) {
+    const up = c.coh > 0, n = Math.abs(c.coh) >= 10 ? 2 : 1, dir = up ? 'u' : 'd';
+    const say = `지지층 결속 ${n > 1 ? '꽤' : '조금'} ${up ? '오름' : '내림'}`;
+    groups[dir].push(`<span class="fb ${dir}" title="${say}"><span class="fn">결속</span><span class="far" aria-hidden="true">${FX_ARROW[dir].repeat(n)}</span><span class="sr">${say}</span></span>`);
   }
+  if (EASY && c.fut) hid.push(`<span class="fb h d" title="미래 세대 부담이 늘어남 (금액은 퇴임 때 공개)"><span class="fn">미래 부담</span><span class="far" aria-hidden="true">${FX_ARROW.u}</span><span class="sr">미래 세대 부담이 늘어남</span></span>`);
   const all = [...groups.u, ...groups.m, ...groups.d, ...hid];
   return all.length ? `<span class="fxr">${all.join('')}</span>` : '';
 }
@@ -244,8 +251,9 @@ function renderGame() {
             <dt>학력</dt><dd>${esc(S.prof.edu)}</dd>
             <dt>취임 상황</dt><dd>${esc(SCENARIOS[S.sc].t)}</dd>
             <dt>지지층</dt><dd>${linkTerms(esc(S.lean === 'c' ? '보수' : '진보'))} 성향</dd>
+            <dt>지지층 결속</dt><dd id="g-coh"></dd>
           </dl>
-          <p class="sm mu plean">지지층과 성향이 맞는 결정을 내리면 지지율이 더 오르고, 반대로 가면 실망한 지지층이 떠난다. 결정 창에서 "우리 지지층"이 반기는지 확인할 수 있다.</p>
+          <p class="sm mu plean">지지층과 성향이 맞는 결정을 내리면 지지율이 더 오르고, 반대로 가면 실망한 지지층이 떠난다. 결정 창에서 "우리 지지층"이 반기는지 확인할 수 있다. 지지층이 내미는 청구서를 거절하면 결속이 흔들려 중간선거와 국회 표결이 어려워진다.</p>
         </div>
       </section>
       <section class="box statbox"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
@@ -314,7 +322,9 @@ function update() {
   setHTML('g-hint', HIDDEN.map(([k, n]) => {
     const H = HINTS[k], lv = S.hb && S.hb[k] !== undefined ? S.hb[k] : hintLv(k, S.h[k]);
     return `<li class="${H.bad[lv] ? 'bad' : 'ok'}"><span>${n}</span><b>${H.w[lv]}</b></li>`;
-  }).join(''));
+  }).join('') + futHint());
+  const coh = S.coh ?? COH0;
+  setHTML('g-coh', `<span class="${coh < 35 ? 'adn' : ''}">${cohWord(coh)}</span> <span class="mu sm">${coh}</span>`);
   setHTML('g-scene', sceneBox(scene(S)));
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
@@ -434,6 +444,11 @@ function dropLine(e, c) {
 
 // ---------- 이해관계자 목소리 ----------
 // voices.js의 '+0 -1' 꼴을 {0: 1, 1: -1}로 바꾼다
+// 미래 세대 부담: 금액은 숨기고 분위기만
+function futHint() {
+  const f = S.fut || 0, w = f <= 0 ? '거의 없음' : f < 25 ? '쌓이기 시작' : f < 50 ? '무거워짐' : '청년층이 분노';
+  return `<li class="${f >= 25 ? 'bad' : 'ok'}"><span>미래 세대 부담</span><b>${w}</b></li>`;
+}
 function voiceReact(id, i) {
   const o = {};
   for (const t of ((VOICES[id] || {}).c || [])[i]?.split(/\s+/) || []) { const m = t.match(/^([+-])(\d)$/); if (m) o[+m[2]] = m[1] === '+' ? 1 : -1; }
@@ -449,6 +464,7 @@ function reactLine(id, i, c) {
   const vo = VOICES[id], r = voiceReact(id, i);
   const pos = [], neg = [];
   if (c.lean) (c.lean === S.lean ? pos : neg).push('우리 지지층');
+  else if (c.coh < 0) neg.push('우리 지지층');
   if (vo) Object.entries(r).forEach(([k, n]) => vo.v[k] && (n > 0 ? pos : neg).push(vo.v[k][0]));
   if (!pos.length && !neg.length) return '';
   const part = (cls, word, names) => names.length ? `<span class="rx ${cls}"><i>${word}</i>${esc(names.join(', '))}</span>` : '';
@@ -510,6 +526,15 @@ function adviceBox() {
     <p class="mu sm">점수 공식으로 거꾸로 따져 본 어림값이다. 운과 그 뒤에 이어진 사건은 빼고 셈했다. 어느 쪽이 옳다는 뜻이 아니라, 이 게임의 점수로 따졌을 때의 차이다. 무엇을 얻으면 무엇을 내주는지 보고 다음 판에 다르게 골라 보자.</p>
     <button class="primary" id="again2">이번엔 다르게, 다시 도전</button></section>`;
 }
+// 퇴임 화면: 지지층 청구서를 들어주며 다음 세대에 넘긴 빚
+function billBox() {
+  const ds = S.debts || [], f = S.fut || 0;
+  if (!ds.length) return `<section class="billx none"><h3>당신이 남긴 청구서</h3><p>지지층의 청구서를 하나도 다음 세대로 넘기지 않았다. 대신 지지층 결속은 <b>${S.coh ?? COH0}</b>${(S.coh ?? COH0) < 50 ? '까지 흔들렸다' : '을 지켰다'}.</p></section>`;
+  return `<section class="billx"><h3>당신이 남긴 청구서</h3>
+    <p class="bigbill">2040년 청년 1인당 <b>${perYouth(f).toLocaleString()}만 원</b></p>
+    <ul>${ds.map(d => `<li><span>${esc(d.t)} <span class="mu sm">${YEAR(d.q)} · ${esc(d.l)}</span></span><b>${d.fut}조 원</b></li>`).join('')}</ul>
+    <p class="mu sm">지지층이 원해서 들어준 결정이 남긴 빚 ${f}조 원을 2040년 청년(19~34세, 가상 인구 ${YOUTH_2040}만 명)이 나눠 갚는다고 셈한 값이다. 당장 지지율은 올랐지만, 그 값은 표를 던질 수 없던 다음 세대에게 넘어갔다. 거절하면 같은 편에서 등을 돌린다. 현실의 대통령도 이 사이에서 줄을 탄다.</p></section>`;
+}
 function renderEnd() {
   const R = S.result, P = R.score.parts;
   const top = percentile(R.score.total);
@@ -527,19 +552,20 @@ function renderEnd() {
       </div>
     </div>
     <div class="story">${R.summary.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+    ${billBox()}
     ${adviceBox()}
     <p class="gend">지금까지 알게 된 정치 용어 <b>${knownCount()}</b>개 / ${GW.length}개 <button class="ghost" data-open-gloss>단어장 보기</button></p>
     <div class="actions"><button class="primary" id="copy">결과 복사</button><button class="ghost" id="again">다시 하기</button><span id="copied" class="mu" role="status"></span></div>
     <div class="endgrid">
       <div><h3>지지율 추이</h3>${chart()}</div>
-      <div><h3>점수 구성</h3>${parts}${P.pen ? `<p class="mu sm">감점 ${P.pen}점 (개혁 회피·공약 파기)</p>` : ''}
-        <h3>숨은 지표</h3><ul class="hid">${HIDDEN.map(([k, n]) => `<li><span>${n}</span><b>${S.h[k]}</b></li>`).join('')}</ul>
+      <div><h3>점수 구성</h3>${parts}${P.pen ? `<p class="mu sm">감점 ${P.pen}점 (개혁 회피·공약 파기)</p>` : ''}${P.fut ? `<p class="mu sm">미래 세대 부담 −${P.fut}점 (${S.fut}조 원)</p>` : ''}
+        <h3>숨은 지표</h3><ul class="hid">${HIDDEN.map(([k, n]) => `<li><span>${n}</span><b>${S.h[k]}</b></li>`).join('')}<li><span>지지층 결속</span><b>${S.coh ?? COH0}</b></li></ul>
         ${S.mk ? `<h3>임기 중 시장</h3><ul class="hid"><li><span>율스피</span><b>${S.mk.stk.toLocaleString('en-US')}</b><small class="mu">취임 때 ${S.mk.s0.toLocaleString('en-US')} · ${S.mk.stk >= S.mk.s0 ? '+' : ''}${Math.round((S.mk.stk / S.mk.s0 - 1) * 100)}%</small></li><li><span>서경 집값</span><b>${S.mk.hom.toFixed(1)}</b><small class="mu">취임 때 100 · ${S.mk.hom >= 100 ? '+' : ''}${Math.round(S.mk.hom - 100)}%</small></li></ul>` : ''}</div>
     </div>
   </section>`;
   $('again').onclick = $('again2').onclick = () => { S = null; view = 'start'; save(); render(); };
   $('copy').onclick = async () => {
-    const txt = `[운수대통] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n상위 ${top}%`;
+    const txt = `[운수대통] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n${S.fut ? `내가 남긴 청구서: 2040년 청년 1인당 ${perYouth(S.fut).toLocaleString()}만 원\n` : ''}상위 ${top}%`;
     try { await navigator.clipboard.writeText(txt); $('copied').textContent = '복사했다'; } catch (e) { $('copied').textContent = '복사가 막혔다. 위 글을 직접 선택해 복사하세요.'; }
   };
 }
