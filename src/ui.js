@@ -80,7 +80,8 @@ function renderStart() {
     <p class="lede">여느 때처럼 잠들었던 밤이 지나고, 눈을 떠 보니 낯선 천장이 보인다. 머리맡에는 ‘대외비’ 도장이 찍힌 보고서가 쌓여 있고, 문밖에서 누군가 “대통령님, 일어나셨습니까?” 하고 묻는다. 어찌 된 영문인지 모르지만, 당신이 이 나라의 대통령이 되어 있다.</p>
     <p class="lede">준비할 시간도, 고를 수 있는 상황도 없다. 5년 동안 시간은 멈추지 않고, 결정의 순간은 예고 없이 찾아온다.</p>
     <button class="primary" id="go">취임하기</button>
-    <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다</p>
+    <button class="ghost gstart" data-open-gloss>정치 용어 단어장 보기</button>
+    <p class="fine">한 판 10~15분 · 국명·인물·정당은 모두 가상입니다 · 모르는 정치 용어는 단어장에서 찾아볼 수 있습니다</p>
   </section>
   <section class="memorial">
     <h2>역대 대통령 기념관</h2>
@@ -158,6 +159,7 @@ function renderGame() {
       ${[1, 2, 4, 8].map(x => `<button class="sp" data-s="${x}">${x}×</button>`).join('')}
       <button id="c-ff">다음 결정까지 »</button>
       <button id="c-auto">자동 결정</button>
+      <button class="glb" data-open-gloss>단어장</button>
       <button id="c-quit">나가기</button>
     </div>
   </div></div>
@@ -180,6 +182,7 @@ function renderGame() {
       <section class="box"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
         <details><summary>지표는 무엇을 뜻하나요?</summary><p class="sm mu">지표는 서로 얽혀 있다. 지지율은 경제, 민생, 나라 살림 같은 성적표를 따라 움직이고, 나라 살림이나 경제가 무너지면 좋은 소식이 와도 크게 오르지 못한다. 나라 살림이 30 아래로 내려가면 빚 이자가 경제를 끌어내린다. 지지율이 석 달 동안 두 번 연속 5% 아래면 임기가 끝난다. 국회 관계와 지지율이 좋을수록 법안이 잘 통과된다. 오른쪽 아래 ? 버튼에 더 자세한 설명이 있다. 언론 관계, 측근 리스크, 역사적 유산은 숨어 있다가 퇴임 때 공개된다.</p></details>
       </section>
+      <section class="box tword"><div class="bh"><h3>오늘의 정치 용어</h3><span class="mu sm" id="g-wc"></span></div><div id="g-word"></div></section>
     </aside>
     <div class="col">
       <div id="g-scene"></div>
@@ -230,7 +233,7 @@ function update() {
     const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
     return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span>${fxArrows(p)}<em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
-  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}" data-n="${f.n || 0}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${esc(f.t)}</p>${f.sub ? `<small>${esc(f.sub)}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
+  setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}" data-n="${f.n || 0}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${linkTerms(esc(f.t))}</p>${f.sub ? `<small>${linkTerms(esc(f.sub))}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
   setHTML('g-ppl', [
     ['국무총리', S.staff.pm, rel(S.v.wel, ['든든한 버팀목', '무난함', '사퇴설 솔솔', '경질 압박'])],
     ['비서실장', S.staff.chief, S.h.cro >= 60 ? '구설이 끊이지 않음' : S.h.cro >= 40 ? '실세로 불림' : '충직함'],
@@ -243,6 +246,7 @@ function update() {
   S.bills.forEach(b => cal.push([PO[b.id].hd + ' 표결', `${Math.max(0, b.at - w)}주 뒤 · 통과 확률 ${Math.round(b.p * 100)}%`]));
   cal.push(['임기 종료', `${260 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
+  updWord();
   renderModal();
   announce();
 }
@@ -296,9 +300,11 @@ function renderModal() {
   if (m.__id === key) return;
   m.__id = key;
   const e = EV[S.cur];
+  const ts = termsIn([e.t, e.b, ...e.ch.map(c => c.l)].join(' '));
   m.innerHTML = `<article class="ev" role="dialog" aria-modal="true" aria-labelledby="ev-t">
     <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></div>
-    <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${esc(e.b)}</p>
+    <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${linkTerms(esc(e.b))}</p>
+    ${ts.length ? `<details class="evterms"${ts.some(i => !known.has(i)) ? ' open' : ''}><summary>이 보고에 나온 정치 용어 ${ts.length}개</summary><ul>${ts.map(i => `<li>${termBtn(i, GW[i].w)} ${firstSentence(GW[i].d)}</li>`).join('')}</ul></details>` : ''}
     <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}"><span class="cl">${esc(c.l)}</span>${fxArrows(c)}</button>`).join('')}</div>
     ${auto ? '<p class="sm mu">자동 결정이 켜져 있다. 잠시 뒤 무작위로 고른다.</p>' : ''}
   </article>`;
@@ -361,6 +367,7 @@ function renderEnd() {
       </div>
     </div>
     <div class="story">${R.summary.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+    <p class="gend">지금까지 알게 된 정치 용어 <b>${knownCount()}</b>개 / ${GW.length}개 <button class="ghost" data-open-gloss>단어장 보기</button></p>
     <div class="actions"><button class="primary" id="copy">결과 복사</button><button class="ghost" id="again">다시 하기</button><span id="copied" class="mu" role="status"></span></div>
     <div class="endgrid">
       <div><h3>지지율 추이</h3>${chart()}</div>
@@ -394,7 +401,7 @@ function render() {
 const T = (term, desc, game) => `<div class="term"><dt>${term}</dt><dd>${desc}${game ? `<span class="ingame">게임에서는 ${game}</span>` : ''}</dd></div>`;
 const HELP = `
 <div class="hhead"><h2 id="help-t">도움말</h2><button class="hclose" id="help-x" aria-label="도움말 닫기">닫기</button></div>
-<nav class="hnav">${[['h-how', '게임 방법'], ['h-stat', '지표'], ['h-pol', '정치 상식'], ['h-eco', '경제 상식'], ['h-sec', '외교·안보']].map(([i, n]) => `<a href="#${i}" data-jump="${i}">${n}</a>`).join('')}</nav>
+<nav class="hnav">${[['h-how', '게임 방법'], ['h-stat', '지표'], ['h-words', '정치 용어']].map(([i, n]) => `<a href="#${i}" data-jump="${i}">${n}</a>`).join('')}</nav>
 <div class="hbody">
 <section id="h-how"><h3>게임 방법</h3>
 <ol class="steps">
@@ -405,6 +412,7 @@ const HELP = `
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
 <li><b>지표는 서로 얽혀 있다.</b> 경기가 좋으면 세금이 더 걷히고, 시간이 지나면 서민 살림도 나아진다. 나라 곳간이 비면 빚 이자가 경제를 짓누르고 복지와 국방 예산이 깎인다. 지지율은 이런 성적표를 따라가서, 성적이 나쁜데 반짝 오른 지지율은 오래 버티지 못한다. 석 달마다 국정 기록에 그 흐름이 정리된다.</li>
 <li><b>흐름은 굴러간다.</b> 지표가 좋을수록 좋은 소식과 기회가, 나쁠수록 그 분야의 위기와 악재가 더 자주 찾아온다. 무너지기 시작한 분야는 일찍 손봐야 한다.</li>
+<li><b>모르는 말은 단어장에서.</b> 긴급 보고와 국정 기록에 밑줄 친 용어를 누르면 바로 뜻이 뜬다. 위쪽 "단어장" 버튼으로 모든 정치 용어를 찾아볼 수 있다.</li>
 <li><b>5년이 지나면 평가를 받는다.</b> S부터 F까지 등급, 별칭, 임기 요약문이 나온다. 지지율이 바닥을 치거나 탄핵되면 일찍 끝난다.</li>
 </ol></section>
 <section id="h-stat"><h3>지표</h3><dl>
@@ -416,67 +424,195 @@ ${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 
 ${T('나라 살림', '정부가 쓸 수 있는 돈의 여유다. 세금을 더 걷으면 오르고, 돈을 풀면 내려간다.', '경제가 좋으면 저절로 채워지고, 나쁘면 줄어든다. 30 아래로 내려가면 빚 이자가 경제를 끌어내리고, 15 아래면 신용등급이 강등된다.')}
 ${T('숨은 지표 3개', '언론 관계, 측근 리스크(측근이 사고를 칠 위험), 역사적 유산(먼 훗날의 평가)은 보이지 않다가 퇴임 때 공개된다.')}
 </dl></section>
-<section id="h-pol"><h3>정치 상식</h3><dl>
-${T('여당', '대통령이 속한 정당이다. 정부와 같은 편이라 대체로 정부 정책에 찬성한다.')}
-${T('야당', '대통령이 속하지 않은 정당이다. 정부를 감시하고 비판하는 역할을 한다. 가장 큰 야당을 제1야당이라 부른다.')}
-${T('여소야대 · 여대야소', '국회 의석이 야당이 더 많으면 여소야대, 여당이 더 많으면 여대야소다. 여소야대면 법을 통과시키기 어렵다.')}
-${T('국회', '국민이 뽑은 국회의원이 모여 법을 만들고 나라 예산을 정하는 곳이다.')}
-${T('법안 · 표결', '법안은 새로 만들거나 고치려는 법의 초안이다. 국회의원들이 찬반 투표(표결)를 한다.')}
-${T('가결 · 부결', '표결에서 찬성이 많아 통과되면 가결, 반대가 많아 무산되면 부결이다.')}
-${T('거부권', '국회가 통과시킨 법을 대통령이 받아들이지 않고 다시 국회로 돌려보내는 권한이다.')}
-${T('특검', '특별검사의 줄임말이다. 권력자와 얽힌 사건을 정부와 독립된 검사가 따로 수사하게 하는 제도다.')}
-${T('탄핵', '대통령 같은 고위 공직자가 법을 크게 어겼을 때 국회가 물러나게 하는 절차다. 국회에서 가결되면 대통령은 바로 일을 멈춘다.')}
-${T('총선 · 중간선거', '국회의원을 뽑는 선거를 총선이라 한다. 대통령 임기 중간에 치러져 정부에 대한 중간 평가가 된다.', '2년 차에 치르며, 결과에 따라 국회 관계가 크게 바뀐다.')}
-${T('공약', '선거 때 당선되면 하겠다고 국민에게 한 약속이다.')}
-${T('국무총리 · 장관', '국무총리는 대통령을 도와 정부 부처들을 이끈다. 장관은 각 부처(경제, 국방, 교육 등)의 책임자다.')}
-${T('비서실장', '대통령 곁에서 일정과 보좌진을 챙기는 최측근이다.')}
-${T('레임덕', '임기 말 대통령의 힘이 빠져 말이 잘 먹히지 않는 상태다.', '임기 4년 차부터 국회 관계가 조금씩 떨어진다.')}
-${T('보수 · 진보', '보수는 시장과 전통, 안보를 중시하는 편이고, 진보는 분배와 복지, 변화를 중시하는 편이다. 어느 쪽이 옳다는 뜻은 아니다.', '내 정당 성향과 맞는 선택을 하면 지지층이 좋아한다.')}
-</dl></section>
-<section id="h-eco"><h3>경제 상식</h3><dl>
-${T('경제 성장률', '나라 전체가 1년 동안 번 돈이 작년보다 몇 % 늘었는지를 뜻한다. 높을수록 경기가 좋다는 신호다.')}
-${T('물가 상승률', '물건값이 1년 전보다 몇 % 올랐는지다. 너무 높으면 월급은 그대로인데 생활비만 오른다.')}
-${T('최저임금', '일한 사람에게 1시간에 최소한 이만큼은 줘야 한다고 법으로 정한 금액이다.')}
-${T('법인세', '회사가 번 돈에 매기는 세금이다. 올리면 나라 수입이 늘고, 내리면 기업 투자가 늘 수 있다.')}
-${T('예산 · 추가 예산', '예산은 정부가 1년 동안 쓸 돈의 계획이다. 해마다 국회가 정한다. 갑자기 돈이 더 필요하면 추가 예산(추경)을 짠다.')}
-${T('국가 부채', '나라가 진 빚이다. 돈을 많이 풀수록 늘어난다.')}
-${T('규제', '기업이나 개인이 하면 안 되는 일을 정해 둔 규칙이다. 풀면 사업하기 쉬워지지만 안전이나 공정이 흔들릴 수 있다.')}
-${T('국민연금', '일할 때 조금씩 돈을 내고, 나이 들어 매달 돌려받는 제도다. 받는 사람이 늘고 내는 사람이 줄면 기금이 바닥난다.')}
-${T('합계출산율', '여성 한 명이 평생 낳을 것으로 보는 아이 수다. 2.1명은 돼야 인구가 유지된다.')}
-${T('환율', '우리 돈과 다른 나라 돈을 바꾸는 비율이다. 환율이 오르면 수입품이 비싸진다.')}
-${T('전세 · 전세사기', '집주인에게 큰돈을 맡기고 월세 없이 사는 방식이 전세다. 집주인이 그 돈을 돌려주지 않고 사라지는 것이 전세사기다.')}
-</dl></section>
-<section id="h-sec"><h3>외교·안보</h3><dl>
-${T('동맹', '전쟁 같은 위기 때 서로 돕기로 약속한 나라 사이의 관계다.')}
-${T('방위비 분담금', '우리 땅에 머무는 동맹국 군대의 비용 중 우리가 내는 몫이다.')}
-${T('연합훈련', '동맹국 군대와 함께 하는 군사 훈련이다. 상대편 나라는 이를 위협으로 보고 반발하기도 한다.')}
-${T('정상회담', '나라의 최고 지도자끼리 만나 이야기하는 회담이다.')}
-${T('수출 규제', '다른 나라에 특정 물건을 팔지 못하게 막는 조치다. 외교 갈등 때 압박 수단으로 쓰인다.')}
-${T('업무개시명령', '파업으로 나라 경제가 크게 흔들릴 때 정부가 일터로 돌아가라고 내리는 명령이다.')}
-</dl></section>
+<section id="h-words"><h3>정치 용어</h3>
+<p>정치·경제·외교 용어 ${GLOSSARY.length}개를 <b>단어장</b>에 모아 두었다. 찾아보기, 분류별 보기, ㄱㄴㄷ 순으로 보기를 할 수 있다. 아는 단어는 "알았어요"를 눌러 표시해 두면 얼마나 익혔는지 셀 수 있다.</p>
+<p>게임 중 긴급 보고와 국정 기록에서 <span class="gt gt-demo">밑줄 친 단어</span>를 누르면 그 자리에서 뜻을 볼 수 있다.</p>
+<button class="primary" data-open-gloss>단어장 열기</button></section>
 <p class="sm mu">게임 속 나라, 정당, 인물은 모두 가상이다. 정치 상식 설명은 이해를 돕기 위해 쉽게 줄여 쓴 것이다.</p>
 </div>`;
-let helpWasRunning = false;
+// 도움말과 단어장은 같은 방식으로 열린다: 열려 있는 동안 시간을 멈추고, 모두 닫히면 다시 흐른다
+let ovRun = false;
+function ovOpen(el) {
+  if ($('help').hidden && $('gloss').hidden) { ovRun = running && view === 'game'; if (ovRun) { stop(); update(); } }
+  el.hidden = false;
+}
+function ovClose(el) {
+  el.hidden = true;
+  if ($('help').hidden && $('gloss').hidden && ovRun) { ovRun = false; if (S && S.phase !== 'end' && view === 'game') { play(); update(); } }
+}
 function openHelp() {
   const h = $('help');
   if (!h.innerHTML) h.innerHTML = `<div class="hpanel" role="dialog" aria-modal="true" aria-labelledby="help-t">${HELP}</div>`;
-  helpWasRunning = running && view === 'game';
-  if (helpWasRunning) { stop(); update(); }
-  h.hidden = false;
+  hidePop();
+  ovOpen(h);
   $('help-x').focus();
 }
-function closeHelp() {
-  $('help').hidden = true;
-  if (helpWasRunning && S && S.phase === 'run') { play(); update(); }
-  $('helpbtn').focus();
-}
+function closeHelp() { ovClose($('help')); $('helpbtn').focus(); }
 $('helpbtn').onclick = openHelp;
 $('help').addEventListener('click', e => {
   if (e.target.id === 'help' || e.target.id === 'help-x') return closeHelp();
   const j = e.target.closest('[data-jump]');
   if (j) { e.preventDefault(); const hb = $('help').querySelector('.hbody'), t = document.getElementById(j.dataset.jump); if (hb && t) hb.scrollTop = t.offsetTop - 4; }
 });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('help').hidden) closeHelp(); });
+
+// ---------- 정치 용어 단어장 ----------
+const GW = GLOSSARY, GCAT = Object.fromEntries(GLOSS_CATS);
+const known = {
+  s: (() => { try { return new Set(JSON.parse(localStorage.getItem('unsu-words') || '[]')); } catch (e) { return new Set(); } })(),
+  has(i) { return this.s.has(GW[i].w); },
+  toggle(i) {
+    const w = GW[i].w;
+    this.s.has(w) ? this.s.delete(w) : this.s.add(w);
+    try { localStorage.setItem('unsu-words', JSON.stringify([...this.s])); } catch (e) {}
+  }
+};
+const knownCount = () => GW.filter(g => known.s.has(g.w)).length;
+const firstSentence = d => { const k = d.indexOf('다. '); return k < 0 ? d : d.slice(0, k + 2); };
+
+// 본문에서 용어 찾기: 너무 흔하거나 뜻이 갈리는 말은 밑줄을 치지 않는다
+const NOLINK = new Set(['대통령', '정부', '갈등', '재난', '정상', '이자', '의원', '수입', '검사', '보도', '주둔', '사이버', '연금', '핵', '무역', '지명', '실세', '이용권', '곳간', '%p', '퍼센트포인트', '수도 이전', '이민']);
+const GUARD = { '정당': '(?![한하성])', '경기': '(?!도)', '중도': '(?!금)', '재정': '(?!비)', '임기': '(?!응변)' };
+const GUARD_PRE = { '사면': '(?<!인)', '여야': '(?<![가-힣])' };
+const TERM_OF = new Map();
+GW.forEach(g => [g.w, ...g.al].forEach(t => { if (!NOLINK.has(t) && t.length >= 2 && !TERM_OF.has(t)) TERM_OF.set(t, g.i); }));
+const TERM_RE = new RegExp([...TERM_OF.keys()].sort((a, b) => b.length - a.length).map(t => (GUARD_PRE[t] || '') + t.replace(/[.*+?^${}()|[\]\\%]/g, '\\$&') + (GUARD[t] || '')).join('|'), 'g');
+const termBtn = (i, label) => `<button type="button" class="gt${known.has(i) ? ' k' : ''}" data-g="${i}" title="${GW[i].w} 뜻 보기">${label}</button>`;
+const LINKC = new Map();
+// 이미 이스케이프된 글에서 용어마다 처음 나온 곳에만 밑줄을 친다
+function linkTerms(h) {
+  let out = LINKC.get(h);
+  if (out !== undefined) return out;
+  const seen = new Set();
+  out = h.replace(TERM_RE, m => { const i = TERM_OF.get(m); if (seen.has(i)) return m; seen.add(i); return termBtn(i, m); });
+  if (LINKC.size > 600) LINKC.clear();
+  LINKC.set(h, out);
+  return out;
+}
+function termsIn(t) { return [...new Set([...t.matchAll(TERM_RE)].map(m => TERM_OF.get(m[0])))].slice(0, 6); }
+
+// 게임 화면 왼쪽: 한 달에 하나씩 바뀌는 오늘의 용어 (아직 모르는 단어 먼저)
+function updWord() {
+  const pool = GW.filter((g, i) => !known.has(i)), list = pool.length ? pool : GW;
+  const g = list[(Math.floor(S.week / 4) * 37 + (S.no || 0) * 11) % list.length];
+  $('g-wc').textContent = `알게 된 단어 ${knownCount()} / ${GW.length}`;
+  setHTML('g-word', `${pool.length ? '' : '<p class="sm gdone">단어장의 모든 단어를 알게 됐다! 복습해 보자.</p>'}
+    <div class="twh"><b>${g.w}</b><span class="gcat">${GCAT[g.c]}</span></div>
+    <p class="sm">${g.d}</p><p class="gex sm"><span>예</span>${g.ex}</p>${g.g ? `<p class="ingame sm">게임에서는 ${g.g}</p>` : ''}
+    <div class="gpa">${knowBtn(g.i)}<button class="ghost" data-open-gloss>단어장 전체 보기</button></div>`);
+}
+const knowBtn = i => `<button class="gknow${known.has(i) ? ' on' : ''}" data-know="${i}" aria-pressed="${known.has(i)}">${known.has(i) ? '✓ 알게 된 단어' : '알았어요'}</button>`;
+
+// 밑줄 친 용어를 누르면 뜨는 작은 설명 창
+let popFor = null;
+function showPop(i, anchor) {
+  const g = GW[i], p = $('gpop');
+  p.dataset.i = i;
+  p.innerHTML = `<div class="gph"><b>${g.w}</b><span class="gcat">${GCAT[g.c]}</span><button class="gx" data-pop-x aria-label="닫기">×</button></div>
+    <p>${g.d}</p><p class="gex"><span>예</span>${g.ex}</p>${g.g ? `<p class="ingame">게임에서는 ${g.g}</p>` : ''}
+    <div class="gpa">${knowBtn(i)}<button class="ghost" data-open-gloss="${i}">단어장에서 보기</button></div>`;
+  p.hidden = false;
+  const r = anchor.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+  const x = Math.min(Math.max(8, r.left - 12), innerWidth - pw - 8);
+  let y = r.bottom + 8;
+  if (y + ph > innerHeight - 8) y = Math.max(8, r.top - ph - 8);
+  p.style.left = x + 'px'; p.style.top = y + 'px';
+  popFor = anchor;
+  p.querySelector('.gknow').focus({ preventScroll: true });
+}
+function hidePop(back) { const p = $('gpop'); if (p.hidden) return; p.hidden = true; if (back && popFor && popFor.isConnected) popFor.focus({ preventScroll: true }); popFor = null; }
+
+// 단어장 창
+const CHO = 'ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ';
+const choOf = w => { const c = w.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : '기타'; };
+const GSORT = [...GW].sort((a, b) => (choOf(a.w) === '기타') - (choOf(b.w) === '기타') || a.w.localeCompare(b.w, 'ko'));
+let gq = '', gc = 'all', gonly = false;
+const card = g => `<article class="gw${known.has(g.i) ? ' k' : ''}" id="gw-${g.i}">
+  <div class="gwh"><h4>${g.w}</h4>${g.al.length ? `<span class="gal">${g.al.join(' · ')}</span>` : ''}<span class="gcat">${GCAT[g.c]}</span>${knowBtn(g.i)}</div>
+  <p>${g.d}</p><p class="gex"><span>예</span>${g.ex}</p>${g.g ? `<p class="ingame">게임에서는 ${g.g}</p>` : ''}</article>`;
+function glossProg() {
+  const n = knownCount();
+  $('gl-count').innerHTML = `알게 된 단어 <b>${n}</b> / ${GW.length}`;
+  $('gl-bar').style.width = (n / GW.length * 100) + '%';
+}
+function glossList() {
+  const q = gq.trim().replace(/\s+/g, ' ');
+  const hit = GSORT.filter(g => (gc === 'all' || g.c === gc) && (!gonly || !known.has(g.i)) &&
+    (!q || g.w.includes(q) || g.al.some(a => a.includes(q)) || g.d.includes(q) || g.ex.includes(q)));
+  // 이름이 똑같은 단어, 이름에 들어 있는 단어, 뜻풀이에만 나오는 단어 순으로 보여 준다
+  const rank = g => g.w === q || g.al.includes(q) ? 0 : g.w.includes(q) || g.al.some(x => x.includes(q)) ? 1 : 2;
+  if (q) hit.sort((a, b) => rank(a) - rank(b));
+  const groups = [];
+  hit.forEach(g => { const k = q ? '' : choOf(g.w); const last = groups.at(-1); if (last && last[0] === k) last[1].push(g); else groups.push([k, [g]]); });
+  $('gl-idx').innerHTML = q ? `<span class="mu sm">“${esc(q)}” 찾은 단어 ${hit.length}개</span>` :
+    groups.map(([k]) => `<button data-cho="${k}">${k}</button>`).join('');
+  $('gl-list').innerHTML = hit.length ? groups.map(([k, gs]) => `${k ? `<h3 id="gi-${k}">${k}</h3>` : ''}<div class="gws">${gs.map(card).join('')}</div>`).join('')
+    : `<p class="gempty">${gonly && !q && gc === 'all' ? '모르는 단어가 하나도 없다. 대단하다!' : '찾는 단어가 없다. 다른 말로 찾아보거나 "전체"를 눌러 보세요.'}</p>`;
+  $('gl-cats').querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === gc));
+  $('gl-cats').querySelector('[data-only]').classList.toggle('on', gonly);
+  glossProg();
+}
+function openGloss(i) {
+  const g = $('gloss');
+  if (!g.innerHTML) {
+    g.innerHTML = `<div class="hpanel gpanel" role="dialog" aria-modal="true" aria-labelledby="gloss-t">
+    <div class="hhead"><div><h2 id="gloss-t">정치 용어 단어장</h2><p class="mu sm gsub">게임에 나오는 정치·경제·외교 용어를 쉽게 풀었다. 아는 단어는 "알았어요"로 표시해 두자.</p></div><button class="hclose" id="gloss-x">닫기</button></div>
+    <div class="gtools">
+      <div class="gtop"><input id="gl-q" type="search" placeholder="모르는 단어를 찾아보세요 (예: 특검, 추경, 동맹)" autocomplete="off" aria-label="단어 찾기">
+      <div class="gprog"><span id="gl-count"></span><span class="prog"><i id="gl-bar"></i></span></div></div>
+      <div class="gchips" id="gl-cats">${[['all', '전체'], ...GLOSS_CATS].map(([k, n]) => `<button data-cat="${k}">${n}</button>`).join('')}<button data-only class="gonly">아직 모르는 단어만</button></div>
+      <nav class="gidx" id="gl-idx" aria-label="ㄱㄴㄷ 순으로 가기"></nav>
+    </div>
+    <div class="hbody gbody" id="gl-list"></div></div>`;
+    $('gl-q').addEventListener('input', e => { gq = e.target.value; glossList(); $('gl-list').scrollTop = 0; });
+  }
+  hidePop();
+  ovOpen(g);
+  if (!$('help').hidden) $('help').hidden = true;
+  if (i != null) { gq = ''; gc = 'all'; gonly = false; $('gl-q').value = ''; }
+  glossList();
+  if (i != null) {
+    const c = $('gw-' + i), list = $('gl-list');
+    if (c) { list.scrollTop = c.offsetTop - list.offsetTop - 8; c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+    c?.querySelector('.gknow')?.focus({ preventScroll: true });
+  } else $('gl-q').focus();
+}
+function closeGloss() { ovClose($('gloss')); }
+$('gloss').addEventListener('click', e => {
+  if (e.target.id === 'gloss' || e.target.id === 'gloss-x') return closeGloss();
+  const c = e.target.closest('[data-cat]'); if (c) { gc = c.dataset.cat; glossList(); $('gl-list').scrollTop = 0; return; }
+  if (e.target.closest('[data-only]')) { gonly = !gonly; glossList(); $('gl-list').scrollTop = 0; return; }
+  const h = e.target.closest('[data-cho]');
+  if (h) { const t = document.getElementById('gi-' + h.dataset.cho), list = $('gl-list'); if (t) list.scrollTop = t.offsetTop - list.offsetTop - 4; }
+});
+
+function toggleKnown(i) {
+  known.toggle(i);
+  LINKC.clear();
+  document.querySelectorAll(`[data-know="${i}"]`).forEach(b => b.outerHTML = knowBtn(i));
+  document.querySelectorAll(`.gt[data-g="${i}"]`).forEach(b => b.classList.toggle('k', known.has(i)));
+  const c = $('gw-' + i); if (c) c.classList.toggle('k', known.has(i));
+  if (!$('gloss').hidden) glossProg();
+  if (view === 'game' && S) updWord();
+  const ge = app.querySelector('.gend b'); if (ge) ge.textContent = knownCount();
+}
+
+// 화면 어디서든: 용어 밑줄, 알았어요, 단어장 열기
+document.addEventListener('click', e => {
+  const t = e.target.closest('.gt[data-g]');
+  if (t) { e.preventDefault(); const i = +t.dataset.g; if (!$('gpop').hidden && popFor === t) hidePop(); else showPop(i, t); return; }
+  const k = e.target.closest('[data-know]'); if (k) { toggleKnown(+k.dataset.know); return; }
+  const o = e.target.closest('[data-open-gloss]'); if (o) { openGloss(o.dataset.openGloss ? +o.dataset.openGloss : null); return; }
+  if (e.target.closest('[data-pop-x]')) return hidePop(true);
+  if (!e.target.closest('#gpop')) hidePop();
+});
+addEventListener('scroll', e => { if (!e.target.closest?.('#gpop')) hidePop(); }, true);
+addEventListener('resize', () => hidePop());
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('gpop').hidden) return hidePop(true);
+  if (!$('gloss').hidden) return closeGloss();
+  if (!$('help').hidden) closeHelp();
+});
 
 // ---------- 개발자 테스트 메뉴 ----------
 const DEVS = [...STATS, ...HIDDEN];
