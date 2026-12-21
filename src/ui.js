@@ -51,10 +51,11 @@ function chips(d) {
 // 선택지 버튼에 붙는 예상 효과: 오르면 파랑, 내리면 빨강 (국정 기록의 수치 칩과 같은 색), 운에 따라 갈리면 노랑
 // 화살표 개수는 폭(1~2 · 3~7 · 8 이상)을 뜻한다. 숨은 지표는 이지모드(EASY)에서만 점선 배지로 방향을 알려 준다.
 const FX_MID = [1.5, 4.5, 9.5, 15.5];
-function fxNet(str, lean) {
+function fxNet(str, lean, side) {
   const a = {};
   for (const { k, s: sg, lv } of parseFx(str || '')) a[k] = (a[k] || 0) + sg * FX_MID[lv];
   if (lean) a.sup = (a.sup || 0) + (lean === S.lean ? 3 : -2);
+  if (side) a.sup = (a.sup || 0) + side * 1.5; // 딜레마에서 국정 기조를 지키면 +, 접으면 − (엔진 focusAdj)
   // 엔진의 ripple과 같은 조건: 곳간이 빈 채 돈을 쓰면, 불황 속에 긴축하면 경제가 더 깎인다
   if ((a.bud || 0) < 0 && S.v.bud < 20) a.eco = (a.eco || 0) - 1.5;
   else if ((a.bud || 0) > 0 && (a.wel || 0) <= 0 && S.v.eco < 35) a.eco = (a.eco || 0) - 1.5;
@@ -79,7 +80,8 @@ const FX_ARROW = {
   d: '<svg viewBox="0 0 10 13"><path d="M5 1v10M1.5 7.5L5 11l3.5-3.5"/></svg>'
 };
 function fxArrows(c) {
-  const nets = outcomes(c).map(f => fxNet(f, c.lean));
+  const side = S.cur && EV[S.cur] ? focusSide(S, EV[S.cur], c) : 0;
+  const nets = outcomes(c).map(f => fxNet(f, c.lean, side));
   const capped = S.v.sup >= supCeil(S);
   const groups = { u: [], m: [], d: [] };
   for (const k of VIS) {
@@ -397,12 +399,13 @@ function renderModal() {
   const body = evBody(e, S);
   const ts = termsIn([e.t, body, ...e.ch.map(c => c.l)].join(' '));
   m.innerHTML = `<article class="ev" role="dialog" aria-modal="true" aria-labelledby="ev-t">
-    <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><span class="evbtns"><button class="evgloss" data-open-gloss title="모르는 단어를 단어장에서 찾아본다" aria-label="단어장에서 단어 찾기"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></span></div>
+    <div class="bhead"><span class="tag${e.dilemma ? ' dl' : ''}">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><span class="evbtns"><button class="evgloss" data-open-gloss title="모르는 단어를 단어장에서 찾아본다" aria-label="단어장에서 단어 찾기"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></span></div>
     ${(sc => sc ? `<div class="evart">${sceneBox(sc)}</div>` : '')(evScene(S.cur))}
     <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${linkTerms(esc(body))}</p>
     ${ts.length ? `<details class="evterms"><summary>이 보고에 나온 정치 용어 ${ts.length}개</summary><ul>${ts.map(i => `<li>${termBtn(i, GW[i].w)} ${firstSentence(GW[i].d)}</li>`).join('')}</ul></details>` : ''}
     ${voicesBox(S.cur)}
-    <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}"><span class="cl">${esc(c.l)}</span>${fxArrows(c)}${reactLine(S.cur, i, c)}</button>`).join('')}</div>
+    ${e.dilemma ? dilemmaBar(e) : ''}
+    <div class="choices${e.dilemma ? ' dlm' : ''}">${e.ch.map((c, i) => `<button class="choice" data-c="${i}"><span class="cl">${esc(c.l)}${focusMark(e, c)}</span>${c.d ? `<span class="cd">${esc(c.d)}</span>` : ''}${e.dilemma ? dropLine(e, c) : ''}${fxArrows(c)}${reactLine(S.cur, i, c)}</button>`).join('')}</div>
     ${auto ? '<p class="sm mu">자동 결정이 켜져 있다. 잠시 뒤 무작위로 고른다.</p>' : ''}
   </article>`;
   m.hidden = false;
@@ -414,6 +417,19 @@ function renderModal() {
     b.onmouseleave = b.onblur = () => mark(null);
   });
   $('ev-hold')?.focus({ preventScroll: true });
+}
+
+// ---------- 딜레마: 하나만 채택 ----------
+function focusName() { return (PRIORITIES.find(p => p[0] === (S.curFocus || S.focus)) || [])[1]; }
+function dilemmaBar(e) {
+  const f = S.curFocus || S.focus, mine = e.ch.find(c => c.k === f);
+  return `<p class="dlbar"><b>${e.ch.length}개 안 중 하나만 채택할 수 있다.</b> 고르지 않은 안은 버려진다.${mine ? ` 지금 내 국정 기조는 '${esc(focusName())}'. 기조에 맞는 안은 '${esc(mine.s || mine.l)}'이다.` : ''}</p>`;
+}
+function focusMark(e, c) { return focusSide(S, e, c) > 0 ? `<em class="mine">내 기조</em>` : ''; }
+function dropLine(e, c) {
+  const rest = e.ch.filter(x => x !== c).map(x => x.s || x.l);
+  const side = focusSide(S, e, c);
+  return `<span class="drop"><i>버리는 것</i>${esc(rest.join(' · '))}${side < 0 ? ` <b>· '${esc(focusName())}' 기조를 접는다</b>` : ''}</span>`;
 }
 
 // ---------- 이해관계자 목소리 ----------

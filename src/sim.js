@@ -10,7 +10,7 @@ const EASY = false; // ui.js의 EASY와 같은 값
 const HINT = EASY ? 2 : 0;
 const seen = c => G.parseFx(c.fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] : (k === 'cro' ? -s : s) * HINT), 0)
   - (c.ev ? HINT : 0) - (c.pen ? HINT : 0);
-const best = list => { const v = list.map(seen); return v.indexOf(Math.max(...v)); };
+const best = (list, bonus = () => 0) => { const v = list.map(c => seen(c) + bonus(c)); return v.indexOf(Math.max(...v)); };
 
 function play(mode, i) {
   const s = G.newGame(1000 + i * 7919);
@@ -19,9 +19,10 @@ function play(mode, i) {
   let guard = 0;
   while (s.phase !== 'end' && guard++ < 2000) {
     if (s.phase === 'event') {
-      const ch = G.EV[s.cur].ch;
+      const e = G.EV[s.cur], ch = e.ch;
       const smart = mode === 'badge' || (mode === 'casual' && r() < 0.6);
-      G.choose(s, smart ? best(ch) : Math.floor(r() * ch.length));
+      // 딜레마의 '내 기조' 배지는 지지율 화살표에 1.5쯤 더해져 보인다
+      G.choose(s, smart ? best(ch, c => 1.5 * G.focusSide(s, e, c)) : Math.floor(r() * ch.length));
       continue;
     }
     if (mode === 'random') {
