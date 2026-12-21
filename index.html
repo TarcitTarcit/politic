@@ -148,13 +148,25 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--mute)}
 .pb.r-ok:disabled,.pb.r-no:disabled{opacity:.85}
 .pb .rt{font-style:normal;font-size:11px;font-weight:700;color:#fff;padding:1px 6px;border-radius:3px;margin-bottom:3px}
 .pb.r-ok .rt{background:#2f6fb3}.pb.r-no .rt{background:#c0392b}
-.fxr{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;font-size:13px;line-height:1.4;color:var(--mute)}
-.pb .fxr{font-size:12px;margin-top:3px;color:var(--mute)}
-.fxr .fa{font-style:normal;white-space:nowrap}.fxr .fa b{font-weight:700;letter-spacing:-1px;margin-left:1px}
-.fxr .u{color:var(--blue2)}.fxr .d{color:var(--red2)}
-.fxr .fa.cap{opacity:.45;text-decoration:line-through}
 .choice .cl{display:block;color:var(--ink);font-size:16px}
-.choice .fxr b{display:inline;font-size:inherit}
+.fxr{--fu:light-dark(#1d5fd1,#3f86f2);--fd:light-dark(#d9293a,#ec4a58);--fm:light-dark(#f2b33d,#f5bf4f);--fmi:#3a2a05;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;line-height:1}
+.fxr .fb{--c:var(--fu);display:inline-flex;align-items:center;gap:7px;height:25px;padding:0 9px 0 10px;border-radius:13px;font-size:13px;font-weight:700;color:#fff;background:var(--c);white-space:nowrap;box-shadow:0 1px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.fxr .fb.d{--c:var(--fd)}
+.fxr .fb.m{--c:var(--fm);color:var(--fmi)}
+.fxr .fb.maybe{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.fxr .fb.cap{background:var(--paper);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}.fxr .fb.cap .fn{text-decoration:line-through}
+.fxr .fn{color:inherit;font-size:inherit;letter-spacing:-.2px}
+.fxr .fl{color:inherit;font-size:11px;font-weight:800;padding:2px 5px;border-radius:7px;background:color-mix(in srgb,var(--fmi) 14%,transparent)}
+.fxr .fpp{display:inline-flex;align-items:flex-end;gap:2px;height:12px;color:inherit}
+.fxr .fpp span{display:block;width:3.5px;border-radius:1px;background:currentColor;opacity:.32;color:inherit}
+.fxr .fpp span:nth-child(1){height:5px}.fxr .fpp span:nth-child(2){height:8.5px}.fxr .fpp span:nth-child(3){height:12px}
+.fxr .fb.d .fpp span:nth-child(1){height:12px}.fxr .fb.d .fpp span:nth-child(3){height:5px}
+.fxr .fpp span.on{opacity:1}
+.fxr .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pb .fxr{gap:4px;margin-top:6px;margin-bottom:1px}
+.pb .fxr .fb{height:21px;padding:0 7px 0 8px;font-size:12px;gap:5px}
+.pb:disabled .fxr .fb{filter:saturate(.5)}
+.tones .fxr{margin-top:10px}
 .feed{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto}
 .feed li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .feed .fw{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
@@ -1643,8 +1655,8 @@ function setHTML(id, h) { const e = $(id); if (e && e.__h !== h) { e.innerHTML =
 function chips(d) {
   return Object.entries(d || {}).filter(([k, n]) => n && VIS.includes(k)).map(([k, n]) => `<span class="chip ${n > 0 ? 'up' : 'dn'}">${NAMES[k]} ${n > 0 ? '+' : ''}${n}</span>`).join('');
 }
-// 선택지 버튼에 붙는 예상 효과: 오르면 파란 ▲, 내리면 빨간 ▼ (국정 기록의 수치 칩과 같은 색), 운에 따라 갈리면 ▲▼
-// 화살표 개수는 폭(1~2 · 3~7 · 8 이상)을 뜻한다. 숨은 지표는 보여 주지 않는다.
+// 선택지 버튼에 붙는 예상 효과: 오르면 파랑, 내리면 빨강 (국정 기록의 수치 칩과 같은 색), 운에 갈리면 노랑, 운에 따라 갈리면 ▲▼
+// 막대 칸 수는 폭(1~2 · 3~7 · 8 이상)을 뜻한다. 숨은 지표는 보여 주지 않는다.
 const FX_MID = [1.5, 4.5, 9.5, 15.5];
 function fxNet(str, lean) {
   const a = {};
@@ -1663,24 +1675,35 @@ function outcomes(c) {
     return o && o.fx !== undefined ? o.fx : c.fx;
   });
 }
+// 배지 하나가 지표 하나: 짧은 이름 + 폭 막대 세 칸.
+// 방향은 색(오름 파랑, 내림 빨강)과 막대 모양(오름은 오르막, 내림은 내리막) 두 가지로 알린다.
+// 운에 따라 갈리면 노란 '운' 배지. 순서는 오름 → 운 → 내림.
+const FX_SHORT = { sup: '지지율', eco: '경제', wel: '민생', sec: '안보', asm: '국회', bud: '살림' };
+const FX_SIZE = ['조금', '꽤', '크게'];
 function fxArrows(c) {
   const nets = outcomes(c).map(f => fxNet(f, c.lean));
   const capped = S.v.sup >= supCeil(S);
-  const out = [];
+  const groups = { u: [], m: [], d: [] };
   for (const k of VIS) {
     const vals = nets.map(a => a[k] || 0);
     const up = vals.some(x => x > 0), dn = vals.some(x => x < 0);
     if (!up && !dn) continue;
+    if (up && dn) {
+      const say = `${NAMES[k]}: 운에 따라 오르거나 내림`;
+      groups.m.push(`<span class="fb m" title="${say}"><span class="fn">${FX_SHORT[k]}</span><span class="fl" aria-hidden="true">운</span><span class="sr">${say}</span></span>`);
+      continue;
+    }
     const big = Math.max(...vals.map(Math.abs));
     const n = big < 3 ? 1 : big < 8 ? 2 : 3;
-    const maybe = vals.some(x => x === 0) ? '?' : '';
-    let ar;
-    if (up && dn) ar = '<b class="u">▲</b><b class="d">▼</b>';
-    else ar = `<b class="${up ? 'u' : 'd'}">${(up ? '▲' : '▼').repeat(n)}${maybe}</b>`;
-    const cap = k === 'sup' && up && !dn && capped;
-    out.push(`<i class="fa${cap ? ' cap' : ''}"${cap ? ' title="지금 성적으로는 지지율이 더 오르기 어렵다"' : ''}>${NAMES[k]} ${ar}</i>`);
+    const dir = up ? 'u' : 'd';
+    const maybe = vals.some(x => x === 0);
+    const cap = k === 'sup' && up && capped;
+    const say = `${NAMES[k]} ${FX_SIZE[n - 1]} ${up ? '오름' : '내림'}${maybe ? ' (그대로일 수도 있음)' : ''}${cap ? ' · 지금 성적으로는 더 오르기 어렵다' : ''}`;
+    const bars = `<span class="fpp" aria-hidden="true">${[1, 2, 3].map(i => `<span${i <= n ? ' class="on"' : ''}></span>`).join('')}</span>`;
+    groups[dir].push(`<span class="fb ${dir}${maybe ? ' maybe' : ''}${cap ? ' cap' : ''}" title="${say}"><span class="fn">${FX_SHORT[k]}</span>${bars}<span class="sr">${say}</span></span>`);
   }
-  return out.length ? `<span class="fxr">${out.join('')}</span>` : '';
+  const all = [...groups.u, ...groups.m, ...groups.d];
+  return all.length ? `<span class="fxr">${all.join('')}</span>` : '';
 }
 const ARTC = {};
 function sceneBox(sc) {
@@ -2028,7 +2051,7 @@ const HELP = `
 <section id="h-how"><h3>게임 방법</h3>
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
-<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 ▲, 내릴 지표는 빨간 ▼로 표시된다. 화살표가 많을수록 폭이 크고, ▲▼는 운에 따라 갈린다는 뜻이다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
+<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 표, 내릴 지표는 빨간 표로 붙는다. 오르면 막대가 오르막, 내리면 내리막이고, 막대가 많이 찰수록 폭이 크다. 노란 '운' 표는 운에 따라 오르거나 내린다는 뜻이고, 연한 표는 그대로일 수도 있다는 뜻이다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
 <li><b>정책은 언제든 낼 수 있다.</b> 오른쪽 상시 정책 중 법안은 국회에 내면 2~4주 뒤 표결한다. 국회 관계가 좋을수록 통과될 확률이 높다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다. 한 번 쓴 정책은 몇 주 기다려야 다시 쓸 수 있다.</li>
 <li><b>국정 기조를 정한다.</b> 고른 분야가 석 달마다 조금씩 오른다. 대신 나라 살림이 조금 든다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
