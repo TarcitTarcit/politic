@@ -9,7 +9,8 @@ const MID = [1.5, 4.5, 9.5, 15.5]; // ui.js FX_MID와 같은 값
 const EASY = false; // ui.js의 EASY와 같은 값
 const HINT = EASY ? 2 : 0;
 const seen = c => G.parseFx(c.fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] : (k === 'cro' ? -s : s) * HINT), 0)
-  - (c.ev ? HINT : 0) - (c.pen ? HINT : 0);
+  - (c.ev ? HINT : 0) - (c.pen ? HINT : 0) - (c.fut ? HINT : 0)
+  + (c.coh || 0) * 0.1; // 지지층 결속 배지도 보인다
 const best = list => { const v = list.map(seen); return v.indexOf(Math.max(...v)); };
 
 function play(mode, i) {
