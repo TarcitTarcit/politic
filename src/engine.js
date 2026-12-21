@@ -86,12 +86,77 @@ const EVENTS = [
     ] },
 
   // ---- 본게임: 경제·민생 ----
-  { id: 'housing', sb: 'wel-', w: 3, cond: s => s.v.eco >= 40, t: '서경 집값 폭등', tag: '부동산',
-    b: '서경 아파트 값이 1년 새 18% 올랐다. "영끌족"과 "벼락 거지"가 동시에 실검에 오른다.',
+  { id: 'housing', sb: 'wel-', w: 3, cond: s => s.v.eco >= 40 || mkChg(s, 'hom', 52) >= 6, weight: s => 3 * (mkChg(s, 'hom', 52) >= 8 ? 3 : 1), t: '서경 집값 폭등', tag: '부동산',
+    b: s => `서경 아파트 값이 1년 새 ${Math.max(9, Math.round(mkChg(s, 'hom', 52)))}% 올랐다. 빚을 영혼까지 끌어모아 집을 산 "영끌족"과 집이 없어 하루아침에 가난해졌다는 "벼락 거지"가 동시에 화제다.`,
     ch: [
-      { l: '강력한 대출 규제', fx: 'wel+1 eco-1', lean: 'p', chain: ['housing_freeze', 2, 1], hd: '초강력 대출 규제… 실수요자 "내 집 마련 막혔다"', m: '집값 폭등에 강력한 대출 규제로 맞섰다' },
-      { l: '신도시 공급 확대', fx: 'bud-2 sup+1', chain: ['supply_check', 3, 1], hd: '"수도권 30만 호 공급" 신도시 발표', m: '집값을 잡겠다며 대규모 신도시 공급을 약속했다' },
-      { l: '시장에 맡긴다', fx: 'eco+1 wel-1', lean: 'c', fl: ['housing_neglect'], hd: '정부 "시장 개입 최소화"… 무주택자 불안', m: '치솟는 집값에 규제 대신 시장의 자율 조정을 택했다' }
+      { l: '강력한 대출 규제', fx: 'wel+1 eco-1', mk: 'hom-2 stk-1', lean: 'p', chain: ['housing_freeze', 2, 1], hd: '초강력 대출 규제… 실수요자 "내 집 마련 막혔다"', m: '집값 폭등에 강력한 대출 규제로 맞섰다' },
+      { l: '신도시 공급 확대', fx: 'bud-2 sup+1', mk: 'hom-1', chain: ['supply_check', 3, 1], hd: '"수도권 30만 호 공급" 신도시 발표', m: '집값을 잡겠다며 대규모 신도시 공급을 약속했다' },
+      { l: '시장에 맡긴다', fx: 'eco+1 wel-1', mk: 'hom+0 stk+1', lean: 'c', fl: ['housing_neglect'], hd: '정부 "시장 개입 최소화"… 무주택자 불안', m: '치솟는 집값에 규제 대신 시장의 자율 조정을 택했다' }
+    ] },
+  // ---- 증시 ----
+  { id: 'stock_tax', w: 2, t: '주식 양도소득세 논쟁', tag: '증시',
+    b: '주식으로 1년에 5천만 원 넘게 번 사람에게 세금을 매기는 제도가 내년 시행을 앞뒀다. 개인 투자자들은 "큰손이 빠지면 주가가 무너진다"며 폐지를 외치고, 재정 당국은 "번 곳에 세금이 있어야 한다"고 맞선다.',
+    ch: [
+      { l: '예정대로 시행', fx: 'bud+1 sup-1', mk: 'stk-1', lean: 'p', hd: '주식 양도세 예정대로 시행… 개인 투자자 "증시 탈출"', m: '개인 투자자들의 반발에도 주식으로 번 큰 이익에 세금을 매겼다' },
+      { l: '2년 미룬다', fx: 'sup+0 bud-0', ev: true, hd: '주식 양도세 2년 유예… "폭탄 돌리기"', m: '' },
+      { l: '제도를 없앤다', fx: 'sup+1 bud-1', mk: 'stk+1', lean: 'c', hd: '주식 양도세 폐지… "부자 감세" 비판', m: '"부자 감세"라는 비판에도 주식 양도소득세를 없앴다' }
+    ] },
+  { id: 'short_sell', w: 2, cond: s => mkChg(s, 'stk', 13) <= 3, weight: s => 2 * (mkChg(s, 'stk', 13) <= -6 ? 2.5 : 1), t: '공매도 금지 요구', tag: '증시',
+    b: '주가가 힘을 잃자 개인 투자자들이 "외국인과 기관의 공매도가 주가를 끌어내린다"며 전면 금지를 요구한다. 해외 투자자들은 "마음대로 막는 시장에는 돈을 넣지 않겠다"고 경고한다.',
+    ch: [
+      { l: '공매도를 전면 금지한다', fx: 'sup+1 eco-1', mk: 'stk+1', hd: '공매도 전면 금지… 외신 "선진 시장과 거리 멀어져"', m: '개인 투자자들의 요구대로 공매도를 전면 금지했다' },
+      { l: '불법 공매도 처벌 강화 후 유지', fx: 'eco+1 sup-1', hd: '불법 공매도 적발 시스템 도입… 공매도는 유지', m: '공매도는 살려 두되 불법 공매도를 강하게 처벌하기로 했다' },
+      { l: '6개월만 한시 금지', fx: 'sup+0 eco-0', mk: 'stk+0', hd: '공매도 6개월 한시 금지', m: '' }
+    ] },
+  { id: 'retail_boom', w: 2, cond: s => mkChg(s, 'stk', 13) >= 5 || s.v.eco >= 58, t: '"빚투" 열풍', tag: '증시',
+    b: '주가가 오르자 20·30대가 신용대출까지 받아 주식에 뛰어든다. 빚내서 투자하는 "빚투" 잔고가 사상 최대다. 금융 당국은 거품을 걱정하고, 청년들은 "자산을 불릴 사다리를 걷어차지 말라"고 한다.',
+    ch: [
+      { l: '주식 투자용 대출을 조인다', fx: 'wel+1 sup-1', mk: 'stk-1', hd: '"빚투" 대출 한도 축소… 청년층 "사다리 걷어차기"', m: '빚내서 하는 주식 투자에 브레이크를 걸었다' },
+      { l: '투자 교육과 손실 상담 확대', fx: 'wel+1 bud-1', hd: '청년 금융 교육·빚 상담 창구 전국 확대', m: '' },
+      { l: '청년 투자 계좌에 세금 혜택', fx: 'sup+1 bud-1', mk: 'stk+1', chain: ['market_crash', 3, 0.3], hd: '청년 투자 계좌 비과세… "투자 붐 부추긴다" 우려', m: '청년들의 주식 투자에 세금 혜택을 줘 투자 열기에 불을 붙였다' }
+    ] },
+  { id: 'value_up', w: 2, t: '"저평가 증시" 개선 논쟁', tag: '증시',
+    b: '한율 회사들은 돈을 잘 벌어도 주가가 낮다는 평가를 받는다. 대주주만 챙기고 일반 주주는 뒷전이라는 지적이다. 일반 주주의 권리를 법으로 강화하자는 목소리에 재계는 "소송이 쏟아져 경영이 마비된다"고 반발한다.',
+    ch: [
+      { l: '주주 보호를 법에 못 박는다', fx: 'eco-1 asm-1 leg+1', mk: 'stk+2', hd: '"일반 주주도 챙겨라" 상법 개정… 재계 "경영 마비"', m: '회사가 일반 주주의 이익도 지키도록 법을 바꿨다' },
+      { l: '배당 늘리는 회사에 세금 혜택', fx: 'eco+1 bud-1', mk: 'stk+1', hd: '배당 늘리면 법인세 깎아 준다', m: '' },
+      { l: '기업 자율에 맡긴다', fx: 'eco+1 sup-1', hd: '정부 "주주 정책은 기업이 알아서"', m: '' }
+    ] },
+  // ---- 외국의 결정으로 증시가 흔들리고, 그 나라와 대화해야 하는 보고 (FOREIGN이 부른다) ----
+  { id: 'tariff_talks', t: '대서양연방 관세 폭탄', tag: '통상', crisis: true,
+    b: s => `대서양연방 클라인 대통령이 "한율이 무역에서 우리를 이용한다"며 한율산 자동차와 반도체에 25% 관세를 매기겠다고 예고했다. 율스피가 하루 만에 ${s.fdrop || 4}% 빠졌다. 시행까지 석 달, 협상 테이블을 어떻게 차릴지 정해야 한다.`,
+    ch: [
+      { l: '정상 통화로 담판, 현지 공장 투자 약속', fx: 'eco+1 bud-1 sup-0', mk: 'stk+2', hd: '"현지 투자 20조" 약속하고 관세 면제… "내줄 걸 다 줬다" 비판도', m: '관세 폭탄을 앞두고 정상끼리 담판을 지어 현지 투자를 약속하고 관세를 피했다' },
+      { l: '같은 수준의 보복 관세로 맞선다', fx: 'sup+1 eco-2 sec-1', mk: 'stk-1', hd: '한율도 보복 관세… "무역 전쟁" 우려에 증시 출렁', m: '대서양연방의 관세 위협에 보복 관세로 맞섰다' },
+      { l: '실무 협상과 국제기구 제소를 함께', fx: 'eco-1 sec+0', mk: 'stk+1', hd: '통상 장관 급파·국제기구 제소 병행… "장기전 대비"', m: '' }
+    ] },
+  { id: 'rating_talks', t: '신용평가사의 경고', tag: '금융', crisis: true,
+    b: s => `해외 대형 신용평가사가 "한율의 나랏빚이 너무 빨리 늘고 있다"며 신용등급 전망을 '부정적'으로 낮췄다. 외국인 투자자들이 주식을 팔아 율스피가 ${s.fdrop || 4}% 빠졌다. 평가사는 정부의 대답을 기다린다.`,
+    ch: [
+      { l: '나랏빚 상한을 법으로 정하겠다고 약속', fx: 'bud+2 wel-1 sup-1', mk: 'stk+1', hd: '정부 "나랏빚 상한 법제화"… 평가사 "긍정적" 복지 단체는 반발', m: '신용평가사의 경고에 나랏빚 상한을 법으로 묶겠다고 약속했다' },
+      { l: '경제팀이 직접 찾아가 설득', fx: 'eco+0 bud-0', mk: 'stk+1', hd: '부총리, 평가사 본사 찾아 "재정 건전" 설명', m: '' },
+      { l: '"평가가 틀렸다" 공개 반박', fx: 'sup+1 eco-1', mk: 'stk-1', hd: '대통령실 "한율 경제 모르는 평가"… 시장은 냉담', m: '신용평가사의 경고를 공개적으로 반박했다' }
+    ] },
+  { id: 'boycott_talks', t: '대륙국의 경제 보복', tag: '통상', crisis: true,
+    b: s => `한율이 동맹국의 미사일 방어 장비 배치를 허락하자, 대륙국이 한율 기업 제품 불매와 단체 관광 중단에 나섰다. 화장품, 여행, 유통 회사 주가가 폭락해 율스피가 ${s.fdrop || 4}% 빠졌다. 대륙국 주석은 "한율이 먼저 성의를 보이라"고 한다.`,
+    ch: [
+      { l: '특사를 보내 대화로 푼다', fx: 'eco+1 sec-1', mk: 'stk+1', hd: '대륙국에 특사 파견… "굴욕 외교" vs "실리 외교"', m: '대륙국의 경제 보복에 특사를 보내 대화로 실마리를 찾았다' },
+      { l: '동맹국과 함께 맞선다', fx: 'sec+1 eco-1', mk: 'stk-1', hd: '동맹국 "한율과 함께한다"… 보복은 장기화', m: '대륙국의 경제 보복에 동맹국과 손잡고 맞섰다' },
+      { l: '피해 기업 지원, 수출 시장 다변화', fx: 'bud-1 eco+0', hd: '피해 기업에 긴급 자금… "시장을 넓히자"', m: '' }
+    ] },
+  { id: 'fund_exit', t: '해외 큰손의 이탈', tag: '증시',
+    b: s => `세계 최대 규모의 해외 연기금이 "한율 회사들은 대주주만 챙긴다"며 한율 주식 비중을 절반으로 줄이겠다고 발표했다. 다른 해외 기관들도 따라 팔아 율스피가 ${s.fdrop || 4}% 빠졌다. 연기금 대표는 한율 정부와 만날 의향이 있다고 했다.`,
+    ch: [
+      { l: '대통령이 직접 투자 설명회를 연다', fx: 'eco+1 bud-0', mk: 'stk+1', hd: '대통령, 해외 투자자 앞에서 "한율에 투자하라"', m: '해외 투자자들 앞에서 직접 한율 증시를 세일즈했다' },
+      { l: '회사 운영을 투명하게 고치겠다고 약속', fx: 'asm-1 eco+0 leg+1', mk: 'stk+2', hd: '"대주주 마음대로 못 한다" 정부, 공시 제도 개편 약속… 재계 반발', m: '' },
+      { l: '"단기 투기 자본" 이라며 맞선다', fx: 'sup+1 med-1', mk: 'stk-1', hd: '정부 "해외 자본에 휘둘리지 않겠다"… 외국인 매도 이어져', m: '' }
+    ] },
+  { id: 'market_crash', t: '증시 폭락, 개인 투자자 패닉', tag: '증시', crisis: true,
+    b: s => `율스피가 석 달 새 ${Math.max(15, Math.round(-mkChg(s, 'stk', 13)))}% 넘게 빠졌다. 빚내서 투자한 사람들의 주식이 증권사에 강제로 팔려 나가고(반대매매), 국민연금 수익률도 곤두박질쳤다. "정부는 뭐 하냐"는 원성이 쏟아진다.`,
+    ch: [
+      { l: '증시안정기금 10조 투입', fx: 'bud-2 sup+1', mk: 'stk+2', hd: '증시안정기금 10조 투입… "세금으로 주가 떠받치나" 비판도', m: '폭락하는 증시에 나랏돈 10조 원을 넣어 떠받쳤다' },
+      { l: '거래세 인하·한시 공매도 금지', fx: 'bud-1 eco+1', mk: 'stk+1', hd: '증권거래세 인하·공매도 한시 금지', m: '' },
+      { l: '시장이 스스로 회복하길 기다린다', fx: 'sup-2 bud+1', hd: '정부 "시장 개입은 거품만 키운다"… 투자자 분통', m: '증시 폭락에도 나랏돈을 넣지 않고 시장의 회복을 기다렸다' }
     ] },
   { id: 'jeonse', sb: 'wel-', w: 3, cond: s => s.f.housing_neglect || s.v.wel < 40, t: '전세사기 피해 확산', tag: '민생', crisis: true,
     b: '빌라 수천 채를 가진 임대인이 잠적해 청년 세입자 3천 명이 보증금을 돌려받지 못하게 됐다. 피해자들이 광장에 모였다.',
@@ -132,8 +197,8 @@ const EVENTS = [
   { id: 'chip', sb: 'eco-', w: 3, t: '대륙국 반도체 소재 수출 통제', tag: '통상', crisis: true,
     b: '대륙국이 한율의 동맹국 반도체 동맹 참여를 문제 삼아 핵심 소재 수출을 막았다. 주가가 이틀 새 8% 빠졌다.',
     ch: [
-      { l: '동맹국 편에 선다', fx: 'sec+1 eco-1 leg+1', lean: 'c', hd: '"동맹과 함께" 대륙국 압박에 정면 대응', m: '대륙국의 수출 통제에도 동맹국 편에 섰다' },
-      { l: '대륙국과 물밑 협상', fx: 'eco+1 sec-1', lean: 'p', fl: ['china_deal'], hd: '대륙국과 물밑 협상… 소재 수출 재개', m: '대륙국과의 물밑 협상으로 반도체 소재를 되찾았다' },
+      { l: '동맹국 편에 선다', fx: 'sec+1 eco-1 leg+1', mk: 'stk-1', lean: 'c', hd: '"동맹과 함께" 대륙국 압박에 정면 대응', m: '대륙국의 수출 통제에도 동맹국 편에 섰다' },
+      { l: '대륙국과 물밑 협상', fx: 'eco+1 sec-1', mk: 'stk+1', lean: 'p', fl: ['china_deal'], hd: '대륙국과 물밑 협상… 소재 수출 재개', m: '대륙국과의 물밑 협상으로 반도체 소재를 되찾았다' },
       { l: '소재 국산화에 10조 투입', fx: 'bud-2 eco+1 leg+1', hd: '"소재 독립" 10조 투입', m: '10조 원을 들여 반도체 소재 국산화에 나섰다' }
     ] },
   { id: 'region', q: 10, t: '지방 소멸과 수도 이전론', tag: '균형발전',
@@ -348,8 +413,8 @@ const EVENTS = [
   { id: 'property_tax', sb: 'bud-', w: 2, t: '종합부동산세 논쟁', tag: '세금',
     b: '집을 여러 채 가진 사람에게 매기는 종합부동산세를 두고 "세금 폭탄"과 "부자 감세" 공방이 붙었다.',
     ch: [
-      { l: '세금을 강화한다', fx: 'bud+1 eco-1', lean: 'p', hd: '다주택자 종부세 강화… "세금 폭탄" 반발', m: '' },
-      { l: '세금을 없앤다', fx: 'eco+1 bud-1', lean: 'c', hd: '종합부동산세 폐지 추진… "부자 감세" 반발', m: '종합부동산세 폐지를 밀어붙였다' },
+      { l: '세금을 강화한다', fx: 'bud+1 eco-1', mk: 'hom-0', lean: 'p', hd: '다주택자 종부세 강화… "세금 폭탄" 반발', m: '' },
+      { l: '세금을 없앤다', fx: 'eco+1 bud-1', mk: 'hom+0', lean: 'c', hd: '종합부동산세 폐지 추진… "부자 감세" 반발', m: '종합부동산세 폐지를 밀어붙였다' },
       { l: '지금대로 둔다', fx: 'asm+0 sup-0', ev: true, hd: '정부 "종부세 현행 유지"', m: '' }
     ] },
   { id: 'lawsuit', sb: 'med-', w: 1, cond: s => s.h.med < 55, t: '대통령 비판 보도와 고소', tag: '언론',
@@ -407,7 +472,7 @@ const EVENTS = [
     ] },
   { id: 'housing_freeze', t: '부동산 거래 절벽', tag: '부동산', b: '대출 규제 이후 아파트 거래량이 반 토막 났다. 건설사들이 비명을 지른다.',
     ch: [
-      { l: '규제 일부 완화', fx: 'eco+1 wel-1', hd: '대출 규제 6개월 만에 일부 완화', m: '' },
+      { l: '규제 일부 완화', fx: 'eco+1 wel-1', mk: 'hom+1', hd: '대출 규제 6개월 만에 일부 완화', m: '' },
       { l: '규제 유지', fx: 'wel+0 eco-1', hd: '정부 "집값 안정이 먼저"', m: '대출 규제를 끝까지 유지해 집값을 붙잡았다' }
     ] },
   { id: 'supply_check', t: '신도시 착공 지연', tag: '부동산', b: '약속한 신도시 30만 호 중 착공한 곳은 10%에 그쳤다. 토지 보상이 발목을 잡았다.',
@@ -464,6 +529,8 @@ const EVENTS = [
     ] }
 ];
 const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
+// 보고 본문은 지금 형편(집값 상승률 등)에 따라 바뀌기도 한다
+function evBody(e, s) { return typeof e.b === 'function' ? e.b(s) : e.b; }
 
 function midterm(s, r, bonus) {
   const score = s.v.sup + bonus + (r() * 16 - 8);
@@ -515,7 +582,12 @@ const MINOR = [
   ['재난 현장 자원봉사자에게 손편지를 보낸 사실이 공개됐다.', 'med+0 sup+0'],
   ['국제 신용평가사가 한율의 신용등급을 유지했다.', 'eco+0 bud+0'],
   ['유가가 안정되며 물가 상승률이 한풀 꺾였다.', 'wel+0'],
-  ['주가지수가 사상 최고치를 찍었다.', 'eco+0 sup+0'],
+  ['주식을 가진 개인 투자자가 1천4백만 명을 넘었다는 집계가 나왔다. 국민 네 명 중 한 명꼴이다.', 'sup+0'],
+  ['외국인 투자자들이 한 달 새 율스피 주식을 3조 원어치 사들였다.', 'eco+0', 'stk+1'],
+  ['세계 반도체 경기가 꺾인다는 전망에 율스피가 하루 만에 3% 빠졌다.', 'eco-0', 'stk-1'],
+  ['중앙은행이 기준금리를 0.25%p 올렸다. 대출 이자 부담이 커진다.', 'wel-0', 'stk-0 hom-1'],
+  ['중앙은행이 기준금리를 0.25%p 내렸다. 집을 보러 다니는 사람이 늘었다.', 'eco+0', 'stk+0 hom+1'],
+  ['서경 외곽 아파트 분양에 청년들이 몰려 경쟁률이 300 대 1을 넘었다.', 'wel-0', 'hom+0'],
   ['한파 속 노숙인 쉼터를 예고 없이 찾았다.', 'wel+0 sup+0'],
   ['출근길 시민에게 먼저 우산을 씌워 준 사진이 퍼졌다.', 'sup+0'],
   ['여야 의원 축구 대회에서 야당 대표와 어깨동무한 사진이 실렸다.', 'asm+0'],
@@ -543,20 +615,21 @@ const MINOR = [
 
 // ===== 지수를 크게 흔드는 돌발 사건 (드물게 발생) =====
 const BIG = [
-  ['국제 금융시장이 하루 만에 폭락했다. 주가와 환율이 함께 요동친다.', 'eco-2 bud-1'],
-  ['대형 반도체 공장 수주 소식이 터졌다. 수출 전망이 확 밝아졌다.', 'eco+2 bud+1'],
+  ['국제 금융시장이 하루 만에 폭락했다. 주가와 환율이 함께 요동친다.', 'eco-2 bud-1', 'stk-3'],
+  ['대형 반도체 공장 수주 소식이 터졌다. 수출 전망이 확 밝아졌다.', 'eco+2 bud+1', 'stk+2'],
   ['대통령실 녹취가 통째로 유출됐다. 거친 말이 고스란히 담겼다.', 'sup-2 med-1'],
-  ['북율 경비정이 북방 해역을 넘어와 총격전이 벌어졌다.', 'sec-2 sup-1'],
+  ['북율 경비정이 북방 해역을 넘어와 총격전이 벌어졌다.', 'sec-2 sup-1', 'stk-1'],
   ['한율 출신 과학자가 노벨상을 받았다. 나라 전체가 들떴다.', 'sup+2 leg+1'],
   ['여당 의원 20명이 집단 탈당해 신당을 만들었다.', 'asm-2 sup-1'],
   ['대규모 정전이 사흘째 이어졌다. 냉방이 끊긴 노인 사망 소식이 잇따른다.', 'wel-2 sup-1'],
   ['세수가 예상보다 크게 덜 걷혔다. 수십조 원 구멍이 났다.', 'bud-2 eco-1'],
   ['남북 이산가족 상봉이 깜짝 합의됐다.', 'sec+2 sup+1'],
-  ['해외 거대 기업이 한율에 대규모 투자를 발표했다.', 'eco+2 wel+1']
+  ['해외 거대 기업이 한율에 대규모 투자를 발표했다.', 'eco+2 wel+1', 'stk+1']
 ];
 function fireMinor(s, r, big, i) {
-  const [t, fx] = (big ? BIG : MINOR)[i];
-  feed(s, big ? 'shock' : 'minor', t, big ? '돌발 사건' : '', applyFx(s, r, fx));
+  const [t, fx, mk] = (big ? BIG : MINOR)[i];
+  const d = applyFx(s, r, fx);
+  feed(s, big ? 'shock' : 'minor', t, big ? '돌발 사건' : '', merge(d, mkShock(s, r, mk)));
 }
 function devFire(s, kind, i) {
   const r = rng(s);
@@ -646,11 +719,123 @@ function newGame(seed) {
     staff: { pm: ppl[0], chief: ppl[1], rulingLead: ppl[2], oppLead: ppl[3] },
     v, h, v0: { ...v }, f: {}, q: 0, week: 0, used: [], queue: [], log: [], hist: [], crisis: [], evasive: 0, decisions: 0,
     pen: 0, low: 0, over: null, mid: null, cur: null, pends: [], focus: 'eco', tone: null, phase: 'inaug',
-    feed: [], bills: [], cd: {}, minorUsed: []
+    feed: [], bills: [], cd: {}, minorUsed: [], mk: mkNew(r, SCENARIOS.indexOf(sc))
   };
 }
 // 상태 안에 난수 상태를 보관해 새로고침 후에도 이어지게 한다
 function rng(s) { const r = mulberry(s.rs); return () => { const x = r(); s.rs = (s.rs + 0x6D2B79F5) | 0; return x; }; }
+
+// ===== 시장: 주가지수(율스피)와 서경 집값 =====
+// 율스피는 한율의 가상 종합주가지수(취임 때 2,500 안팎), 집값은 서경 아파트값 지수(취임 때 100).
+// 둘 다 경제 지표를 기준으로 움직이고, 결정과 사건이 '기대감'(sp, hp)을 바꾼다. 기대감은 서서히 식는다.
+// 석 달 새 주가 변화와 1년 새 집값 변화가 지지율 기준선(mood)에 더해진다.
+// 효과 표기: 선택지의 mk: 'stk+2 hom-1' (레벨 0~3, 아래 폭의 로그 변화)
+const MK_LV = { stk: [[0.01, 0.025], [0.03, 0.06], [0.07, 0.11], [0.12, 0.18]], hom: [[0.005, 0.012], [0.015, 0.03], [0.035, 0.06], [0.07, 0.1]] };
+const MK_NAME = { stk: '율스피', hom: '서경 집값' };
+function mkNew(r, sc) {
+  const hot = SCENARIOS[sc] && SCENARIOS[sc].t === '극심한 양극화';
+  const stk = Math.round(2500 * (0.94 + r() * 0.12));
+  // 양극화 시나리오는 집값이 이미 1년 새 크게 오른 채로 시작한다
+  const hom = 100, hh = hot ? [88] : [96];
+  return { stk, hom, sp: 0, hp: hot ? 0.08 : 0, hv: 0, sh: [stk], hh: hh.concat(hom), hi: stk, s0: stk, rec: -99 };
+}
+function gauss(r) { return (r() + r() + r() + r() - 2) * 1.73; }
+function mkTarget(s) {
+  const v = s.v, m = s.mk;
+  return {
+    s: Math.log(2500) + 0.008 * (v.eco - 50) + 0.003 * (v.sec - 50) - 0.008 * Math.max(0, 30 - v.bud) + m.sp,
+    h: Math.log(100) + 0.0005 * s.week + 0.0025 * (v.eco - 50) + m.hp
+  };
+}
+// n주 전과 비교한 변화율(%)
+function mkChg(s, k, n) {
+  const m = s.mk; if (!m) return 0;
+  const a = k === 'stk' ? m.sh : m.hh, cur = k === 'stk' ? m.stk : m.hom;
+  const old = a[Math.max(0, a.length - 1 - n)];
+  return old ? (cur / old - 1) * 100 : 0;
+}
+// 시장이 지지율 기준선에 주는 영향 (점)
+function mkMood(s) {
+  if (!s.mk) return { stk: 0, hom: 0 };
+  const st = mkChg(s, 'stk', 13), hy = mkChg(s, 'hom', 52);
+  // 주가: 오르면 조금, 무너지면 더 크게 (손실이 더 아프다)
+  const a = st >= 0 ? Math.min(3, st * 0.15) : Math.max(-5, st * 0.22);
+  // 집값: 물가 수준(4%)을 넘어 치솟으면 집 없는 사람들의 분노가, 크게 떨어지면 집 가진 사람들의 불안이 커진다
+  const b = -Math.min(7, Math.max(0, hy - 4) * 0.45) - Math.min(4, Math.max(0, -hy - 6) * 0.35);
+  return { stk: Math.round(a * 10) / 10, hom: Math.round(b * 10) / 10 };
+}
+function mkShock(s, r, str) {
+  const out = {};
+  if (!str || !s.mk) return out;
+  const m = s.mk;
+  for (const { k, s: sg, lv } of parseFx(str)) {
+    const [a, b] = MK_LV[k][lv];
+    const x = sg * (a + r() * (b - a));
+    if (k === 'stk') { m.sp += x; const o = m.stk; m.stk = Math.max(300, Math.round(m.stk * Math.exp(x * 0.6))); out.stk = (out.stk || 0) + (m.stk / o - 1) * 100; }
+    else { m.hp += x; m.hv += x * 0.02; out.hom = (out.hom || 0) + x * 100; }
+  }
+  for (const k in out) out[k] = Math.round(out[k] * 10) / 10;
+  return out;
+}
+// 한 주 동안의 시장 움직임
+function market(s, r) {
+  const m = s.mk, T = mkTarget(s);
+  const ls = Math.log(m.stk), lh = Math.log(m.hom);
+  m.stk = Math.max(300, Math.round(Math.exp(ls + 0.1 * (T.s - ls) + 0.017 * gauss(r))));
+  // 집값은 느리게, 한번 오르기 시작하면 관성이 붙는다
+  m.hv = 0.6 * m.hv + 0.04 * (T.h - lh) + 0.002 * gauss(r);
+  m.hom = Math.round(Math.exp(lh + m.hv) * 10) / 10;
+  // 집값에는 정책과 상관없는 자체 흐름(금리, 심리)도 있다
+  m.sp *= 0.985; m.hp = m.hp * 0.99 + 0.004 * gauss(r);
+  m.sh.push(m.stk); m.hh.push(m.hom);
+  if (m.sh.length > 60) m.sh.shift();
+  if (m.hh.length > 60) m.hh.shift();
+}
+// 외국의 결정으로 율스피가 빠지는 충격. 터지면 1~3주 뒤 그 나라(또는 기관)와 어떻게 대화할지 고르는 긴급 보고가 온다.
+const FOREIGN = [
+  { id: 'tariff_talks', mk: 'stk-2', sb: 'sec-', t: '대서양연방이 한율산 자동차·반도체에 25% 관세를 예고했다. 수출 기업 주가가 줄줄이 떨어졌다.' },
+  { id: 'rating_talks', mk: 'stk-1', sb: 'bud-', t: '해외 신용평가사가 한율 신용등급 전망을 "부정적"으로 낮췄다. 외국인 투자자들이 주식을 내다 판다.' },
+  { id: 'boycott_talks', mk: 'stk-2', sb: 'sec-', t: '대륙국이 한율 제품 불매와 단체 관광 중단에 나섰다. 화장품·여행 회사 주가가 폭락했다.' },
+  { id: 'fund_exit', mk: 'stk-1', sb: 'eco-', t: '해외 최대 연기금이 한율 주식 비중을 절반으로 줄이겠다고 발표했다. 다른 해외 기관들도 따라 판다.' }
+];
+function foreignShock(s, r, i) {
+  const f = FOREIGN[i], o = s.mk.stk;
+  const d = mkShock(s, r, f.mk);
+  // 기대감만이 아니라 지수 자체도 크게 한 번 꺾인다
+  s.mk.stk = Math.round(s.mk.stk * (1 - 0.02 - r() * 0.03));
+  s.fdrop = Math.max(3, Math.round((1 - s.mk.stk / o) * 100));
+  d.stk = -s.fdrop;
+  (s.fused ??= []).push(f.id);
+  feed(s, 'shock', f.t, '외국발 충격', d);
+  s.pends.push({ id: f.id, at: s.week + ri(r, 1, 3) });
+  s.pends.sort((a, b) => a.at - b.at);
+}
+function maybeForeign(s, r) {
+  if (s.week < 20 || s.q >= 20 || (s.fused || []).length >= 2 || s.pends.some(p => FOREIGN.some(f => f.id === p.id))) return;
+  if (r() >= 0.009) return;
+  const pool = FOREIGN.map((f, i) => i).filter(i => !(s.fused || []).includes(FOREIGN[i].id));
+  if (pool.length) foreignShock(s, r, pool[pickW(r, pool.map(i => snowball(s, FOREIGN[i].sb)))]);
+}
+// 시장이 크게 움직이면 국정 기록에 남기고, 필요하면 긴급 보고를 부른다
+function mkAlarms(s, r) {
+  const m = s.mk, al = (s.al ??= {});
+  const peak = Math.max(...m.sh.slice(-14));
+  const drop = (m.stk / peak - 1) * 100;
+  if (!al.crash && drop <= -18) {
+    al.crash = true;
+    feed(s, 'shock', `율스피가 석 달 새 ${Math.round(-drop)}% 넘게 빠졌다. 증권가에 "패닉"이라는 말이 돈다.`, '시장 급락', {});
+    if (!s.used.includes('market_crash') && !s.queue.some(c => c.id === 'market_crash')) s.queue.push({ id: 'market_crash', at: s.q + 1 });
+  } else if (al.crash && drop > -5) al.crash = false;
+  if (m.stk > m.hi) {
+    m.hi = m.stk;
+    if (m.stk >= m.s0 * 1.1 && s.week - m.rec >= 26) { m.rec = s.week; feed(s, 'minor', `율스피가 ${m.stk.toLocaleString('en-US')}으로 사상 최고치를 새로 썼다.`, '증시', applyFx(s, r, 'sup+0')); }
+  }
+  const hy = mkChg(s, 'hom', 52);
+  if (!al.homeHot && hy >= 13) { al.homeHot = true; feed(s, 'shock', `서경 아파트값이 1년 새 ${Math.round(hy)}% 뛰었다. "월급으로는 평생 못 산다"는 한숨이 쏟아진다.`, '집값 급등', applyFx(s, r, 'wel-0')); }
+  else if (al.homeHot && hy < 6) al.homeHot = false;
+  if (!al.homeCold && hy <= -10) { al.homeCold = true; feed(s, 'shock', `서경 아파트값이 1년 새 ${Math.round(-hy)}% 떨어졌다. 집값보다 대출이 많은 "깡통 주택" 걱정이 커진다.`, '집값 급락', applyFx(s, r, 'eco-0')); }
+  else if (al.homeCold && hy > -4) al.homeCold = false;
+}
 
 function applyFx(s, r, str) {
   const d = {};
@@ -735,7 +920,8 @@ function pickEvent(s, r) {
 // 분기마다 결정 이벤트 0~1개, 밀린 후속 사건이나 15% 확률로 1개 더
 function newQuarter(s, r) {
   s.q += 1;
-  s.pends = [];
+  // 외국발 충격 뒤의 협상 보고는 분기가 바뀌어도 그대로 온다
+  s.pends = (s.pends || []).filter(p => FOREIGN.some(f => f.id === p.id));
   if (s.q === 1 && !s.plan) planFixed(s, r);
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
@@ -752,8 +938,12 @@ function tick(s) {
   const r = rng(s);
   s.week += 1;
   // 지표 연동
+  if (!s.mk) s.mk = mkNew(r, s.sc);
+  market(s, r);
   drift(s);
   alarms(s, r);
+  mkAlarms(s, r);
+  maybeForeign(s, r);
   // 사소한 사건
   if (r() < 0.2) {
     const pool = MINOR.map((m, i) => i).filter(i => !s.minorUsed.slice(-14).includes(i));
@@ -821,6 +1011,7 @@ function choose(s, i) {
   let fx = c.fx, hd = c.hd, m = c.m, mood = null, pen = c.pen || 0;
   if (c.x) { const o = c.x(s, r); if (o) { fx = (o.fx !== undefined ? o.fx : fx); hd = o.hd || hd; m = o.m !== undefined ? o.m : m; mood = o.mood || null; pen += o.pen || 0; } }
   const d = applyFx(s, r, fx);
+  merge(d, mkShock(s, r, c.mk));
   const note = [leanAdj(s, r, c.lean, d), ripple(s, r, d)].filter(Boolean).join(' · ');
   if (!s.used.includes(e.id)) s.used.push(e.id);
   (s.picks ??= []).push({ id: e.id, c: i, q: s.q, x: !!c.x });
@@ -852,6 +1043,7 @@ function mood(s) {
   t -= Math.max(0, 30 - v.bud) * 0.6;                 // 나라 곳간이 비면 위기감이 민심을 덮친다
   for (const k of ['eco', 'wel', 'sec']) t -= Math.max(0, 25 - v[k]) * 0.5; // 무너진 분야 하나가 전체 평가를 끌어내린다
   t -= Math.max(0, h.cro - 50) * 0.25;                // 측근 구설
+  const mm = mkMood(s); t += mm.stk + mm.hom;           // 주가와 집값
   return Math.max(0, Math.min(100, t));
 }
 // 지지율은 순간적인 호재로 기준선보다 이만큼까지만 높아질 수 있다.
@@ -909,14 +1101,14 @@ function drift(s) {
 const ALARMS = [
   { f: 'downgrade', on: s => s.v.bud < 15, off: s => s.v.bud >= 30, fx: 'eco-1 sup-1', t: '국제 신용평가사가 한율의 국가신용등급을 한 단계 내렸다. 국채 금리가 급등했다.' },
   { f: 'recession', on: s => s.v.eco < 20, off: s => s.v.eco >= 35, fx: 'wel-1 bud-1 sup-1', t: '두 분기 연속 마이너스 성장. 경기 침체가 공식화되며 실업자가 쏟아진다.' },
-  { f: 'capital_flight', on: s => s.v.sec < 15, off: s => s.v.sec >= 30, fx: 'eco-1 sup-0', t: '접경 지역 긴장에 외국인 투자자들이 주식과 채권을 대거 팔아치웠다.' },
+  { f: 'capital_flight', on: s => s.v.sec < 15, off: s => s.v.sec >= 30, fx: 'eco-1 sup-0', mk: 'stk-2', t: '접경 지역 긴장에 외국인 투자자들이 주식과 채권을 대거 팔아치웠다.' },
   { f: 'welfare_gap', on: s => s.v.wel < 15, off: s => s.v.wel >= 30, fx: 'sup-1 asm-0', t: '생활고를 비관한 일가족 비극이 잇따르자 거리로 나온 시민들이 "정부는 어디 있나"를 외친다.' }
 ];
 function alarms(s, r) {
   const al = (s.al ??= {});
   for (const a of ALARMS) {
     if (al[a.f] && a.off(s)) al[a.f] = false;
-    else if (!al[a.f] && a.on(s)) { al[a.f] = true; feed(s, 'shock', a.t, '연쇄 위기', applyFx(s, r, a.fx)); }
+    else if (!al[a.f] && a.on(s)) { al[a.f] = true; feed(s, 'shock', a.t, '연쇄 위기', merge(applyFx(s, r, a.fx), mkShock(s, r, a.mk))); }
   }
 }
 // 결정의 결과가 지금 형편과 맞물려 덧붙는 효과
@@ -938,6 +1130,10 @@ function flowNotes(s, qd) {
   if (v.sec < 30) out.push('안보 불안에 해외 투자금이 빠져나간다');
   if (v.asm < 20) out.push('국회 마비로 민생 법안이 묶였다');
   if (h.cro > 60) out.push('측근 구설이 민심을 갉아먹는다');
+  const mm = mkMood(s);
+  if (mm.hom <= -2) out.unshift(mkChg(s, 'hom', 52) > 0 ? '치솟는 집값에 집 없는 사람들의 민심이 싸늘하다' : '떨어지는 집값에 집 가진 사람들이 불안해한다');
+  if (mm.stk <= -1.5) out.unshift('주가 하락에 개인 투자자들의 원성이 커진다');
+  else if (mm.stk >= 1.5) out.push('주가가 오르며 투자자들의 표정이 밝다');
   // 지지율이 움직였다면 그 까닭을 꼭 하나 붙인다
   let why = '';
   if ((qd.sup || 0) > 0) why = '국정 성적표가 지지율을 받쳐 올린다';
@@ -1130,4 +1326,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody };
