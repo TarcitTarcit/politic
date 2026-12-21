@@ -122,6 +122,35 @@ const EVENTS = [
       { l: '배당 늘리는 회사에 세금 혜택', fx: 'eco+1 bud-1', mk: 'stk+1', hd: '배당 늘리면 법인세 깎아 준다', m: '' },
       { l: '기업 자율에 맡긴다', fx: 'eco+1 sup-1', hd: '정부 "주주 정책은 기업이 알아서"', m: '' }
     ] },
+  // ---- 외국의 결정으로 증시가 흔들리고, 그 나라와 대화해야 하는 보고 (FOREIGN이 부른다) ----
+  { id: 'tariff_talks', t: '대서양연방 관세 폭탄', tag: '통상', crisis: true,
+    b: s => `대서양연방 클라인 대통령이 "한율이 무역에서 우리를 이용한다"며 한율산 자동차와 반도체에 25% 관세를 매기겠다고 예고했다. 율스피가 하루 만에 ${s.fdrop || 4}% 빠졌다. 시행까지 석 달, 협상 테이블을 어떻게 차릴지 정해야 한다.`,
+    ch: [
+      { l: '정상 통화로 담판, 현지 공장 투자 약속', fx: 'eco+1 bud-1 sup-0', mk: 'stk+2', hd: '"현지 투자 20조" 약속하고 관세 면제… "내줄 걸 다 줬다" 비판도', m: '관세 폭탄을 앞두고 정상끼리 담판을 지어 현지 투자를 약속하고 관세를 피했다' },
+      { l: '같은 수준의 보복 관세로 맞선다', fx: 'sup+1 eco-2 sec-1', mk: 'stk-1', hd: '한율도 보복 관세… "무역 전쟁" 우려에 증시 출렁', m: '대서양연방의 관세 위협에 보복 관세로 맞섰다' },
+      { l: '실무 협상과 국제기구 제소를 함께', fx: 'eco-1 sec+0', mk: 'stk+1', hd: '통상 장관 급파·국제기구 제소 병행… "장기전 대비"', m: '' }
+    ] },
+  { id: 'rating_talks', t: '신용평가사의 경고', tag: '금융', crisis: true,
+    b: s => `해외 대형 신용평가사가 "한율의 나랏빚이 너무 빨리 늘고 있다"며 신용등급 전망을 '부정적'으로 낮췄다. 외국인 투자자들이 주식을 팔아 율스피가 ${s.fdrop || 4}% 빠졌다. 평가사는 정부의 대답을 기다린다.`,
+    ch: [
+      { l: '나랏빚 상한을 법으로 정하겠다고 약속', fx: 'bud+2 wel-1 sup-1', mk: 'stk+1', hd: '정부 "나랏빚 상한 법제화"… 평가사 "긍정적" 복지 단체는 반발', m: '신용평가사의 경고에 나랏빚 상한을 법으로 묶겠다고 약속했다' },
+      { l: '경제팀이 직접 찾아가 설득', fx: 'eco+0 bud-0', mk: 'stk+1', hd: '부총리, 평가사 본사 찾아 "재정 건전" 설명', m: '' },
+      { l: '"평가가 틀렸다" 공개 반박', fx: 'sup+1 eco-1', mk: 'stk-1', hd: '대통령실 "한율 경제 모르는 평가"… 시장은 냉담', m: '신용평가사의 경고를 공개적으로 반박했다' }
+    ] },
+  { id: 'boycott_talks', t: '대륙국의 경제 보복', tag: '통상', crisis: true,
+    b: s => `한율이 동맹국의 미사일 방어 장비 배치를 허락하자, 대륙국이 한율 기업 제품 불매와 단체 관광 중단에 나섰다. 화장품, 여행, 유통 회사 주가가 폭락해 율스피가 ${s.fdrop || 4}% 빠졌다. 대륙국 주석은 "한율이 먼저 성의를 보이라"고 한다.`,
+    ch: [
+      { l: '특사를 보내 대화로 푼다', fx: 'eco+1 sec-1', mk: 'stk+1', hd: '대륙국에 특사 파견… "굴욕 외교" vs "실리 외교"', m: '대륙국의 경제 보복에 특사를 보내 대화로 실마리를 찾았다' },
+      { l: '동맹국과 함께 맞선다', fx: 'sec+1 eco-1', mk: 'stk-1', hd: '동맹국 "한율과 함께한다"… 보복은 장기화', m: '대륙국의 경제 보복에 동맹국과 손잡고 맞섰다' },
+      { l: '피해 기업 지원, 수출 시장 다변화', fx: 'bud-1 eco+0', hd: '피해 기업에 긴급 자금… "시장을 넓히자"', m: '' }
+    ] },
+  { id: 'fund_exit', t: '해외 큰손의 이탈', tag: '증시',
+    b: s => `세계 최대 규모의 해외 연기금이 "한율 회사들은 대주주만 챙긴다"며 한율 주식 비중을 절반으로 줄이겠다고 발표했다. 다른 해외 기관들도 따라 팔아 율스피가 ${s.fdrop || 4}% 빠졌다. 연기금 대표는 한율 정부와 만날 의향이 있다고 했다.`,
+    ch: [
+      { l: '대통령이 직접 투자 설명회를 연다', fx: 'eco+1 bud-0', mk: 'stk+1', hd: '대통령, 해외 투자자 앞에서 "한율에 투자하라"', m: '해외 투자자들 앞에서 직접 한율 증시를 세일즈했다' },
+      { l: '회사 운영을 투명하게 고치겠다고 약속', fx: 'asm-1 eco+0 leg+1', mk: 'stk+2', hd: '"대주주 마음대로 못 한다" 정부, 공시 제도 개편 약속… 재계 반발', m: '' },
+      { l: '"단기 투기 자본" 이라며 맞선다', fx: 'sup+1 med-1', mk: 'stk-1', hd: '정부 "해외 자본에 휘둘리지 않겠다"… 외국인 매도 이어져', m: '' }
+    ] },
   { id: 'market_crash', t: '증시 폭락, 개인 투자자 패닉', tag: '증시', crisis: true,
     b: s => `율스피가 석 달 새 ${Math.max(15, Math.round(-mkChg(s, 'stk', 13)))}% 넘게 빠졌다. 빚내서 투자한 사람들의 주식이 증권사에 강제로 팔려 나가고(반대매매), 국민연금 수익률도 곤두박질쳤다. "정부는 뭐 하냐"는 원성이 쏟아진다.`,
     ch: [
@@ -729,6 +758,31 @@ function market(s, r) {
   if (m.sh.length > 60) m.sh.shift();
   if (m.hh.length > 60) m.hh.shift();
 }
+// 외국의 결정으로 율스피가 빠지는 충격. 터지면 1~3주 뒤 그 나라(또는 기관)와 어떻게 대화할지 고르는 긴급 보고가 온다.
+const FOREIGN = [
+  { id: 'tariff_talks', mk: 'stk-2', sb: 'sec-', t: '대서양연방이 한율산 자동차·반도체에 25% 관세를 예고했다. 수출 기업 주가가 줄줄이 떨어졌다.' },
+  { id: 'rating_talks', mk: 'stk-1', sb: 'bud-', t: '해외 신용평가사가 한율 신용등급 전망을 "부정적"으로 낮췄다. 외국인 투자자들이 주식을 내다 판다.' },
+  { id: 'boycott_talks', mk: 'stk-2', sb: 'sec-', t: '대륙국이 한율 제품 불매와 단체 관광 중단에 나섰다. 화장품·여행 회사 주가가 폭락했다.' },
+  { id: 'fund_exit', mk: 'stk-1', sb: 'eco-', t: '해외 최대 연기금이 한율 주식 비중을 절반으로 줄이겠다고 발표했다. 다른 해외 기관들도 따라 판다.' }
+];
+function foreignShock(s, r, i) {
+  const f = FOREIGN[i], o = s.mk.stk;
+  const d = mkShock(s, r, f.mk);
+  // 기대감만이 아니라 지수 자체도 크게 한 번 꺾인다
+  s.mk.stk = Math.round(s.mk.stk * (1 - 0.02 - r() * 0.03));
+  s.fdrop = Math.max(3, Math.round((1 - s.mk.stk / o) * 100));
+  d.stk = -s.fdrop;
+  (s.fused ??= []).push(f.id);
+  feed(s, 'shock', f.t, '외국발 충격', d);
+  s.pends.push({ id: f.id, at: s.week + ri(r, 1, 3) });
+  s.pends.sort((a, b) => a.at - b.at);
+}
+function maybeForeign(s, r) {
+  if (s.week < 20 || s.q >= 20 || (s.fused || []).length >= 2 || s.pends.some(p => FOREIGN.some(f => f.id === p.id))) return;
+  if (r() >= 0.009) return;
+  const pool = FOREIGN.map((f, i) => i).filter(i => !(s.fused || []).includes(FOREIGN[i].id));
+  if (pool.length) foreignShock(s, r, pool[pickW(r, pool.map(i => snowball(s, FOREIGN[i].sb)))]);
+}
 // 시장이 크게 움직이면 국정 기록에 남기고, 필요하면 긴급 보고를 부른다
 function mkAlarms(s, r) {
   const m = s.mk, al = (s.al ??= {});
@@ -833,7 +887,8 @@ function pickEvent(s, r) {
 // 분기마다 결정 이벤트 0~1개, 밀린 후속 사건이나 15% 확률로 1개 더
 function newQuarter(s, r) {
   s.q += 1;
-  s.pends = [];
+  // 외국발 충격 뒤의 협상 보고는 분기가 바뀌어도 그대로 온다
+  s.pends = (s.pends || []).filter(p => FOREIGN.some(f => f.id === p.id));
   if (s.q === 1 && !s.plan) planFixed(s, r);
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
@@ -855,6 +910,7 @@ function tick(s) {
   drift(s);
   alarms(s, r);
   mkAlarms(s, r);
+  maybeForeign(s, r);
   // 사소한 사건
   if (r() < 0.2) {
     const pool = MINOR.map((m, i) => i).filter(i => !s.minorUsed.slice(-14).includes(i));
@@ -1098,7 +1154,7 @@ function hiddenSignals(s) {
 // ===== 결과 =====
 const GRADES = [
   // 기준선: 선택지 효과 배지(숨은 지표 점선 배지 포함)를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
-  ['S', 67.9, '교과서에 실린'], ['A', 64.9, '존경받는'], ['B', 61.1, '무난했던'],
+  ['S', 68.3, '교과서에 실린'], ['A', 65.4, '존경받는'], ['B', 61.7, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
 function score(s) {
@@ -1237,4 +1293,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mkChg, mkMood, MK_NAME, evBody, mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
+if (typeof module !== 'undefined') module.exports = { FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
