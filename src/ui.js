@@ -11,7 +11,28 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem('hanyul-presidents') || '[]'); } catch (e) { return []; } },
   add(x) { try { const a = store.get(); a.unshift(x); localStorage.setItem('hanyul-presidents', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
 };
-function save() { window.claude?.hot?.snapshot?.(() => ({ S, view, spd, held })); }
+// 진행 중인 판은 이 브라우저에 저장해 새로고침해도 이어진다 (window.claude.hot은 있으면 함께 쓴다)
+const GAME_KEY = 'unsu-game';
+let saveT = null;
+function saveNow() {
+  clearTimeout(saveT); saveT = null;
+  try { if (S && view !== 'start') localStorage.setItem(GAME_KEY, JSON.stringify({ S, view, spd, held })); else localStorage.removeItem(GAME_KEY); } catch (e) {}
+}
+function save() {
+  window.claude?.hot?.snapshot?.(() => ({ S, view, spd, held }));
+  // 시간이 흐를 때는 1초에 한 번만 쓰고, 화면이 바뀌거나 결정할 때는 바로 쓴다
+  if (S && S.phase === 'run' && view === 'game') { if (!saveT) saveT = setTimeout(saveNow, 1000); } else saveNow();
+}
+function loadSaved() { try { const d = JSON.parse(localStorage.getItem(GAME_KEY) || 'null'); return d && d.S && d.S.v ? d : null; } catch (e) { return null; } }
+addEventListener('pagehide', () => { if (saveT) saveNow(); });
+// 개발자 메뉴는 주소 끝에 ?dev 를 붙여 연 경우에만 보인다 (한 번 열면 이 브라우저에 기억, ?dev=0 으로 끔)
+const DEV = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('dev');
+    if (q !== null) { if (q === '0') localStorage.removeItem('unsu-dev'); else localStorage.setItem('unsu-dev', '1'); }
+    return localStorage.getItem('unsu-dev') === '1';
+  } catch (e) { return /[?&]dev(=1)?(&|$)/.test(location.search); }
+})();
 
 const START = new Date(2027, 4, 10);
 function dateOf(w) { const d = new Date(START); d.setDate(d.getDate() + w * 7); return d; }
@@ -194,7 +215,7 @@ function renderGame() {
           </dl>
         </div>
       </section>
-      <section class="box"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
+      <section class="box statbox"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
         <details><summary>지표는 무엇을 뜻하나요?</summary><p class="sm mu">지표는 서로 얽혀 있다. 지지율은 경제, 민생, 나라 살림 같은 성적표를 따라 움직이고, 나라 살림이나 경제가 무너지면 좋은 소식이 와도 크게 오르지 못한다. 나라 살림이 30 아래로 내려가면 빚 이자가 경제를 끌어내린다. 지지율이 석 달 동안 두 번 연속 5% 아래면 임기가 끝난다. 국회 관계와 지지율이 좋을수록 법안이 잘 통과된다. 오른쪽 아래 ? 버튼에 더 자세한 설명이 있다. 언론 관계, 측근 리스크, 역사적 유산은 숨어 있다가 퇴임 때 공개된다.</p></details>
       </section>
       <section class="box tword"><div class="bh"><h3>오늘의 정치 용어</h3><span class="mu sm" id="g-wc"></span></div><div id="g-word"></div></section>
@@ -362,6 +383,8 @@ function finishUp() {
     const d = new Date();
     store.add({ name: S.name, party: S.party, grade: S.result.grade, title: S.result.title, date: `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` });
   }
+  // 임기 마지막 알림이 등급 제목을 가리지 않게 걷어 낸다
+  $('toasts').innerHTML = '';
   view = 'end'; save(); render(); window.scrollTo({ top: 0 });
 }
 function percentile(t) { let i = 0; while (i < 100 && QUANT[i + 1] <= t) i++; return Math.max(1, 100 - i); }
@@ -378,7 +401,7 @@ function renderEnd() {
       <div>
         <p class="kicker">${esc(S.party)} · 제${20 + S.no}대 대통령 ${esc(S.name)} · ${S.over === 'impeached' ? '탄핵으로 임기 중단' : S.over ? '임기 중 사임' : '임기 만료'}</p>
         <h1>${esc(R.title)}</h1>
-        <p class="rank">무작위로 국정을 운영한 대통령 2만 명 중 <b>상위 ${top}%</b> · 종합 ${R.score.total}점</p>
+        <p class="rank">효과를 보고 고르기도, 감으로 고르기도 한 가상 대통령들 중 <b>상위 ${top}%</b> · 종합 ${R.score.total}점</p>
       </div>
     </div>
     <div class="story">${R.summary.map(t => `<p>${esc(t)}</p>`).join('')}</div>
@@ -653,7 +676,8 @@ function renderDev() {
   <p class="note">결정 창이 떠 있는 동안에는 새 결정 이벤트를 띄울 수 없다.</p>`;
 }
 function devAfter() { const a = $('dev-minor').value, b = $('dev-ev').value; save(); update(); renderDev(); $('dev-minor').value = a; $('dev-ev').value = b; }
-$('devbtn').onclick = () => { const d = $('dev'); if (d.hidden) { renderDev(); d.hidden = false; } else d.hidden = true; };
+if (!DEV) $('devbtn').remove();
+else $('devbtn').onclick = () => { const d = $('dev'); if (d.hidden) { renderDev(); d.hidden = false; } else d.hidden = true; };
 $('dev').addEventListener('input', e => {
   const k = e.target.dataset.dk; if (!k || !S) return;
   (k in S.v ? S.v : S.h)[k] = +e.target.value; $('dv-' + k).textContent = e.target.value;
@@ -677,6 +701,7 @@ app.addEventListener('click', e => {
   if (e.target.closest('#ev-resume')) { held = false; save(); update(); }
 });
 function boot(d) {
+  if (!(d && d.S)) d = loadSaved();
   if (d && d.S) { S = d.S; view = d.view || 'game'; spd = d.spd || 1; held = !!d.held; }
   render();
 }
