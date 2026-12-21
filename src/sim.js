@@ -1,12 +1,14 @@
 // 밸런스 시뮬레이터: node src/sim.js [판 수]
 // 세 가지 플레이어로 등급 분포를 재고, '상위 n%' 표시에 쓰는 quant.json을 '대충 하는 플레이어' 기준으로 다시 쓴다.
 //  - random: 아무거나 누른다
-//  - badge : 선택지 효과 배지(보이는 지표만)를 보고 가장 좋은 쪽을 고른다
+//  - badge : 선택지 효과 배지를 보고 가장 좋은 쪽을 고른다. 숨은 지표·결단력·감점 점선 배지는 방향만 보이므로 한 개에 2점쯤으로 친다
 //  - casual: 60%는 badge처럼, 40%는 아무거나 고른다
 const G = require('./engine.js');
 const N = +process.argv[2] || 10000;
 const MID = [1.5, 4.5, 9.5, 15.5]; // ui.js FX_MID와 같은 값
-const seen = fx => G.parseFx(fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] : 0), 0);
+const HINT = 2;
+const seen = c => G.parseFx(c.fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] : (k === 'cro' ? -s : s) * HINT), 0)
+  - (c.ev ? HINT : 0) - (c.pen ? HINT : 0);
 const best = list => { const v = list.map(seen); return v.indexOf(Math.max(...v)); };
 
 function play(mode, i) {
@@ -18,7 +20,7 @@ function play(mode, i) {
     if (s.phase === 'event') {
       const ch = G.EV[s.cur].ch;
       const smart = mode === 'badge' || (mode === 'casual' && r() < 0.6);
-      G.choose(s, smart ? best(ch.map(c => c.fx)) : Math.floor(r() * ch.length));
+      G.choose(s, smart ? best(ch) : Math.floor(r() * ch.length));
       continue;
     }
     if (mode === 'random') {
@@ -26,8 +28,8 @@ function play(mode, i) {
       if (s.week % 52 === 0) s.focus = ['eco', 'wel', 'sec', 'asm'][Math.floor(r() * 4)];
     } else {
       if (s.week % 4 === 0) {
-        const ok = G.POLICIES.filter(p => (s.cd[p.id] || 0) <= s.week && (!p.bill || G.passChance(s) > 0.45) && seen(p.fx) > 0);
-        if (ok.length) G.propose(s, ok[best(ok.map(p => p.fx))].id);
+        const ok = G.POLICIES.filter(p => (s.cd[p.id] || 0) <= s.week && (!p.bill || G.passChance(s) > 0.45) && seen(p) > 0);
+        if (ok.length) G.propose(s, ok[best(ok)].id);
       }
       if (s.week % 13 === 0) s.focus = ['eco', 'wel', 'sec', 'asm'].sort((a, b) => s.v[a] - s.v[b])[0];
     }

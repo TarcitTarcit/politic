@@ -5,6 +5,19 @@ const STATS = [
 ];
 const HIDDEN = [['med', '언론 관계'], ['cro', '측근 리스크'], ['leg', '역사적 유산']];
 const VIS = STATS.map(s => s[0]);
+// 숨은 지표는 숫자 대신 분위기 말로만 알려 준다 (낮은 쪽부터). 측근 리스크는 높을수록 나쁘다.
+const HINTS = {
+  med: { at: [30, 45, 60], w: ['적대적', '싸늘함', '무난함', '우호적'], bad: [1, 1, 0, 0],
+    say: ['주요 언론 대부분이 대통령실과 등을 졌다는 말이 나온다.', '기자들 사이에 "대통령실과 말이 안 통한다"는 불만이 돈다.', '언론과의 관계가 그럭저럭 굴러간다는 평이다.', '대통령실 브리핑에 기자들이 호의적이라는 말이 나온다.'] },
+  cro: { at: [35, 50], w: ['잠잠함', '소문이 돈다', '구설이 끊이지 않음'], bad: [0, 1, 1],
+    say: ['측근을 둘러싼 소문이 잠잠해졌다.', '정가에 "대통령 측근이 실세 노릇을 한다"는 소문이 돈다.', '측근 구설이 끊이지 않는다. 이대로면 큰 사고가 터질 수 있다.'] },
+  leg: { at: [40, 55, 70], w: ['아직 흐릿함', '조금씩 쌓이는 중', '뚜렷함', '교과서감'], bad: [1, 0, 0, 0],
+    say: ['"아직 이 정부를 대표할 업적이 안 보인다"는 칼럼이 실렸다.', '학자들 사이에서 이 정부가 남길 발자취를 눈여겨보는 사람이 생겼다.', '"훗날 교과서에 실릴 결정들"이라는 평가가 나오기 시작했다.', '역사학자들이 벌써 이 정부를 연구 대상으로 꼽는다.'] }
+};
+// 위 문장이 맞지 않는 방향으로 바뀔 때(예: 유산이 '뚜렷함'에서 '조금씩 쌓이는 중'으로 내려올 때) 쓰는 말
+const HINT_WORSE = { med: '언론의 시선이 예전보다 차가워졌다.', cro: '측근을 둘러싼 소문이 다시 고개를 든다.', leg: '"개혁의 동력이 떨어졌다"는 평가가 나온다.' };
+const HINT_BETTER = { med: '언론과의 냉기가 조금 풀렸다.', cro: '측근 구설이 한풀 꺾였다.', leg: '이 정부의 발자취를 다시 보는 평가가 나온다.' };
+function hintLv(k, v) { return HINTS[k].at.filter(x => v >= x).length; }
 
 const SCENARIOS = [
   { t: '경기 침체 한가운데', d: '성장률 0%대, 청년 실업이 역대 최고다.', fx: { eco: -15, wel: -6 } },
@@ -137,7 +150,7 @@ const EVENTS = [
     ch: [
       { l: '강력 대응, 연합훈련 확대', fx: 'sec+1 eco-0', lean: 'c', chain: ['border_clash', 2, 0.5], hd: '"도발엔 대가" 연합훈련 대폭 확대', m: '북율의 미사일 도발에 연합훈련 확대로 강하게 맞섰다' },
       { l: '대화 제의, 특사 파견', fx: 'sec-0 eco+1', lean: 'p', chain: ['summit', 2, 1], hd: '도발 직후 대북 특사 파견 제안', m: '미사일 도발 직후 오히려 대화의 손을 내밀었다' },
-      { l: '절제된 규탄 성명', fx: 'eco+0 sec-0', ev: true, hd: '정부 "깊은 유감" 성명', m: '미사일 도발에 절제된 성명으로 대응했다' }
+      { l: '절제된 규탄 성명', fx: 'eco+0 asm+0 sec-0', ev: true, hd: '정부 "깊은 유감" 성명', m: '미사일 도발에 절제된 성명으로 대응했다' }
     ] },
   { id: 'alliance', q: 11, t: '동맹국 방위비 5배 요구', tag: '외교',
     b: '대서양연방 대통령이 "무임승차는 끝났다"며 주둔군 분담금을 5배로 올리지 않으면 병력을 감축하겠다고 했다.',
@@ -631,6 +644,7 @@ function begin(s, name, party, tone) {
   applyFx(s, r, TONES[tone].fx);
   s.v0 = { ...s.v };
   s.phase = 'run';
+  s.hb = Object.fromEntries(HIDDEN.map(([k]) => [k, hintLv(k, s.h[k])]));
   feed(s, 'sys', `제${20 + (s.no || 1)}대 대통령 취임`, `${party} 소속 · ${TONES[tone].l}의 취임사 · 지지율 ${s.v.sup}%`);
   newQuarter(s, r);
 }
@@ -776,6 +790,7 @@ function choose(s, i) {
   const d = applyFx(s, r, fx);
   const note = [leanAdj(s, r, c.lean, d), ripple(s, r, d)].filter(Boolean).join(' · ');
   if (!s.used.includes(e.id)) s.used.push(e.id);
+  (s.picks ??= []).push({ id: e.id, c: i, q: s.q, x: !!c.x });
   (c.fl || []).forEach(f => s.f[f] = true);
   if (c.ev) s.evasive += 1;
   s.decisions += 1;
@@ -912,6 +927,7 @@ function quarterEnd(s, r) {
   s.qd = {};
   const notes = flowNotes(s, qd);
   if (notes.length && VIS.some(k => qd[k])) feed(s, 'flow', '석 달 동안의 국정 흐름', notes.join(' · '), qd);
+  hiddenSignals(s);
   s.hist.push({ ...v });
   if (v.sup < 5) s.low += 1; else s.low = 0;
   if (s.low >= 2) s.over = 'collapse';
@@ -923,11 +939,26 @@ function quarterEnd(s, r) {
   newQuarter(s, r);
 }
 
+// 숨은 지표의 분위기가 바뀌면 국정 기록에 소문처럼 한 줄 남긴다 (숫자는 퇴임 때 공개)
+function hiddenSignals(s) {
+  const hb = (s.hb ??= {});
+  for (const [k, n] of HIDDEN) {
+    const lv = hintLv(k, s.h[k]);
+    if (hb[k] === undefined) { hb[k] = lv; continue; }
+    const H = HINTS[k];
+    // 경계선 근처에서 오락가락하지 않게 2점 여유를 둔다
+    if (lv === hb[k] || (lv > hb[k] ? s.h[k] < H.at[lv - 1] + 2 : s.h[k] >= H.at[hb[k] - 1] - 2)) continue;
+    const worse = k === 'cro' ? lv > hb[k] : lv < hb[k];
+    hb[k] = lv;
+    const t = worse === !!H.bad[lv] ? H.say[lv] : (worse ? HINT_WORSE : HINT_BETTER)[k];
+    feed(s, worse ? 'hint-bad' : 'hint', t, `숨은 기류 · ${n}: ${H.w[lv]}`);
+  }
+}
 
 // ===== 결과 =====
 const GRADES = [
-  // 기준선: 선택지 효과 배지를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
-  ['S', 67, '교과서에 실린'], ['A', 63.9, '존경받는'], ['B', 60.7, '무난했던'],
+  // 기준선: 선택지 효과 배지(숨은 지표 점선 배지 포함)를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
+  ['S', 68.3, '교과서에 실린'], ['A', 65.1, '존경받는'], ['B', 61.6, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
 function score(s) {
@@ -950,6 +981,85 @@ function finish(s) {
   if (s.over === 'collapse') noun = '민심을 잃은 대통령';
   const title = g.at(2) + ' ' + noun;
   return { grade: g.at(0), title, score: sc, summary: summarize(s, title) };
+}
+
+// ===== 퇴임 조언: 무엇이 등급을 바꿨을까 =====
+// 점수 공식(score)을 거꾸로 따져 본 어림값이다. 효과 폭은 가운데 값으로 셈하고, 운과 연쇄 사건은 뺀다.
+const MIDV = [1.5, 4.5, 9.5, 15.5];
+function fxSum(s, c) {
+  const a = {};
+  for (const { k, s: sg, lv } of parseFx(c.fx || '')) a[k] = (a[k] || 0) + sg * MIDV[lv];
+  if (c.lean) a.sup = (a.sup || 0) + (c.lean === s.lean ? 3 : -2);
+  return a;
+}
+function choiceValue(s, e, c, q) {
+  const a = fxSum(s, c);
+  const vis = VIS.reduce((t, k) => t + (a[k] || 0), 0);
+  // 보이는 지표 변화는 남은 임기 동안 평균에 일부 남는다 (지표끼리 끌어당기며 조금씩 되돌아간다)
+  let v = 0.25 * vis / VIS.length * Math.max(1, 21 - q) / 20 * 0.6;
+  v += 0.2 * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
+  if (e.crisis) v += 0.15 * Math.max(0, Math.min(100, 50 + vis * 2.5)) / Math.max(1, s.crisis.length);
+  if (c.ev) v -= 2.2;
+  v -= (c.pen || 0) + ((c.fl || []).includes('broken_promise') ? 3 : 0);
+  return v;
+}
+// a 대신 b를 골랐다면 무엇이 오르고 무엇이 내렸을까
+function tradeOf(s, a, b) {
+  const A = fxSum(s, a), B = fxSum(s, b), up = [], dn = [];
+  for (const [k, n] of [...STATS, ...HIDDEN]) {
+    const d = (B[k] || 0) - (A[k] || 0);
+    if (Math.abs(d) < 1) continue;
+    const good = k === 'cro' ? d < 0 : d > 0;
+    (good ? up : dn).push(k === 'cro' ? (d < 0 ? '측근 리스크 줄어듦' : '측근 리스크 늘어남') : n);
+  }
+  if (a.ev && !b.ev) up.push('결단력');
+  if (b.ev && !a.ev) dn.push('결단력');
+  return { up, dn };
+}
+function advice(s) {
+  const R = s.result || finish(s), P = R.score.parts, tot = R.score.total, r1 = x => Math.round(x * 10) / 10;
+  const out = { next: null, gap: null, over: s.over, moves: [], tips: [] };
+  if (!s.over) {
+    const gi = GRADES.findIndex(g => g[0] === R.grade);
+    if (gi > 0) { out.next = GRADES[gi - 1][0]; out.gap = r1(GRADES[gi - 1][1] - tot); }
+  }
+  // 1) 다르게 골랐다면 점수가 가장 많이 달라졌을 결정 3개
+  for (const p of s.picks || []) {
+    const e = EV[p.id], c = e && e.ch[p.c];
+    if (!c || p.x) continue;
+    const mine = choiceValue(s, e, c, p.q);
+    let best = null;
+    e.ch.forEach((o, j) => {
+      if (j === p.c || o.x) return;
+      const g = choiceValue(s, e, o, p.q) - mine;
+      if (!best || g > best.g) best = { j, g };
+    });
+    if (best && best.g >= 0.4) out.moves.push({ q: p.q, t: e.t, mine: c.l, alt: e.ch[best.j].l, pts: r1(best.g), ...tradeOf(s, c, e.ch[best.j]) });
+  }
+  out.moves.sort((a, b) => b.pts - a.pts);
+  out.moves = out.moves.slice(0, 3);
+  // 2) 점수 항목별로 본 약점
+  const tips = out.tips;
+  if (s.over === 'impeached') tips.push({ t: '지지율이 15% 아래, 국회 관계가 30 아래로 함께 떨어지면 탄핵소추안이 올라온다. 둘 중 하나만 지켜도 버틸 수 있다.' });
+  if (s.over === 'collapse') tips.push({ t: '지지율이 석 달 동안 두 번 연속 5% 아래면 물러나야 한다. 지지율은 경제·민생·나라 살림 성적표를 따라가니, 무너진 분야부터 살려야 한다.' });
+  if (s.evasive) tips.push({ pts: r1(0.1 * (100 - P.resolve)), t: `결정을 미루거나 피한 것이 ${s.evasive}번이다. 한 번 피할 때마다 결단력 점수가 22점씩, 종합 점수가 2.2점씩 깎인다.` });
+  const pens = (s.picks || []).map(p => [EV[p.id], EV[p.id] && EV[p.id].ch[p.c]]).filter(([, c]) => c && c.pen).map(([e, c]) => `${e.t}에서 '${c.l}'(−${c.pen})`);
+  if (s.f.broken_promise) pens.push('핵심 공약 철회(−3)');
+  if (pens.length) tips.push({ pts: r1(P.pen), t: `감점 ${P.pen}점: ${pens.join(', ')}. 피하고 싶은 숙제일수록 미루면 감점이 붙는다.` });
+  if (P.leg < 55) tips.push({ pts: r1(0.2 * (55 - P.leg)), t: `역사적 유산이 ${P.leg}이다. 점수의 20%를 차지해, 10 오르면 종합 점수가 2점 오른다. 당장 인기는 깎여도 오래 남는 결정에서 쌓인다.` });
+  if (s.crisis.length && P.crisis < 50) tips.push({ pts: r1(0.15 * (50 - P.crisis)), t: `위기 사건 ${s.crisis.length}번의 대응 점수가 평균 ${Math.round(P.crisis)}점이다. 위기 때 보이는 지표가 깎인 만큼 위기 대응 점수(15%)가 내려간다.` });
+  if (P.final < 40 && !s.over) tips.push({ pts: r1(0.2 * (40 - P.final)), t: `퇴임 지지율 ${P.final}%. 4년 차부터 피로감이 쌓이니, 임기 마지막 해를 위해 지표를 미리 끌어올려 두는 편이 좋다.` });
+  if (s.hist.length) {
+    const avg = k => s.hist.reduce((a, x) => a + x[k], 0) / s.hist.length;
+    const [k, n] = STATS.slice().sort((a, b) => avg(a[0]) - avg(b[0]))[0];
+    const pr = PRIORITIES.find(x => x[0] === k);
+    const how = pr ? `국정 기조를 '${pr[1]}'로 두면 석 달마다 조금씩 오른다.` : k === 'bud' ? '돈을 쓰는 선택이 쌓이면 나라 살림이 먼저 바닥난다.' : '지지율은 경제·민생 성적표를 따라간다.';
+    if (avg(k) < 45) tips.push({ t: `임기 내내 ${josa(n, '이가')} 평균 ${Math.round(avg(k))}로 가장 약했다. ${how}` });
+  }
+  if (s.h.cro >= 50) tips.push({ t: `측근 리스크가 ${s.h.cro}였다. 50을 넘으면 넘는 만큼 민심이 깎이고, 측근 비리 사건이 잘 터진다.` });
+  if (s.h.med < 40) tips.push({ t: `언론 관계가 ${s.h.med}였다. 언론 관계가 나쁘면 민심 기준선이 함께 내려가 지지율이 오르기 어렵다.` });
+  out.tips = tips.slice(0, 4);
+  return out;
 }
 
 function josa(w, pair) { // pair: '은는' '을를' '이가' '으로로'
@@ -987,4 +1097,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES };
