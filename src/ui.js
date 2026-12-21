@@ -363,6 +363,7 @@ function renderModal() {
   const ts = termsIn([e.t, e.b, ...e.ch.map(c => c.l)].join(' '));
   m.innerHTML = `<article class="ev" role="dialog" aria-modal="true" aria-labelledby="ev-t">
     <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><span class="evbtns"><button class="evgloss" data-open-gloss title="모르는 단어를 단어장에서 찾아본다" aria-label="단어장에서 단어 찾기"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></span></div>
+    ${(sc => sc ? `<div class="evart">${sceneBox(sc)}</div>` : '')(evScene(S.cur))}
     <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${linkTerms(esc(e.b))}</p>
     ${ts.length ? `<details class="evterms"><summary>이 보고에 나온 정치 용어 ${ts.length}개</summary><ul>${ts.map(i => `<li>${termBtn(i, GW[i].w)} ${firstSentence(GW[i].d)}</li>`).join('')}</ul></details>` : ''}
     ${voicesBox(S.cur)}
