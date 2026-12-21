@@ -40,7 +40,10 @@ function ym(w) { const d = dateOf(w); return `${d.getFullYear()}년 ${d.getMonth
 function monthOfTerm(w) { return Math.min(60, Math.floor(w * 7 / 30.44) + 1); }
 function setHTML(id, h) { const e = $(id); if (e && e.__h !== h) { e.innerHTML = h; e.__h = h; } }
 function chips(d) {
-  return Object.entries(d || {}).filter(([k, n]) => n && VIS.includes(k)).map(([k, n]) => `<span class="chip ${n > 0 ? 'up' : 'dn'}">${NAMES[k]} ${n > 0 ? '+' : ''}${n}</span>`).join('');
+  const vis = Object.entries(d || {}).filter(([k, n]) => n && VIS.includes(k)).map(([k, n]) => `<span class="chip ${n > 0 ? 'up' : 'dn'}">${NAMES[k]} ${n > 0 ? '+' : ''}${n}</span>`);
+  // 주가·집값은 좋고 나쁨을 가르지 않고 회색 칩에 % 변화만 적는다
+  const mk = Object.entries(d || {}).filter(([k, n]) => n && MK_NAME[k]).map(([k, n]) => `<span class="chip mkc">${MK_NAME[k]} ${n > 0 ? '▲' : '▼'}${Math.abs(n).toFixed(1)}%</span>`);
+  return vis.concat(mk).join('');
 }
 // 선택지 버튼에 붙는 예상 효과: 오르면 파랑, 내리면 빨강 (국정 기록의 수치 칩과 같은 색), 운에 따라 갈리면 노랑
 // 화살표 개수는 폭(1~2 · 3~7 · 8 이상)을 뜻한다. 숨은 지표는 점선 배지로 방향만 알려 준다.
@@ -105,6 +108,12 @@ function fxArrows(c) {
     if (sg.size > 1) { hid.push(hb('m', H_SHORT[k], '', `숨은 지표 ${n}: 운에 따라 오르거나 내림`)); continue; }
     const up = sg.has(1), good = k === 'cro' ? !up : up;
     hid.push(hb(good ? 'u' : 'd', H_SHORT[k], up ? 'u' : 'd', `숨은 지표 ${n} ${up ? '오름' : '내림'} (폭은 퇴임 때 공개)`));
+  }
+  // 주가·집값: 회색 배지에 방향만. 집값은 오르든 내리든 너무 크게 움직이면 민심이 나빠진다
+  for (const { k, s: sg, lv } of parseFx(c.mk || '')) {
+    const dir = sg > 0 ? 'u' : 'd', n = lv >= 2 ? 2 : 1;
+    const say = `${MK_NAME[k]} ${lv >= 2 ? '크게 ' : ''}${sg > 0 ? '오름' : '내림'}`;
+    hid.push(`<span class="fb mkb" title="${say}"><span class="fn">${k === 'stk' ? '주가' : '집값'}</span><span class="far" aria-hidden="true">${FX_ARROW[dir].repeat(n)}</span><span class="sr">${say}</span></span>`);
   }
   if (c.ev) hid.push(hb('d', '결단력', 'd', '결정을 피하는 선택: 결단력 점수가 깎인다'));
   if (c.pen) hid.push(hb('d', `감점 ${c.pen}`, '', `최종 점수에서 ${c.pen}점을 뺀다`));
@@ -235,6 +244,7 @@ function renderGame() {
       <section class="box statbox"><div class="bh"><h3>국정 지표</h3><span class="mu sm">0~100</span></div><div id="g-bars"></div>
         <details><summary>지표는 무엇을 뜻하나요?</summary><p class="sm mu">지표는 서로 얽혀 있다. 지지율은 경제, 민생, 나라 살림 같은 성적표를 따라 움직이고, 나라 살림이나 경제가 무너지면 좋은 소식이 와도 크게 오르지 못한다. 나라 살림이 30 아래로 내려가면 빚 이자가 경제를 끌어내린다. 지지율이 석 달 동안 두 번 연속 5% 아래면 임기가 끝난다. 국회 관계와 지지율이 좋을수록 법안이 잘 통과된다. 오른쪽 아래 ? 버튼에 더 자세한 설명이 있다. 언론 관계, 측근 리스크, 역사적 유산은 숫자가 숨어 있다가 퇴임 때 공개된다. 그 사이에는 아래 '숨은 기류'와 선택지의 점선 표로 분위기만 짐작할 수 있다.</p></details>
       </section>
+      <section class="box mkbox"><div class="bh"><h3>시장</h3><span class="mu sm">지지율에도 번진다</span></div><div id="g-mk"></div></section>
       <section class="box"><div class="bh"><h3>숨은 기류</h3><span class="mu sm">숫자는 퇴임 때 공개</span></div><ul class="hint" id="g-hint"></ul></section>
       <section class="box tword"><div class="bh"><h3>오늘의 정치 용어</h3><span class="mu sm" id="g-wc"></span></div><div id="g-word"></div></section>
     </aside>
@@ -260,6 +270,24 @@ function renderGame() {
   update();
 }
 
+// 시장 칸: 율스피(석 달 변화)와 서경 집값(1년 변화), 그리고 지금 지지율 기준선에 주는 영향
+function spark(a, cls) {
+  const W = 120, H = 30, lo = Math.min(...a), hi = Math.max(...a), sp = hi - lo || 1;
+  const d = a.map((v, i) => `${i ? 'L' : 'M'}${(i * W / Math.max(1, a.length - 1)).toFixed(1)} ${(H - 3 - (v - lo) / sp * (H - 6)).toFixed(1)}`).join('');
+  return `<svg class="spk ${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+function mkBox() {
+  const m = S.mk; if (!m) return '';
+  const mm = mkMood(S), pc = x => `${x >= 0 ? '▲' : '▼'}${Math.abs(x).toFixed(1)}%`;
+  const eff = x => Math.abs(x) < 0.5 ? '<span class="mu">영향 거의 없음</span>' : `<b class="${x > 0 ? 'up' : 'dn'}">지지율 ${x > 0 ? '+' : ''}${x.toFixed(1)}</b>`;
+  const st = mkChg(S, 'stk', 13), hy = mkChg(S, 'hom', 52), wk = mkChg(S, 'stk', 1);
+  return `<div class="mkr"><div><span class="mkn">${linkTerms('율스피')}</span><b class="mkv">${m.stk.toLocaleString('en-US')}</b><span class="mkd ${wk >= 0 ? 'up' : 'dn'}">${pc(wk)}</span></div>${spark(m.sh.slice(-53), 'stk')}
+    <p class="sm">석 달 새 <b>${pc(st)}</b> · ${eff(mm.stk)}</p></div>
+  <div class="mkr"><div><span class="mkn">서경 ${linkTerms('집값')}</span><b class="mkv">${m.hom.toFixed(1)}</b><span class="mu sm">취임 때 100</span></div>${spark(m.hh.slice(-53), 'hom')}
+    <p class="sm">1년 새 <b>${pc(hy)}</b> · ${eff(mm.hom)}</p></div>
+  <details><summary>주가와 집값은 지지율과 어떻게 이어지나요?</summary><p class="sm mu">율스피는 한율의 가상 종합주가지수다. 경기가 좋고 안보가 안정되면 오르고, 결정과 사건에 따라 출렁인다. 석 달 새 주가가 오르면 지지율이 조금 받쳐지고, 크게 빠지면 개인 투자자들의 원성으로 더 크게 깎인다. 집값은 1년에 4% 넘게 오르면 집 없는 사람들이, 6% 넘게 떨어지면 집 가진 사람들이 등을 돌린다. 선택지의 회색 '주가' '집값' 표는 시장이 움직일 방향이다.</p></details>`;
+}
+
 const FOCUS_D = { eco: '석 달마다 경제 +2, 나라 살림 -1', wel: '석 달마다 민생·복지 +2, 나라 살림 -1', sec: '석 달마다 안보·외교 +2, 나라 살림 -1', asm: '석 달마다 국회 관계 +2' };
 function rel(v, words) { return v >= 60 ? words[0] : v >= 40 ? words[1] : v >= 25 ? words[2] : words[3]; }
 
@@ -275,6 +303,7 @@ function update() {
   $('c-ff').classList.toggle('on', ff && running);
   $('c-auto').classList.toggle('on', auto);
   updBars();
+  setHTML('g-mk', mkBox());
   setHTML('g-hint', HIDDEN.map(([k, n]) => {
     const H = HINTS[k], lv = S.hb && S.hb[k] !== undefined ? S.hb[k] : hintLv(k, S.h[k]);
     return `<li class="${H.bad[lv] ? 'bad' : 'ok'}"><span>${n}</span><b>${H.w[lv]}</b></li>`;
@@ -360,10 +389,11 @@ function renderModal() {
   if (m.__id === key) return;
   m.__id = key;
   const e = EV[S.cur];
-  const ts = termsIn([e.t, e.b, ...e.ch.map(c => c.l)].join(' '));
+  const body = evBody(e, S);
+  const ts = termsIn([e.t, body, ...e.ch.map(c => c.l)].join(' '));
   m.innerHTML = `<article class="ev" role="dialog" aria-modal="true" aria-labelledby="ev-t">
     <div class="bhead"><span class="tag">${esc(e.tag || '보고')}</span><span class="mu sm">대통령 긴급 보고 · ${ym(S.week)}</span><span class="evbtns"><button class="evgloss" data-open-gloss title="모르는 단어를 단어장에서 찾아본다" aria-label="단어장에서 단어 찾기"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button><button class="hold" id="ev-hold" title="창을 잠시 치운다. 시간은 계속 멈춰 있다.">보류</button></span></div>
-    <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${linkTerms(esc(e.b))}</p>
+    <h2 id="ev-t">${esc(e.t)}</h2><p class="body">${linkTerms(esc(body))}</p>
     ${ts.length ? `<details class="evterms"><summary>이 보고에 나온 정치 용어 ${ts.length}개</summary><ul>${ts.map(i => `<li>${termBtn(i, GW[i].w)} ${firstSentence(GW[i].d)}</li>`).join('')}</ul></details>` : ''}
     ${voicesBox(S.cur)}
     <div class="choices">${e.ch.map((c, i) => `<button class="choice" data-c="${i}"><span class="cl">${esc(c.l)}</span>${fxArrows(c)}${reactLine(S.cur, i, c)}</button>`).join('')}</div>
@@ -481,7 +511,8 @@ function renderEnd() {
     <div class="endgrid">
       <div><h3>지지율 추이</h3>${chart()}</div>
       <div><h3>점수 구성</h3>${parts}${P.pen ? `<p class="mu sm">감점 ${P.pen}점 (개혁 회피·공약 파기)</p>` : ''}
-        <h3>숨은 지표</h3><ul class="hid">${HIDDEN.map(([k, n]) => `<li><span>${n}</span><b>${S.h[k]}</b></li>`).join('')}</ul></div>
+        <h3>숨은 지표</h3><ul class="hid">${HIDDEN.map(([k, n]) => `<li><span>${n}</span><b>${S.h[k]}</b></li>`).join('')}</ul>
+        ${S.mk ? `<h3>임기 중 시장</h3><ul class="hid"><li><span>율스피</span><b>${S.mk.stk.toLocaleString('en-US')}</b><small class="mu">취임 때 ${S.mk.s0.toLocaleString('en-US')} · ${S.mk.stk >= S.mk.s0 ? '+' : ''}${Math.round((S.mk.stk / S.mk.s0 - 1) * 100)}%</small></li><li><span>서경 집값</span><b>${S.mk.hom.toFixed(1)}</b><small class="mu">취임 때 100 · ${S.mk.hom >= 100 ? '+' : ''}${Math.round(S.mk.hom - 100)}%</small></li></ul>` : ''}</div>
     </div>
   </section>`;
   $('again').onclick = $('again2').onclick = () => { S = null; view = 'start'; save(); render(); };
@@ -525,8 +556,9 @@ const HELP = `
 <li><b>5년이 지나면 평가를 받는다.</b> S부터 F까지 등급, 별칭, 임기 요약문이 나온다. 지지율이 바닥을 치거나 탄핵되면 일찍 끝난다.</li>
 </ol></section>
 <section id="h-stat"><h3>지표</h3><dl>
-${T('지지율', '국민 중 대통령이 일을 잘한다고 보는 사람의 비율이다.', '경제(30%), 민생(27%), 나라 살림(15%), 안보(12%), 언론 관계, 국회 관계를 합친 성적표를 향해 움직인다. 취임 첫해에는 기대감이 얹히고, 4년 차부터는 피로감이 쌓인다. 나라 살림·경제·민생 중 하나라도 무너지면 지지율에 천장이 생긴다. 석 달 동안 두 번 연속 5% 아래로 떨어지면 물러나야 한다.')}
-${T('경제', '일자리, 성장, 주가처럼 나라 경기가 얼마나 좋은지를 합친 점수다.', '나라 살림이 바닥나거나 안보가 불안하거나 국회가 마비되면 저절로 깎인다.')}
+${T('지지율', '국민 중 대통령이 일을 잘한다고 보는 사람의 비율이다.', '경제(30%), 민생(27%), 나라 살림(15%), 안보(12%), 언론 관계, 국회 관계를 합친 성적표를 향해 움직인다. 주가가 석 달 새 오르거나 빠지면, 집값이 1년 새 크게 오르거나 떨어지면 성적표가 따라 오르내린다. 취임 첫해에는 기대감이 얹히고, 4년 차부터는 피로감이 쌓인다. 나라 살림·경제·민생 중 하나라도 무너지면 지지율에 천장이 생긴다. 석 달 동안 두 번 연속 5% 아래로 떨어지면 물러나야 한다.')}
+${T('경제', '일자리, 성장, 수출처럼 나라 경기가 얼마나 좋은지를 합친 점수다.', '나라 살림이 바닥나거나 안보가 불안하거나 국회가 마비되면 저절로 깎인다. 경제가 좋으면 주가와 집값도 오르는 편이다.')}
+${T('율스피·서경 집값', '율스피는 한율 증시 전체의 주가를 묶은 가상 주가지수다. 서경 집값은 수도 서경의 아파트값을 취임 때 100으로 놓고 잰 지수다.', '왼쪽 "시장" 칸에 나온다. 주가가 석 달 새 크게 빠지면 지지율이 깎이고, 집값은 너무 오르거나 너무 떨어지면 지지율이 깎인다.')}
 ${T('민생·복지', '서민들의 살림살이와 나라가 어려운 사람을 얼마나 돕는지를 뜻한다.', '시간을 두고 경제를 따라간다. 나라 곳간이 비면 복지가 줄어든다.')}
 ${T('안보·외교', '나라를 지키는 힘과 다른 나라와의 관계다.')}
 ${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 뜻한다.', '법안 통과 확률이 주로 이 지표로 정해지고, 지지율도 조금 보탠다. 지지율이 낮으면 여당부터 등을 돌려 조금씩 떨어진다.')}
