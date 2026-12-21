@@ -21,7 +21,7 @@ function setHTML(id, h) { const e = $(id); if (e && e.__h !== h) { e.innerHTML =
 function chips(d) {
   return Object.entries(d || {}).filter(([k, n]) => n && VIS.includes(k)).map(([k, n]) => `<span class="chip ${n > 0 ? 'up' : 'dn'}">${NAMES[k]} ${n > 0 ? '+' : ''}${n}</span>`).join('');
 }
-// 선택지 버튼에 붙는 예상 효과: 오르면 파란 ▲, 내리면 빨간 ▼ (국정 기록의 수치 칩과 같은 색), 운에 갈리면 회색 ±, 운에 따라 갈리면 ▲▼
+// 선택지 버튼에 붙는 예상 효과: 오르면 파랑, 내리면 빨강 (국정 기록의 수치 칩과 같은 색), 운에 갈리면 노랑, 운에 따라 갈리면 ▲▼
 // 막대 칸 수는 폭(1~2 · 3~7 · 8 이상)을 뜻한다. 숨은 지표는 보여 주지 않는다.
 const FX_MID = [1.5, 4.5, 9.5, 15.5];
 function fxNet(str, lean) {
@@ -41,8 +41,9 @@ function outcomes(c) {
     return o && o.fx !== undefined ? o.fx : c.fx;
   });
 }
-// 배지 하나가 지표 하나: 짧은 이름, 방향 화살표, 폭을 뜻하는 막대 세 칸(신호 세기처럼)
-// 오르는 지표 → 운에 갈리는 지표 → 내리는 지표 순으로 놓아 한눈에 읽히게 한다
+// 배지 하나가 지표 하나: 짧은 이름 + 폭 막대 세 칸.
+// 방향은 색(오름 파랑, 내림 빨강)과 막대 모양(오름은 오르막, 내림은 내리막) 두 가지로 알린다.
+// 운에 따라 갈리면 노란 '운' 배지. 순서는 오름 → 운 → 내림.
 const FX_SHORT = { sup: '지지율', eco: '경제', wel: '민생', sec: '안보', asm: '국회', bud: '살림' };
 const FX_SIZE = ['조금', '꽤', '크게'];
 function fxArrows(c) {
@@ -53,18 +54,19 @@ function fxArrows(c) {
     const vals = nets.map(a => a[k] || 0);
     const up = vals.some(x => x > 0), dn = vals.some(x => x < 0);
     if (!up && !dn) continue;
-    const big = Math.max(...vals.map(Math.abs));
-    const n = big < 3 ? 1 : big < 8 ? 2 : 3;
-    const bars = `<span class="fpp" aria-hidden="true">${[1, 2, 3].map(i => `<span${i <= n ? ' class="on"' : ''}></span>`).join('')}</span>`;
     if (up && dn) {
-      groups.m.push(`<span class="fb m" title="${NAMES[k]}: 운에 따라 오르거나 내린다"><span class="fn">${FX_SHORT[k]}</span><span class="far" aria-hidden="true">±</span><span class="sr">운에 따라 오르거나 내림</span></span>`);
+      const say = `${NAMES[k]}: 운에 따라 오르거나 내림`;
+      groups.m.push(`<span class="fb m" title="${say}"><span class="fn">${FX_SHORT[k]}</span><span class="fl" aria-hidden="true">운</span><span class="sr">${say}</span></span>`);
       continue;
     }
+    const big = Math.max(...vals.map(Math.abs));
+    const n = big < 3 ? 1 : big < 8 ? 2 : 3;
     const dir = up ? 'u' : 'd';
     const maybe = vals.some(x => x === 0);
     const cap = k === 'sup' && up && capped;
     const say = `${NAMES[k]} ${FX_SIZE[n - 1]} ${up ? '오름' : '내림'}${maybe ? ' (그대로일 수도 있음)' : ''}${cap ? ' · 지금 성적으로는 더 오르기 어렵다' : ''}`;
-    groups[dir].push(`<span class="fb ${dir}${maybe ? ' maybe' : ''}${cap ? ' cap' : ''}" title="${say}"><span class="fn">${FX_SHORT[k]}</span><span class="far" aria-hidden="true">${up ? '▲' : '▼'}</span>${bars}<span class="sr">${say}</span></span>`);
+    const bars = `<span class="fpp" aria-hidden="true">${[1, 2, 3].map(i => `<span${i <= n ? ' class="on"' : ''}></span>`).join('')}</span>`;
+    groups[dir].push(`<span class="fb ${dir}${maybe ? ' maybe' : ''}${cap ? ' cap' : ''}" title="${say}"><span class="fn">${FX_SHORT[k]}</span>${bars}<span class="sr">${say}</span></span>`);
   }
   const all = [...groups.u, ...groups.m, ...groups.d];
   return all.length ? `<span class="fxr">${all.join('')}</span>` : '';
@@ -408,7 +410,7 @@ const HELP = `
 <section id="h-how"><h3>게임 방법</h3>
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
-<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 ▲, 내릴 지표는 빨간 ▼로 표시된다. 옆의 막대가 많이 찰수록 폭이 크고, 회색 ±는 운에 따라 갈린다는 뜻이다. 테두리만 있는 표시는 그대로일 수도 있다는 뜻이다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
+<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 표, 내릴 지표는 빨간 표로 붙는다. 오르면 막대가 오르막, 내리면 내리막이고, 막대가 많이 찰수록 폭이 크다. 노란 '운' 표는 운에 따라 오르거나 내린다는 뜻이고, 연한 표는 그대로일 수도 있다는 뜻이다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
 <li><b>정책은 언제든 낼 수 있다.</b> 오른쪽 상시 정책 중 법안은 국회에 내면 2~4주 뒤 표결한다. 국회 관계가 좋을수록 통과될 확률이 높다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다. 한 번 쓴 정책은 몇 주 기다려야 다시 쓸 수 있다.</li>
 <li><b>국정 기조를 정한다.</b> 고른 분야가 석 달마다 조금씩 오른다. 대신 나라 살림이 조금 든다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
