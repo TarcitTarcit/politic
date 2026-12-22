@@ -745,8 +745,9 @@ function amend(s) {
 }
 function reelect(s, r, bonus, extra) {
   // 상대 후보의 경쟁력은 판마다 다르다 (정권 교체 여론). 지지율이 높아도 낙선할 수 있다
-  const score = s.v.sup + bonus + cohAdj(s) * 0.5 + (r() * 16 - 8) - r() * 14;
-  const share = Math.round((50 + (score - RE_WIN) * 0.3) * 10) / 10;
+  // 지지율이 높아도 낙선할 수 있게, 지지율 차이는 3분의 1쯤만 표로 이어지고 현직에는 심판 여론(RE_WIN)이 붙는다
+  const score = (s.v.sup - 50) * 0.35 + Math.max(-8, Math.min(8, bonus)) * 0.5 + cohAdj(s) * 0.2 + (r() * 12 - 6) + (r() * 24 - 12);
+  const share = Math.round((50 + (score - RE_WIN) * 0.5) * 10) / 10;
   s.f.re_done = true;
   let res;
   if (score >= RE_WIN) {
@@ -761,7 +762,7 @@ function reelect(s, r, bonus, extra) {
   return res;
 }
 // 재선 뒤 2기(17~32분기) 일정: 2기 총선(24)·퇴임(32), 남은 지지층 청구서 하나, 임기 말 과제 하나, 정기 과제 둘
-const RE_WIN = 50;
+const RE_WIN = 4;
 function planSecond(s, r) {
   const plan = s.plan, put = (id, qs) => { const free = shufR(r, qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
   const rng2 = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -1153,6 +1154,8 @@ function pickW(r, ws) {
 // 무작위 사건 풀: w가 있는 사건 + 이번 판에 날짜를 받지 못한 정기 과제(s.extra, 가중치 EXTRA_W).
 // 지난 판들에서 본 사건(s.recent, ui.js가 넣어 준다)은 RECENT_W배로 덜 나와, 다시 할 때 새 사건을 더 자주 만난다.
 const EXTRA_W = 2, RECENT_W = 0.35;
+// 무작위 풀로 옮긴 정기 과제 중 특히 드물게 나와야 하는 것의 무게
+const EXTRA_WT = { constitution: 2.5 };
 // 무작위 풀로 옮긴 정기 과제 중 때가 정해진 것: 이 조건일 때만 나온다
 const EXTRA_WHEN = {
   press100: s => s.q <= 3, budget1: s => s.q <= 6, dl_agenda: s => s.q >= 9 && s.q <= 16,
@@ -1165,7 +1168,7 @@ function pickRandom(s, r, skip) {
   const done = e => s.used2 ? s.used2.includes(e.id) || (!e.w && s.used.includes(e.id)) : s.used.includes(e.id);
   const pool = EVENTS.filter(e => (e.w || (ex.includes(e.id) && (!EXTRA_WHEN[e.id] || EXTRA_WHEN[e.id](s)))) && !done(e) && !skip.includes(e.id) && (!e.cond || e.cond(s)));
   if (!pool.length) return null;
-  const ws = pool.map(e => (e.weight ? e.weight(s) : e.w || EXTRA_W) * snowball(s, e.sb) * (rec.includes(e.id) || (s.used2 && s.used.includes(e.id)) ? RECENT_W : 1));
+  const ws = pool.map(e => (e.weight ? e.weight(s) : e.w || EXTRA_WT[e.id] || EXTRA_W) * snowball(s, e.sb) * (rec.includes(e.id) || (s.used2 && s.used.includes(e.id)) ? RECENT_W : 1));
   return pool[pickW(r, ws)].id;
 }
 // 매 판 정기 이벤트 순서를 섞는다. 취임 첫 인선·중간선거·퇴임만 제자리.
@@ -1184,10 +1187,10 @@ function planFixed(s, r) {
   const late = shuf(LATE);
   put(late[0], late[0] === 'final_pardon' ? [18, 19] : [15, 16, 17, 18, 19]);
   // 정기 과제 9개 중 3개만 날짜를 박고, 나머지 6개는 무작위 사건 풀에 섞는다 (판마다 다른 사건이 나오게)
-  // 개헌은 통과돼도 4년 차 대선까지 시간이 남도록 3년 차까지만 나온다
-  const cls = shuf(CLASSICS);
-  cls.slice(0, 3).forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].filter(q => id !== 'constitution' || q <= 12)));
-  s.extra = cls.slice(3).concat(early.slice(1), late.slice(1), ['dl_agenda']);
+  // 개헌 논의는 날짜를 박지 않고 드물게만 무작위로 나온다 (EXTRA_WT, 3년 차까지만: 통과돼도 4년 차 대선까지 시간이 남게)
+  const cls = shuf(CLASSICS.filter(id => id !== 'constitution'));
+  cls.slice(0, 3).forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  s.extra = cls.slice(3).concat(['constitution'], early.slice(1), late.slice(1), ['dl_agenda']);
   s.plan = plan;
 }
 function pickEvent(s, r) {
