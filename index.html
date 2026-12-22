@@ -1270,7 +1270,9 @@ const EV_ART = {
   chaebol: 'stocks', ai_jobs: 'ai-office', olympics: 'stage', idol: 'stage', typhoon: 'storm',
   nuclear: 'plant', utility: 'plant', rocket: 'rocket', teachers: 'school', impeach: 'impeached', retire: 'calm',
   coalition_rift: 'vote', bureaucrat_slow: 'cabinet', inflation: 'market', pension_protest: 'park', capital_lawsuit: 'vote', four_day_week: 'ai-office',
-  nuke_debate: 'tension', ubi_result: 'park', plant_site: 'plant', hollowing: 'port'
+  nuke_debate: 'tension', ubi_result: 'park', plant_site: 'plant', hollowing: 'port',
+  dl_agenda: 'cabinet', dl_reserve: 'crisis-room', dl_vaccine: 'hospital', dl_factory: 'port', dl_land: 'housing',
+  dm_tax: 'stocks', dm_jobs: 'protest', dm_airport: 'port'
 };
 const TAG_ART = { '증시': 'stocks', '주식': 'stocks', '금융': 'stocks', '부동산': 'housing', '의료': 'hospital', '보건': 'hospital', '외교': 'summit', '안보': 'tension', '노동': 'port', '통상': 'port', '물가': 'market', '민생': 'market', '재난': 'crisis-room', '선거': 'vote', '언론': 'press', '스캔들': 'rumor', '교육': 'school', '농업': 'farm', '복지': 'park', '연금': 'park', '인구': 'park', '탄핵': 'impeached' };
 const ART_T = {
@@ -1279,7 +1281,7 @@ const ART_T = {
   farm: '수확을 마친 논과 쌓인 쌀 포대', tension: '접경 지역에 배치된 장갑차와 긴장한 병사들', summit: '두 나라 대표단이 마주 앉은 정상회담장',
   'crisis-room': '긴급회의가 열린 대통령실 상황실', rumor: '불 꺼진 복도에서 수군대는 두 사람', stocks: '증권거래소 시세판 앞에 모인 투자자들',
   'ai-office': '빈자리가 늘어난 사무실', stage: '조명이 비추는 경기장과 관중', storm: '비바람이 몰아치는 물에 잠긴 거리', plant: '발전소 냉각탑과 송전탑',
-  rocket: '발사대에서 솟아오르는 우주 발사체', school: '운동장이 보이는 학교', impeached: '헌법재판소 앞에 몰려든 취재진', calm: '맑은 날의 대통령실 전경'
+  rocket: '발사대에서 솟아오르는 우주 발사체', school: '운동장이 보이는 학교', protest: '광장에 모여 목소리를 높이는 시민들', impeached: '헌법재판소 앞에 몰려든 취재진', calm: '맑은 날의 대통령실 전경'
 };
 function evScene(id) {
   const e = EV[id]; if (!e) return null;
@@ -2719,6 +2721,14 @@ const VOICES = {
   dl_dam: { v: [['하류 마을 주민', '대대로 살아온 마을입니다. 잠기면 돌아갈 곳이 없습니다'], ['도시 주민', '댐이 위험하다는데 우리는 어디로 피해야 합니까'], ['기상청', '비가 언제 그칠지는 반반입니다']],
     c: ['+1 -0', '+0 -2', '+0 +1'] },
   // 지지층 청구서: 요구하는 쪽 · 청년층 · 재정 당국. 세 선택지의 반응 짜임을 보수·진보 쪽에서 똑같이 둔다.
+  midterm: { v: [['여당 선거대책위', '이룬 일을 내세워야 표가 옵니다'], ['정치 평론가', '심판론은 지지층을 모으지만 중도층을 밀어냅니다'], ['선거관리 당국', '대통령은 선거에서 중립을 지켜야 합니다']],
+    c: ['+0', '-1', '+2 -0'] },
+  retire: { v: [['고향 주민들', '평범한 이웃으로 돌아오시면 반갑게 맞겠습니다'], ['정책 연구자', '못다 한 과제를 기록으로 남겨야 다음 정부가 이어 갑니다'], ['여당 후배 의원들', '원로가 중심을 잡아 줘야 당이 흔들리지 않습니다']],
+    c: ['+0', '+1', '+2'] },
+  rocket: { v: [['연구진', '실패해도 그 기록이 다음 성공의 밑거름입니다'], ['대통령실 참모', '실패하면 그 장면이 두고두고 남습니다']],
+    c: ['+0 -1', '+1'] },
+  impeach: { v: [['여당 지도부', '흔들리는 의원들을 한 명씩 붙잡아야 합니다'], ['야당', '국민 앞에 책임지는 길은 하나뿐입니다'], ['헌법학자', '표결은 정치가 아니라 헌법의 문제입니다']],
+    c: ['-1', '+0 -1'] },
   coalition_rift: { v: [['여당 중진', '선거를 함께 치른 사람들을 이렇게 내치면 다음 선거는 누가 뜁니까'], ['야당 출신 장관', '자리를 나누는 순간 통합 내각은 이름뿐입니다']],
     c: ['+0 -1', '+1 -0', ''] },
   bureaucrat_slow: { v: [['여당 의원들', '공약을 지키라고 뽑아 준 정부입니다'], ['관가', '준비 없이 서두르면 정책이 현장에서 무너집니다'], ['경영계', '정책이 자주 바뀌지 않는 편이 낫습니다']],

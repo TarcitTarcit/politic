@@ -846,7 +846,9 @@ const EV_ART = {
   chaebol: 'stocks', ai_jobs: 'ai-office', olympics: 'stage', idol: 'stage', typhoon: 'storm',
   nuclear: 'plant', utility: 'plant', rocket: 'rocket', teachers: 'school', impeach: 'impeached', retire: 'calm',
   coalition_rift: 'vote', bureaucrat_slow: 'cabinet', inflation: 'market', pension_protest: 'park', capital_lawsuit: 'vote', four_day_week: 'ai-office',
-  nuke_debate: 'tension', ubi_result: 'park', plant_site: 'plant', hollowing: 'port'
+  nuke_debate: 'tension', ubi_result: 'park', plant_site: 'plant', hollowing: 'port',
+  dl_agenda: 'cabinet', dl_reserve: 'crisis-room', dl_vaccine: 'hospital', dl_factory: 'port', dl_land: 'housing',
+  dm_tax: 'stocks', dm_jobs: 'protest', dm_airport: 'port'
 };
 const TAG_ART = { '증시': 'stocks', '주식': 'stocks', '금융': 'stocks', '부동산': 'housing', '의료': 'hospital', '보건': 'hospital', '외교': 'summit', '안보': 'tension', '노동': 'port', '통상': 'port', '물가': 'market', '민생': 'market', '재난': 'crisis-room', '선거': 'vote', '언론': 'press', '스캔들': 'rumor', '교육': 'school', '농업': 'farm', '복지': 'park', '연금': 'park', '인구': 'park', '탄핵': 'impeached' };
 const ART_T = {
@@ -855,7 +857,7 @@ const ART_T = {
   farm: '수확을 마친 논과 쌓인 쌀 포대', tension: '접경 지역에 배치된 장갑차와 긴장한 병사들', summit: '두 나라 대표단이 마주 앉은 정상회담장',
   'crisis-room': '긴급회의가 열린 대통령실 상황실', rumor: '불 꺼진 복도에서 수군대는 두 사람', stocks: '증권거래소 시세판 앞에 모인 투자자들',
   'ai-office': '빈자리가 늘어난 사무실', stage: '조명이 비추는 경기장과 관중', storm: '비바람이 몰아치는 물에 잠긴 거리', plant: '발전소 냉각탑과 송전탑',
-  rocket: '발사대에서 솟아오르는 우주 발사체', school: '운동장이 보이는 학교', impeached: '헌법재판소 앞에 몰려든 취재진', calm: '맑은 날의 대통령실 전경'
+  rocket: '발사대에서 솟아오르는 우주 발사체', school: '운동장이 보이는 학교', protest: '광장에 모여 목소리를 높이는 시민들', impeached: '헌법재판소 앞에 몰려든 취재진', calm: '맑은 날의 대통령실 전경'
 };
 function evScene(id) {
   const e = EV[id]; if (!e) return null;
