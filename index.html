@@ -673,7 +673,7 @@ const EVENTS = [
       { l: '현장 책임자만 처벌', fx: 'sup-2 eco+0 med-1', hd: '"현장 관리자 책임" 결론에 유족 반발', m: '대형 참사의 책임을 현장 책임자에게만 물어 비판을 받았다' },
       { l: '국가 애도 기간만 선포', fx: 'sup-1 bud+0', ev: true, hd: '국가 애도 기간 선포… 책임론은 침묵', m: '대형 참사에 애도만 하고 책임은 묻지 않았다' }
     ] },
-  { id: 'pandemic', sb: 'wel-', w: 1, t: '신종 감염병 유행', tag: '보건', crisis: true,
+  { id: 'pandemic', sb: 'wel-', w: 2, t: '신종 감염병 유행', tag: '보건', crisis: true,
     b: '해외에서 들어온 신종 호흡기 감염병의 하루 확진자가 3만 명을 넘었다. 병상이 빠르게 차고 있다.',
     ch: [
       { l: '강력한 거리두기', fx: 'wel+1 eco-2', hd: '전국 거리두기 4단계 격상', m: '감염병 유행에 강력한 거리두기로 버텼다' },
@@ -764,7 +764,7 @@ const EVENTS = [
       { l: '그대로 임명한다', fx: 'sup-1 asm-2 eco+0 cro+1', hd: '청문 보고서 없이 장관 임명 강행', m: '학교폭력 의혹이 불거진 장관 후보자를 끝내 임명했다' },
       { l: '청문회 결과를 보고 정한다', fx: 'sup-0 asm+0', ev: true, hd: '대통령실 "청문회 지켜보겠다"', m: '' }
     ] },
-  { id: 'olympics', sb: 'sup+', w: 1, t: '올림픽 유치 도전', tag: '국제',
+  { id: 'olympics', sb: 'sup+', w: 2, t: '올림픽 유치 도전', tag: '국제',
     b: '서경시가 하계 올림픽 유치에 도전하겠다며 정부 지원을 요청했다. 유치비만 수천억 원이 든다.',
     ch: [
       { l: '국가 차원에서 밀어준다', fx: 'bud-1', x: (s, r) => r() < 0.4
@@ -786,7 +786,7 @@ const EVENTS = [
       { l: '원전을 단계적으로 줄인다', fx: 'eco-0 wel+0 leg+1', lean: 'p', hd: '"원전 대신 재생에너지" 단계적 축소', m: '원자력 발전을 단계적으로 줄이고 재생에너지로 방향을 틀었다' },
       { l: '지금 수준을 유지한다', fx: 'eco+0 sup-0', ev: true, hd: '정부 "원전 정책 현행 유지"', m: '' }
     ] },
-  { id: 'fakenews', sb: 'med-', w: 1, t: '가짜뉴스 규제법', tag: '언론',
+  { id: 'fakenews', sb: 'med-', w: 2, t: '가짜뉴스 규제법', tag: '언론',
     b: '선거를 앞두고 AI로 만든 가짜 영상이 퍼지고 있다. 여당은 강력한 처벌법을, 언론 단체는 "표현의 자유 침해"를 말한다.',
     ch: [
       { l: '강력한 처벌법 추진', fx: 'sec+0 asm-1 med-2', hd: '가짜뉴스 징벌적 손해배상법 추진', m: '가짜뉴스 처벌법을 밀어붙여 언론과 부딪쳤다' },
@@ -814,7 +814,7 @@ const EVENTS = [
       { l: '요금을 동결한다', fx: 'sup+1 bud-2', hd: '정부 "서민 위해 요금 동결"', m: '' },
       { l: '올리되 취약계층만 지원한다', fx: 'bud+1 sup-1', hd: '요금 인상… 저소득층에는 바우처', m: '' }
     ] },
-  { id: 'idol', sb: 'sup+', w: 1, t: '아이돌 병역 특례 논란', tag: '문화',
+  { id: 'idol', sb: 'sup+', w: 2, t: '아이돌 병역 특례 논란', tag: '문화',
     b: '세계 차트 1위를 한 아이돌 그룹 멤버들의 입대가 다가왔다. "국위 선양을 했으니 예외를 두자"는 목소리와 "공정"을 말하는 목소리가 맞선다.',
     ch: [
       { l: '특례를 인정한다', fx: 'sup+0 eco+0 sec-0', hd: '대중문화인 병역 특례 신설', m: '' },
@@ -828,7 +828,7 @@ const EVENTS = [
       { l: '사이버 방어 예산을 늘린다', fx: 'bud-1 sec+1', hd: '사이버 보안 예산 두 배로', m: '' },
       { l: '조사 결과를 기다린다', fx: 'sup-1 eco-0 bud+0', ev: true, hd: '정부 "조사 결과 나오면 발표"', m: '' }
     ] },
-  { id: 'refugee', sb: 'sec+', w: 1, t: '난민선 도착', tag: '사회',
+  { id: 'refugee', sb: 'sec+', w: 2, t: '난민선 도착', tag: '사회',
     b: '내전을 피해 온 난민 300여 명을 태운 배가 남해의 섬에 닿았다. 섬 주민들은 불안해하고, 국제사회는 지켜보고 있다.',
     ch: [
       { l: '난민 심사를 거쳐 받아들인다', fx: 'sec+1 sup-1', lean: 'p', hd: '난민 300명 인도적 체류 허가… 섬 주민 "대책 없다"', m: '심사를 거쳐 난민선 승객들을 받아들였다' },
@@ -842,7 +842,7 @@ const EVENTS = [
       { l: '세금을 없앤다', fx: 'eco+1 bud-1', mk: 'hom+0', lean: 'c', hd: '종합부동산세 폐지 추진… "부자 감세" 반발', m: '종합부동산세 폐지를 밀어붙였다' },
       { l: '지금대로 둔다', fx: 'asm+0 sup-0', ev: true, hd: '정부 "종부세 현행 유지"', m: '' }
     ] },
-  { id: 'lawsuit', sb: 'med-', w: 1, cond: s => s.h.med < 55, t: '대통령 비판 보도와 고소', tag: '언론',
+  { id: 'lawsuit', sb: 'med-', w: 2, cond: s => s.h.med < 55, t: '대통령 비판 보도와 고소', tag: '언론',
     b: '한 신문이 대통령 가족의 부동산 투기 의혹을 보도했다. 대통령실 참모들은 명예훼손으로 고소하자고 한다.',
     ch: [
       { l: '고소하지 않고 해명한다', fx: 'asm+0 sup-0 med+2', hd: '대통령실 "자료로 해명하겠다"', m: '' },
@@ -863,7 +863,7 @@ const EVENTS = [
       { l: '수입을 늘린다', fx: 'wel+1 sup-0', hd: '과일·채소 긴급 수입… 농민 반발', m: '' },
       { l: '시장에 개입하지 않는다', fx: 'sup-1 eco+0', hd: '정부 "곧 안정될 것"', m: '' }
     ] },
-  { id: 'rocket', sb: 'eco+', w: 1, t: '국산 우주 발사체 발사', tag: '과학',
+  { id: 'rocket', sb: 'eco+', w: 2, t: '국산 우주 발사체 발사', tag: '과학',
     b: '한율이 독자 개발한 우주 발사체가 발사대에 섰다. 성공하면 세계 일곱 번째 우주 강국이 된다.',
     ch: [
       { l: '생중계로 직접 지켜본다', fx: '', x: (s, r) => r() < 0.65
@@ -871,7 +871,7 @@ const EVENTS = [
           : { fx: 'sup-1', hd: '발사체 2단 분리 실패… 대통령 "다시 도전"', m: '' } },
       { l: '조용히 결과만 보고받는다', fx: '', x: (s, r) => r() < 0.65 ? { fx: 'sup+0 sec+1', hd: '국산 발사체 발사 성공', m: '' } : { fx: '', hd: '발사체 발사 실패', m: '' } }
     ] },
-  { id: 'teachers', sb: 'wel-', w: 1, t: '교권 침해와 교사 집회', tag: '교육',
+  { id: 'teachers', sb: 'wel-', w: 2, t: '교권 침해와 교사 집회', tag: '교육',
     b: '학부모의 악성 민원에 시달리던 교사가 세상을 떠났다. 교사 수만 명이 주말마다 거리로 나오고 있다.',
     ch: [
       { l: '교권 보호법을 서둘러 만든다', fx: 'wel+1 sup-0 asm+0 leg+0', hd: '교권 보호 4법 국회 통과', m: '' },
@@ -1432,10 +1432,14 @@ function pickW(r, ws) {
   for (let i = 0; i < ws.length; i++) { x -= ws[i]; if (x <= 0) return i; }
   return ws.length - 1;
 }
+// 무작위 사건 풀: w가 있는 사건 + 이번 판에 날짜를 받지 못한 정기 과제(s.extra, 가중치 EXTRA_W).
+// 지난 판들에서 본 사건(s.recent, ui.js가 넣어 준다)은 RECENT_W배로 덜 나와, 다시 할 때 새 사건을 더 자주 만난다.
+const EXTRA_W = 2, RECENT_W = 0.35;
 function pickRandom(s, r, skip) {
-  const pool = EVENTS.filter(e => e.w && !s.used.includes(e.id) && !skip.includes(e.id) && (!e.cond || e.cond(s)));
+  const ex = s.extra || [], rec = s.recent || [];
+  const pool = EVENTS.filter(e => (e.w || ex.includes(e.id)) && !s.used.includes(e.id) && !skip.includes(e.id) && (!e.cond || e.cond(s)));
   if (!pool.length) return null;
-  const ws = pool.map(e => (e.weight ? e.weight(s) : e.w) * snowball(s, e.sb));
+  const ws = pool.map(e => (e.weight ? e.weight(s) : e.w || EXTRA_W) * snowball(s, e.sb) * (rec.includes(e.id) ? RECENT_W : 1));
   return pool[pickW(r, ws)].id;
 }
 // 매 판 정기 이벤트 순서를 섞는다. 취임 첫 인선·중간선거·퇴임만 제자리.
@@ -1451,8 +1455,10 @@ function planFixed(s, r) {
   put(dm[0], [3, 4, 5, 6, 7]);
   put(dm[1], [10, 11, 12, 13, 14, 15]);
   shuf(['succession', 'election_law', 'final_pardon']).forEach(id => put(id, [15, 16, 17, 18, 19]));
-  shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']).slice(0, 6)
-    .forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  // 정기 과제 9개 중 3개만 날짜를 박고, 나머지 6개는 무작위 사건 풀에 섞는다 (판마다 다른 사건이 나오게)
+  const cls = shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']);
+  cls.slice(0, 3).forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  s.extra = cls.slice(3);
   s.plan = plan;
 }
 function pickEvent(s, r) {
@@ -1461,10 +1467,11 @@ function pickEvent(s, r) {
   if (fixed) return fixed;
   const dueI = s.queue.findIndex(c => c.at <= q);
   if (dueI >= 0) return s.queue.splice(dueI, 1)[0].id;
-  return r() < 0.6 ? pickRandom(s, r, []) : null;
+  return r() < EV_MAIN ? pickRandom(s, r, []) : null;
 }
 
-// 분기마다 결정 이벤트 0~1개, 밀린 후속 사건이나 15% 확률로 1개 더
+// 분기마다 결정 이벤트 0~1개(정기 과제가 없는 분기는 EV_MAIN 확률로 무작위 사건), 밀린 후속 사건이나 EV_SECOND 확률로 1개 더
+const EV_MAIN = 0.9, EV_SECOND = 0.3;
 function newQuarter(s, r) {
   s.q += 1;
   // 외국발 충격 뒤의 협상 보고는 분기가 바뀌어도 그대로 온다
@@ -1473,9 +1480,9 @@ function newQuarter(s, r) {
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
   // 밀린 후속 사건은 정기 이벤트에 막히지 않게 분기마다 두 개까지 뒤쪽 자리에 넣는다 (마지막 분기에도: 임기 말 결정의 대가가 사라지지 않게).
-  // 뒤쪽 자리가 비면 15% 확률로 무작위 사건 하나 (마지막 분기는 빼고). 분기 말(13주째)과 겹치지 않게 12주째까지만 쓴다.
+  // 뒤쪽 자리가 비면 EV_SECOND 확률로 무작위 사건 하나 (마지막 분기는 빼고). 분기 말(13주째)과 겹치지 않게 12주째까지만 쓴다.
   const due = () => { const i = s.queue.findIndex(c => c.at <= s.q); return i >= 0 ? s.queue.splice(i, 1)[0].id : null; };
-  const id2 = due() || (s.q < 20 && r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null);
+  const id2 = due() || (s.q < 20 && r() < EV_SECOND ? pickRandom(s, r, id ? [id] : []) : null);
   if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 7, 9) });
   const id3 = id2 && due();
   if (id3) s.pends.push({ id: id3, at: s.week + ri(r, 10, 12) });
@@ -1555,11 +1562,15 @@ function focusAdj(s, r, e, c, d) {
   return side > 0 ? `'${name}' 기조를 지켰다` : `'${name}' 기조를 스스로 접었다`;
 }
 
+// 상시 정책은 임기 1년(52주)에 하나만 쓸 수 있다. 법안이 부결돼도 그해 기회는 쓴 것으로 친다
+const polYear = s => Math.min(4, Math.floor(s.week / 52));
+function policyOpen(s) { return s.polY !== polYear(s); }
 function propose(s, id) {
   const p = PO[id];
-  if (!p || (s.cd[id] || 0) > s.week || s.phase !== 'run') return null;
+  if (!p || !policyOpen(s) || s.phase !== 'run') return null;
   const r = rng(s);
-  s.cd[id] = s.week + p.cd;
+  s.polY = polYear(s);
+  (s.polUsed ??= []).push({ id, y: s.polY });
   if (p.bill) {
     const pc = passChance(s);
     if (s.res) delete s.res[id];
@@ -1770,10 +1781,20 @@ function flowNotes(s, qd) {
   return why ? out.slice(0, 1).concat(why) : out.slice(0, 2);
 }
 
+// 국정 기조: 석 달마다 붙는 효과. 경제는 세수·민생으로 번지는 힘이 커서 직접 효과를 작게,
+// 효과가 다른 지표로 덜 번지는 안보·국회에는 덤을 붙여 어느 기조를 골라도 비슷한 점수가 나오게 맞춘다 (node src/sim.js로 확인)
+const FOCUS_FX = {
+  eco: { eco: 1, bud: -1 },          // 경제는 저절로 세수·민생·주가로 번진다
+  wel: { wel: 2, bud: -1, sup: 1 },  // 민생을 챙기면 체감 지지가 붙는다
+  sec: { sec: 3, bud: -1, sup: 1 },  // 안보는 다른 지표로 덜 번지니 직접 효과를 크게
+  asm: { asm: 3, coh: 2 }            // 돈이 들지 않고, 대화하는 모습에 지지층도 결속한다
+};
 function quarterEnd(s, r) {
   const v = s.v, h = s.h;
   const f = s.focus;
-  if (f) { v[f] = clamp(v[f] + 2); if (f !== 'asm') v.bud = clamp(v.bud - 1); }
+  if (f && FOCUS_FX[f]) for (const [k, n] of Object.entries(FOCUS_FX[f])) {
+    if (k === 'coh') addCoh(s, n); else { const tg = k in v ? v : h; tg[k] = clamp(tg[k] + n); }
+  }
   if (s.q >= 13) { v.asm = clamp(v.asm - 1); h.cro = clamp(h.cro + 2); }
   addCoh(s, (COH0 - (s.coh ?? COH0)) * 0.08);
   capSup(s, null);
@@ -1814,18 +1835,20 @@ function hiddenSignals(s) {
 // ===== 결과 =====
 const GRADES = [
   // 기준선: 선택지 효과 배지(이지모드가 아니면 숨은 지표 점선 배지 없이)를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
-  ['S', 64.6, '교과서에 실린'], ['A', 61.8, '존경받는'], ['B', 58.8, '무난했던'],
+  ['S', 59.7, '교과서에 실린'], ['A', 55.9, '존경받는'], ['B', 51.8, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
 // 임기는 다 채웠지만 점수가 D 기준선 아래인 F의 칭호 (위 F 칭호는 탄핵·사임으로 물러난 경우에만 쓴다)
 const F_FULL_TITLE = '최악으로 꼽히는';
+// 점수 비중: 임기 평균 지표 35%, 퇴임 지지율 20%, 역사적 유산 10%, 위기 대응 15%, 결단력 10% (ui.js 퇴임 화면의 막대와 맞춘다)
+const W_AVG = 0.35, W_LEG = 0.10;
 function score(s) {
   const avg = s.hist.length ? s.hist.reduce((a, x) => a + VIS.reduce((b, k) => b + x[k], 0) / VIS.length, 0) / s.hist.length : 50;
   const C = s.crisis.length ? s.crisis.reduce((a, b) => a + b, 0) / s.crisis.length : 50;
   const R = Math.max(0, 100 - 22 * s.evasive);
   const fut = Math.round((s.fut || 0) / FUT_PEN * 10) / 10;
   const parts = { avg, final: s.v.sup, leg: s.h.leg, crisis: C, resolve: R, pen: s.pen + (s.f.broken_promise ? 3 : 0), fut };
-  const total = 0.25 * avg + 0.20 * s.v.sup + 0.20 * s.h.leg + 0.15 * C + 0.10 * R - parts.pen - fut;
+  const total = W_AVG * avg + 0.20 * s.v.sup + W_LEG * s.h.leg + 0.15 * C + 0.10 * R - parts.pen - fut;
   return { total: Math.round(total * 10) / 10, parts };
 }
 function finish(s) {
@@ -1855,8 +1878,8 @@ function choiceValue(s, e, c, q) {
   const a = fxSum(s, c);
   const vis = VIS.reduce((t, k) => t + (a[k] || 0), 0);
   // 보이는 지표 변화는 남은 임기 동안 평균에 일부 남는다 (지표끼리 끌어당기며 조금씩 되돌아간다)
-  let v = 0.25 * vis / VIS.length * Math.max(1, 21 - q) / 20 * 0.6;
-  v += 0.2 * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
+  let v = W_AVG * vis / VIS.length * Math.max(1, 21 - q) / 20 * 0.6;
+  v += W_LEG * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
   if (e.crisis) v += 0.15 * Math.max(0, Math.min(100, 50 + vis * 2.5)) / Math.max(1, s.crisis.length);
   if (c.ev) v -= 2.2;
   v -= (c.fut || 0) / FUT_PEN - 0.04 * (c.coh || 0);
@@ -1911,7 +1934,7 @@ function advice(s) {
   if (pens.length) tips.push({ pts: r1(P.pen), t: `감점 ${P.pen}점: ${pens.join(', ')}. 피하고 싶은 숙제일수록 미루면 감점이 붙는다.` });
   if (s.fut) tips.push({ pts: P.fut, t: `지지층 청구서를 들어주며 다음 세대에 ${s.fut}조 원을 넘겼다. 2040년 청년 한 명당 ${perYouth(s.fut)}만 원이다. ${FUT_PEN}조 원마다 종합 점수가 1점씩 깎이고, 3년 차부터는 나라 살림도 갉아먹는다.` });
   if ((s.coh ?? COH0) < 35) tips.push({ t: `퇴임 때 지지층 결속이 ${s.coh}였다. 결속이 무너지면 같은 편 의원들부터 등을 돌려 중간선거와 국회 표결이 어려워진다. 거절할 때는 다른 결정에서 지지층을 챙겨 두자.` });
-  if (P.leg < 55) tips.push({ pts: r1(0.2 * (55 - P.leg)), t: `역사적 유산이 ${P.leg}이다. 점수의 20%를 차지해, 10 오르면 종합 점수가 2점 오른다. 당장 인기는 깎여도 오래 남는 결정에서 쌓인다.` });
+  if (P.leg < 55) tips.push({ pts: r1(W_LEG * (55 - P.leg)), t: `역사적 유산이 ${P.leg}이다. 점수의 10%를 차지해, 10 오르면 종합 점수가 1점 오른다. 당장 인기는 깎여도 오래 남는 결정에서 쌓인다.` });
   if (s.crisis.length && P.crisis < 50) tips.push({ pts: r1(0.15 * (50 - P.crisis)), t: `위기 사건 ${s.crisis.length}번의 대응 점수가 평균 ${Math.round(P.crisis)}점이다. 위기 때 보이는 지표가 깎인 만큼 위기 대응 점수(15%)가 내려간다.` });
   if (P.final < 40 && !s.over) tips.push({ pts: r1(0.2 * (40 - P.final)), t: `퇴임 지지율 ${P.final}%. 4년 차부터 피로감이 쌓이니, 임기 마지막 해를 위해 지표를 미리 끌어올려 두는 편이 좋다.` });
   if (s.hist.length) {
@@ -1962,7 +1985,7 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG };
 // ===== 장면 일러스트 (손그림 스타일 SVG) =====
 const ART = (() => {
   const K = '#211a14';
@@ -2636,7 +2659,7 @@ const VOICES = {
   dm_cash: { v: [['서민·자영업 단체', '한 번으로는 버틸 수 없습니다. 이번에 안 지키면 다음은 없습니다'], ['청년 단체', '빚내서 나눠 준 돈은 결국 우리가 갚게 됩니다'], ['재정 당국', '해마다 주는 제도는 한번 만들면 줄이기 어렵습니다']],
     c: ['+0 -1 -2', '-0 -1 -2', '+1 +2 -0'] }
 };
-const QUANT=[24.5,36.3,39.3,41.4,43.4,44.6,45.6,46.2,47,47.7,48.2,48.6,48.8,49.2,49.6,49.9,50.3,50.6,51,51.3,51.5,51.7,52,52.2,52.4,52.7,52.9,53.1,53.3,53.5,53.7,53.9,54,54.2,54.5,54.6,54.8,55,55.2,55.4,55.5,55.8,55.9,56.1,56.2,56.3,56.5,56.6,56.8,56.9,57.1,57.2,57.3,57.5,57.6,57.7,57.9,58,58.2,58.4,58.6,58.7,58.9,59.1,59.3,59.5,59.7,59.9,60,60.2,60.3,60.4,60.6,60.7,60.9,61.1,61.3,61.5,61.7,61.8,62,62.2,62.5,62.6,62.8,63.1,63.4,63.7,64,64.2,64.4,64.7,65,65.4,65.8,66.3,66.9,67.5,67.9,69.1,74.3];
+const QUANT=[19,29.4,31.3,33,34.2,35.5,36.7,37.7,38.4,39,39.7,40.3,40.9,41.4,41.9,42.4,42.8,43.3,43.7,44,44.4,44.7,45,45.3,45.6,45.8,46,46.3,46.6,46.8,47,47.2,47.5,47.7,47.9,48.2,48.4,48.6,48.8,49,49.2,49.4,49.6,49.8,50,50.2,50.4,50.5,50.7,50.8,51,51.2,51.3,51.5,51.7,51.9,52,52.2,52.3,52.5,52.7,52.9,53.1,53.3,53.5,53.7,53.9,54,54.3,54.5,54.7,54.8,55,55.2,55.4,55.6,55.8,56,56.3,56.5,56.7,57,57.2,57.4,57.6,57.9,58.2,58.5,58.8,59.1,59.5,59.8,60.2,60.6,61.1,61.7,62.3,62.9,64.2,65.8,72.3];
 {
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -2652,6 +2675,10 @@ const store = {
   // 기념관은 30명까지만 남기므로, 몇 대 대통령인지는 마친 임기 수를 따로 센다 (예전 기록만 있으면 기념관 수로 시작)
   count() { try { return Math.max(+localStorage.getItem('unsu-count') || 0, store.get().length); } catch (e) { return store.get().length; } }
 };
+// 지난 두 판에서 본 사건: 다음 판에서 덜 나오게 엔진에 넘긴다 (pickRandom의 RECENT_W)
+const RECENT_KEY = 'unsu-recent';
+function recentEvents() { try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')).flat(); } catch (e) { return []; } }
+function saveRecent(ids) { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); a.unshift(ids || []); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 2))); } catch (e) {} }
 // 진행 중인 판은 이 브라우저에 저장해 새로고침해도 이어진다 (window.claude.hot은 있으면 함께 쓴다)
 const GAME_KEY = 'unsu-game';
 let saveT = null;
@@ -2804,7 +2831,7 @@ function renderStart() {
     <h2>역대 대통령 기념관</h2>
     ${past.length ? `<ol class="mem">${past.map(p => `<li><span class="g g-${esc(p.grade)}">${esc(p.grade)}</span><span><b>${esc(p.name)}</b>${p.party ? ' · ' + esc(p.party) : ''} · ${esc(p.title)}</span><span class="mu">${esc(p.date)}</span></li>`).join('')}</ol>` : '<p class="mu">아직 임기를 마친 대통령이 없다. 이 브라우저에서 마친 임기가 여기에 남는다.</p>'}
   </section>`;
-  $('go').onclick = () => { S = newGame((Math.random() * 2 ** 31) | 0); S.no = store.count() + 1; view = 'inaug'; save(); render(); };
+  $('go').onclick = () => { S = newGame((Math.random() * 2 ** 31) | 0); S.no = store.count() + 1; S.recent = recentEvents(); view = 'inaug'; save(); render(); };
 }
 
 // ---------- 취임 ----------
@@ -2946,7 +2973,9 @@ function mkBox() {
   <details><summary>주가와 집값은 지지율과 어떻게 이어지나요?</summary><p class="sm mu">율스피는 한율의 가상 종합주가지수다. 경기가 좋고 안보가 안정되면 오르고, 결정과 사건에 따라 출렁인다. 석 달 새 주가가 오르면 지지율이 조금 받쳐지고, 크게 빠지면 개인 투자자들의 원성으로 더 크게 깎인다. 집값은 1년에 4% 넘게 오르면 집 없는 사람들이, 6% 넘게 떨어지면 집 가진 사람들이 등을 돌린다. 선택지의 회색 '주가' '집값' 표는 시장이 움직일 방향이다.</p></details>`;
 }
 
-const FOCUS_D = { eco: '석 달마다 경제 +2, 나라 살림 -1', wel: '석 달마다 민생·복지 +2, 나라 살림 -1', sec: '석 달마다 안보·외교 +2, 나라 살림 -1', asm: '석 달마다 국회 관계 +2' };
+// 국정 기조 설명: 엔진의 FOCUS_FX에서 만든다
+const FOCUS_NAME = { eco: '경제', wel: '민생·복지', sec: '안보·외교', asm: '국회 관계', bud: '나라 살림', sup: '지지율', coh: '지지층 결속' };
+const FOCUS_D = Object.fromEntries(Object.entries(FOCUS_FX).map(([f, fx]) => [f, '석 달마다 ' + Object.entries(fx).map(([k, n]) => `${FOCUS_NAME[k]} ${n > 0 ? '+' : ''}${n}`).join(', ')]));
 function rel(v, words) { return v >= 60 ? words[0] : v >= 40 ? words[1] : v >= 25 ? words[2] : words[3]; }
 
 function update() {
@@ -2972,12 +3001,15 @@ function update() {
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
   const pc = Math.round(passChance(S) * 100);
-  $('g-pass').textContent = `지금 법안 통과 확률 ${pc}%`;
+  // 상시 정책은 임기 1년에 하나만: 올해 썼으면 다음 해(52주 단위)까지 모두 잠긴다
+  const open = policyOpen(S), next = ((S.polY ?? -1) + 1) * 52;
+  const left = next - w, last = !open && next >= 260;
+  $('g-pass').textContent = `${open ? '올해 정책 1번 남음' : '올해 정책을 썼다'} · 법안 통과 확률 ${pc}%`;
+  const mineNow = !open && (S.polUsed || []).at(-1)?.id;
   setHTML('g-pol', POLICIES.map(p => {
     const pend = S.bills.some(b => b.id === p.id);
-    const left = (S.cd[p.id] || 0) - w;
-    const dis = pend || left > 0 || S.phase !== 'run';
-    const st = pend ? '국회 표결 기다리는 중' : left > 0 ? `${left}주 뒤 다시 가능` : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
+    const dis = pend || !open || S.phase !== 'run';
+    const st = pend ? '국회 표결 기다리는 중' : mineNow === p.id ? '올해 고른 정책' : !open ? (last ? '임기 중 더는 쓸 수 없다' : `${left}주 뒤 새해에 다시 고를 수 있다`) : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
     const rs = !pend && S.res && S.res[p.id];
     const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
     return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span>${fxArrows(p)}<em class="${pend ? 'pend' : ''}">${st}</em></button>`;
@@ -3157,6 +3189,7 @@ function finishUp() {
   if (!S.saved) {
     S.saved = true;
     const d = new Date();
+    saveRecent(S.used);
     store.add({ name: S.name, party: S.party, grade: S.result.grade, title: S.result.title, date: `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` });
   }
   // 임기 마지막 알림이 등급 제목을 가리지 않게 걷어 낸다
@@ -3193,7 +3226,7 @@ function renderEnd() {
   // 탄핵·사임으로 끝난 판은 임기를 채운 판들과 점수로 줄 세우지 않는다
   const top = S.over ? null : percentile(R.score.total);
   app.className = 'wrap';
-  const parts = [['임기 평균 지표', P.avg, 25], ['퇴임 지지율', P.final, 20], ['역사적 유산', P.leg, 20], ['위기 대응', P.crisis, 15], ['결단력', P.resolve, 10]]
+  const parts = [['임기 평균 지표', P.avg, Math.round(W_AVG * 100)], ['퇴임 지지율', P.final, 20], ['역사적 유산', P.leg, Math.round(W_LEG * 100)], ['위기 대응', P.crisis, 15], ['결단력', P.resolve, 10]]
     .map(([n, v, w]) => `<div class="bar wide"><span>${n} <em>×${w}%</em></span><span class="bt"><b style="width:${Math.round(v)}%"></b></span><span class="bv">${Math.round(v)}</span></div>`).join('');
   app.innerHTML = `
   <section class="end">
@@ -3249,8 +3282,8 @@ const HELP = `
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
 <li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 표, 내릴 지표는 빨간 표로 붙는다. 오르면 ↑, 내리면 ↓ 화살표가 붙고, 화살표가 많을수록(1~3개) 폭이 크다. 노란 '운' 표는 운에 따라 오르거나 내린다는 뜻이고, 테두리만 있는 표는 그대로일 수도 있다는 뜻이다. ${EASY ? '점선 표는 숨은 지표(언론·측근 위험·유산)나 점수에 붙는 대가(결단력·감점)로, 방향만 알려 주고 폭은 퇴임 때 드러난다. ' : '숨은 지표(언론·측근 위험·유산)에 미치는 영향은 표에 나오지 않는다. '}공짜인 선택은 거의 없다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
-<li><b>정책은 언제든 낼 수 있다.</b> 오른쪽 상시 정책 중 법안은 국회에 내면 2~4주 뒤 표결한다. 국회 관계가 좋을수록 통과될 확률이 높다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다. 한 번 쓴 정책은 몇 주 기다려야 다시 쓸 수 있다.</li>
-<li><b>국정 기조를 정한다.</b> 고른 분야가 석 달마다 조금씩 오른다. 대신 나라 살림이 조금 든다.</li>
+<li><b>정책은 1년에 하나만 고를 수 있다.</b> 오른쪽 상시 정책 12개 중 임기 1년마다 하나만 쓸 수 있으니, 그해에 가장 필요한 카드를 아껴 두자. 법안은 국회에 내면 2~4주 뒤 표결하고, 국회 관계가 좋을수록 통과될 확률이 높다. 부결돼도 그해 기회는 쓴 것으로 친다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다.</li>
+<li><b>국정 기조를 정한다.</b> 석 달마다 기조마다 다른 효과가 붙는다. 경제는 직접 오르는 폭은 작지만 세수와 민생으로 번지고, 민생·안보는 지지율이 조금 붙는 대신 나라 살림이 든다. 국회는 돈이 들지 않고 지지층 결속이 단단해진다. 형편에 맞춰 바꾸는 편이 좋다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
 <li><b>지표는 서로 얽혀 있다.</b> 경기가 좋으면 세금이 더 걷히고, 시간이 지나면 서민 살림도 나아진다. 나라 곳간이 비면 빚 이자가 경제를 짓누르고 복지와 국방 예산이 깎인다. 지지율은 이런 성적표를 따라가서, 성적이 나쁜데 반짝 오른 지지율은 오래 버티지 못한다. 석 달마다 국정 기록에 그 흐름이 정리된다.</li>
 <li><b>흐름은 굴러간다.</b> 지표가 좋을수록 좋은 소식과 기회가, 나쁠수록 그 분야의 위기와 악재가 더 자주 찾아온다. 무너지기 시작한 분야는 일찍 손봐야 한다.</li>
@@ -3265,7 +3298,7 @@ ${T('민생·복지', '서민들의 살림살이와 나라가 어려운 사람�
 ${T('안보·외교', '나라를 지키는 힘과 다른 나라와의 관계다.')}
 ${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 뜻한다.', '법안 통과 확률이 주로 이 지표로 정해지고, 지지율도 조금 보탠다. 지지율이 낮으면 여당부터 등을 돌려 조금씩 떨어진다.')}
 ${T('나라 살림', '정부가 쓸 수 있는 돈의 여유다. 세금을 더 걷으면 오르고, 돈을 풀면 내려간다.', '경제가 좋으면 저절로 채워지고, 나쁘면 줄어든다. 30 아래로 내려가면 빚 이자가 경제를 끌어내리고, 15 아래면 신용등급이 강등된다.')}
-${T('숨은 지표 3개', '언론 관계, 측근 리스크(측근이 사고를 칠 위험), 역사적 유산(먼 훗날의 평가)은 숫자가 보이지 않다가 퇴임 때 공개된다.', '왼쪽 "숨은 기류"에 분위기가 말로 나오고, 분위기가 바뀌면 국정 기록에 소문처럼 한 줄 남는다. 역사적 유산은 최종 점수의 20%를 차지한다.')}
+${T('숨은 지표 3개', '언론 관계, 측근 리스크(측근이 사고를 칠 위험), 역사적 유산(먼 훗날의 평가)은 숫자가 보이지 않다가 퇴임 때 공개된다.', '왼쪽 "숨은 기류"에 분위기가 말로 나오고, 분위기가 바뀌면 국정 기록에 소문처럼 한 줄 남는다. 역사적 유산은 최종 점수의 10%를 차지한다.')}
 </dl></section>
 <section id="h-words"><h3>정치 용어</h3>
 <p>정치·경제·외교 용어 ${GLOSSARY.length}개를 <b>단어장</b>에 모아 두었다. 찾아보기, 분류별 보기, ㄱㄴㄷ 순으로 보기를 할 수 있다. 아는 단어는 "알았어요"를 눌러 표시해 두면 얼마나 익혔는지 셀 수 있다.</p>

@@ -13,6 +13,10 @@ const store = {
   // 기념관은 30명까지만 남기므로, 몇 대 대통령인지는 마친 임기 수를 따로 센다 (예전 기록만 있으면 기념관 수로 시작)
   count() { try { return Math.max(+localStorage.getItem('unsu-count') || 0, store.get().length); } catch (e) { return store.get().length; } }
 };
+// 지난 두 판에서 본 사건: 다음 판에서 덜 나오게 엔진에 넘긴다 (pickRandom의 RECENT_W)
+const RECENT_KEY = 'unsu-recent';
+function recentEvents() { try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')).flat(); } catch (e) { return []; } }
+function saveRecent(ids) { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); a.unshift(ids || []); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 2))); } catch (e) {} }
 // 진행 중인 판은 이 브라우저에 저장해 새로고침해도 이어진다 (window.claude.hot은 있으면 함께 쓴다)
 const GAME_KEY = 'unsu-game';
 let saveT = null;
@@ -165,7 +169,7 @@ function renderStart() {
     <h2>역대 대통령 기념관</h2>
     ${past.length ? `<ol class="mem">${past.map(p => `<li><span class="g g-${esc(p.grade)}">${esc(p.grade)}</span><span><b>${esc(p.name)}</b>${p.party ? ' · ' + esc(p.party) : ''} · ${esc(p.title)}</span><span class="mu">${esc(p.date)}</span></li>`).join('')}</ol>` : '<p class="mu">아직 임기를 마친 대통령이 없다. 이 브라우저에서 마친 임기가 여기에 남는다.</p>'}
   </section>`;
-  $('go').onclick = () => { S = newGame((Math.random() * 2 ** 31) | 0); S.no = store.count() + 1; view = 'inaug'; save(); render(); };
+  $('go').onclick = () => { S = newGame((Math.random() * 2 ** 31) | 0); S.no = store.count() + 1; S.recent = recentEvents(); view = 'inaug'; save(); render(); };
 }
 
 // ---------- 취임 ----------
@@ -307,7 +311,9 @@ function mkBox() {
   <details><summary>주가와 집값은 지지율과 어떻게 이어지나요?</summary><p class="sm mu">율스피는 한율의 가상 종합주가지수다. 경기가 좋고 안보가 안정되면 오르고, 결정과 사건에 따라 출렁인다. 석 달 새 주가가 오르면 지지율이 조금 받쳐지고, 크게 빠지면 개인 투자자들의 원성으로 더 크게 깎인다. 집값은 1년에 4% 넘게 오르면 집 없는 사람들이, 6% 넘게 떨어지면 집 가진 사람들이 등을 돌린다. 선택지의 회색 '주가' '집값' 표는 시장이 움직일 방향이다.</p></details>`;
 }
 
-const FOCUS_D = { eco: '석 달마다 경제 +2, 나라 살림 -1', wel: '석 달마다 민생·복지 +2, 나라 살림 -1', sec: '석 달마다 안보·외교 +2, 나라 살림 -1', asm: '석 달마다 국회 관계 +2' };
+// 국정 기조 설명: 엔진의 FOCUS_FX에서 만든다
+const FOCUS_NAME = { eco: '경제', wel: '민생·복지', sec: '안보·외교', asm: '국회 관계', bud: '나라 살림', sup: '지지율', coh: '지지층 결속' };
+const FOCUS_D = Object.fromEntries(Object.entries(FOCUS_FX).map(([f, fx]) => [f, '석 달마다 ' + Object.entries(fx).map(([k, n]) => `${FOCUS_NAME[k]} ${n > 0 ? '+' : ''}${n}`).join(', ')]));
 function rel(v, words) { return v >= 60 ? words[0] : v >= 40 ? words[1] : v >= 25 ? words[2] : words[3]; }
 
 function update() {
@@ -333,12 +339,15 @@ function update() {
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
   const pc = Math.round(passChance(S) * 100);
-  $('g-pass').textContent = `지금 법안 통과 확률 ${pc}%`;
+  // 상시 정책은 임기 1년에 하나만: 올해 썼으면 다음 해(52주 단위)까지 모두 잠긴다
+  const open = policyOpen(S), next = ((S.polY ?? -1) + 1) * 52;
+  const left = next - w, last = !open && next >= 260;
+  $('g-pass').textContent = `${open ? '올해 정책 1번 남음' : '올해 정책을 썼다'} · 법안 통과 확률 ${pc}%`;
+  const mineNow = !open && (S.polUsed || []).at(-1)?.id;
   setHTML('g-pol', POLICIES.map(p => {
     const pend = S.bills.some(b => b.id === p.id);
-    const left = (S.cd[p.id] || 0) - w;
-    const dis = pend || left > 0 || S.phase !== 'run';
-    const st = pend ? '국회 표결 기다리는 중' : left > 0 ? `${left}주 뒤 다시 가능` : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
+    const dis = pend || !open || S.phase !== 'run';
+    const st = pend ? '국회 표결 기다리는 중' : mineNow === p.id ? '올해 고른 정책' : !open ? (last ? '임기 중 더는 쓸 수 없다' : `${left}주 뒤 새해에 다시 고를 수 있다`) : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
     const rs = !pend && S.res && S.res[p.id];
     const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
     return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span>${fxArrows(p)}<em class="${pend ? 'pend' : ''}">${st}</em></button>`;
@@ -518,6 +527,7 @@ function finishUp() {
   if (!S.saved) {
     S.saved = true;
     const d = new Date();
+    saveRecent(S.used);
     store.add({ name: S.name, party: S.party, grade: S.result.grade, title: S.result.title, date: `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` });
   }
   // 임기 마지막 알림이 등급 제목을 가리지 않게 걷어 낸다
@@ -554,7 +564,7 @@ function renderEnd() {
   // 탄핵·사임으로 끝난 판은 임기를 채운 판들과 점수로 줄 세우지 않는다
   const top = S.over ? null : percentile(R.score.total);
   app.className = 'wrap';
-  const parts = [['임기 평균 지표', P.avg, 25], ['퇴임 지지율', P.final, 20], ['역사적 유산', P.leg, 20], ['위기 대응', P.crisis, 15], ['결단력', P.resolve, 10]]
+  const parts = [['임기 평균 지표', P.avg, Math.round(W_AVG * 100)], ['퇴임 지지율', P.final, 20], ['역사적 유산', P.leg, Math.round(W_LEG * 100)], ['위기 대응', P.crisis, 15], ['결단력', P.resolve, 10]]
     .map(([n, v, w]) => `<div class="bar wide"><span>${n} <em>×${w}%</em></span><span class="bt"><b style="width:${Math.round(v)}%"></b></span><span class="bv">${Math.round(v)}</span></div>`).join('');
   app.innerHTML = `
   <section class="end">
@@ -610,8 +620,8 @@ const HELP = `
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
 <li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 표, 내릴 지표는 빨간 표로 붙는다. 오르면 ↑, 내리면 ↓ 화살표가 붙고, 화살표가 많을수록(1~3개) 폭이 크다. 노란 '운' 표는 운에 따라 오르거나 내린다는 뜻이고, 테두리만 있는 표는 그대로일 수도 있다는 뜻이다. ${EASY ? '점선 표는 숨은 지표(언론·측근 위험·유산)나 점수에 붙는 대가(결단력·감점)로, 방향만 알려 주고 폭은 퇴임 때 드러난다. ' : '숨은 지표(언론·측근 위험·유산)에 미치는 영향은 표에 나오지 않는다. '}공짜인 선택은 거의 없다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
-<li><b>정책은 언제든 낼 수 있다.</b> 오른쪽 상시 정책 중 법안은 국회에 내면 2~4주 뒤 표결한다. 국회 관계가 좋을수록 통과될 확률이 높다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다. 한 번 쓴 정책은 몇 주 기다려야 다시 쓸 수 있다.</li>
-<li><b>국정 기조를 정한다.</b> 고른 분야가 석 달마다 조금씩 오른다. 대신 나라 살림이 조금 든다.</li>
+<li><b>정책은 1년에 하나만 고를 수 있다.</b> 오른쪽 상시 정책 12개 중 임기 1년마다 하나만 쓸 수 있으니, 그해에 가장 필요한 카드를 아껴 두자. 법안은 국회에 내면 2~4주 뒤 표결하고, 국회 관계가 좋을수록 통과될 확률이 높다. 부결돼도 그해 기회는 쓴 것으로 친다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다.</li>
+<li><b>국정 기조를 정한다.</b> 석 달마다 기조마다 다른 효과가 붙는다. 경제는 직접 오르는 폭은 작지만 세수와 민생으로 번지고, 민생·안보는 지지율이 조금 붙는 대신 나라 살림이 든다. 국회는 돈이 들지 않고 지지층 결속이 단단해진다. 형편에 맞춰 바꾸는 편이 좋다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
 <li><b>지표는 서로 얽혀 있다.</b> 경기가 좋으면 세금이 더 걷히고, 시간이 지나면 서민 살림도 나아진다. 나라 곳간이 비면 빚 이자가 경제를 짓누르고 복지와 국방 예산이 깎인다. 지지율은 이런 성적표를 따라가서, 성적이 나쁜데 반짝 오른 지지율은 오래 버티지 못한다. 석 달마다 국정 기록에 그 흐름이 정리된다.</li>
 <li><b>흐름은 굴러간다.</b> 지표가 좋을수록 좋은 소식과 기회가, 나쁠수록 그 분야의 위기와 악재가 더 자주 찾아온다. 무너지기 시작한 분야는 일찍 손봐야 한다.</li>
@@ -626,7 +636,7 @@ ${T('민생·복지', '서민들의 살림살이와 나라가 어려운 사람�
 ${T('안보·외교', '나라를 지키는 힘과 다른 나라와의 관계다.')}
 ${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 뜻한다.', '법안 통과 확률이 주로 이 지표로 정해지고, 지지율도 조금 보탠다. 지지율이 낮으면 여당부터 등을 돌려 조금씩 떨어진다.')}
 ${T('나라 살림', '정부가 쓸 수 있는 돈의 여유다. 세금을 더 걷으면 오르고, 돈을 풀면 내려간다.', '경제가 좋으면 저절로 채워지고, 나쁘면 줄어든다. 30 아래로 내려가면 빚 이자가 경제를 끌어내리고, 15 아래면 신용등급이 강등된다.')}
-${T('숨은 지표 3개', '언론 관계, 측근 리스크(측근이 사고를 칠 위험), 역사적 유산(먼 훗날의 평가)은 숫자가 보이지 않다가 퇴임 때 공개된다.', '왼쪽 "숨은 기류"에 분위기가 말로 나오고, 분위기가 바뀌면 국정 기록에 소문처럼 한 줄 남는다. 역사적 유산은 최종 점수의 20%를 차지한다.')}
+${T('숨은 지표 3개', '언론 관계, 측근 리스크(측근이 사고를 칠 위험), 역사적 유산(먼 훗날의 평가)은 숫자가 보이지 않다가 퇴임 때 공개된다.', '왼쪽 "숨은 기류"에 분위기가 말로 나오고, 분위기가 바뀌면 국정 기록에 소문처럼 한 줄 남는다. 역사적 유산은 최종 점수의 10%를 차지한다.')}
 </dl></section>
 <section id="h-words"><h3>정치 용어</h3>
 <p>정치·경제·외교 용어 ${GLOSSARY.length}개를 <b>단어장</b>에 모아 두었다. 찾아보기, 분류별 보기, ㄱㄴㄷ 순으로 보기를 할 수 있다. 아는 단어는 "알았어요"를 눌러 표시해 두면 얼마나 익혔는지 셀 수 있다.</p>
