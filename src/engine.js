@@ -280,6 +280,21 @@ const EVENTS = [
       { l: '재단을 세워 정책 연구를 잇는다', fx: 'leg+1', fl: ['r_found'], hd: '대통령 기념재단 설립 발표', m: '퇴임 후에는 재단을 세워 못다 한 정책 연구를 이어 갔다' },
       { l: '정계 원로로 남는다', fx: 'cro+1 med-1', fl: ['r_elder'], hd: '"정치는 계속" 원로 행보 예고', m: '퇴임 후에도 정계 원로로 남아 목소리를 냈다' }
     ] },
+  // 개헌으로 중임제가 되면 4년 차 마지막 분기에 대선을 치른다 (amend가 일정에 넣는다)
+  { id: 'reelect', q: 16, t: '대통령 선거', tag: '선거',
+    b: '개헌 뒤 처음 치르는 대통령 선거다. 현직 대통령으로 다시 나섰다. 이기면 4년을 더 일하고, 지면 여기서 물러난다. 어떤 선거를 치를까?',
+    ch: [
+      { l: '4년의 성과를 앞세운다', fx: '', x: (s, r) => reelect(s, r, (s.v.eco + s.v.wel) / 2 - 50) },
+      { l: '상대 후보 검증에 집중한다', fx: 'med-1', x: (s, r) => reelect(s, r, 3, 'med-1') },
+      { l: '굵직한 새 공약을 쏟아 낸다', fx: 'bud-2', x: (s, r) => reelect(s, r, 5, 'bud-2') }
+    ] },
+  { id: 'midterm2', q: 24, t: '2기 총선', tag: '선거',
+    b: '재선 뒤 2년 차 총선이다. 8년 정부에 대한 중간 평가이자, 남은 임기의 국회 지형을 정한다. 어떤 메시지로 선거를 치를까?',
+    ch: [
+      { l: '국정 성과를 앞세운다', fx: '', x: (s, r) => midterm(s, r, (s.v.eco + s.v.wel) / 2 - 50) },
+      { l: '야당 심판론', fx: 'asm-1', x: (s, r) => midterm(s, r, 3, 'asm-1') },
+      { l: '선거와 거리를 둔다', fx: 'med+1', x: (s, r) => midterm(s, r, -4, 'med+1') }
+    ] },
 
   // ---- 추가 정기 이벤트 ----
   { id: 'budget1', q: 5, t: '첫 예산안 편성', tag: '정기',
@@ -296,11 +311,11 @@ const EVENTS = [
       { l: '생계형 사범만 사면', fx: 'wel+0 sup+0 asm-0', hd: '생계형 사범 위주 "서민 사면"', m: '' },
       { l: '사면하지 않는다', fx: 'sup+1 asm-1 leg+0', hd: '대통령 "올해 특별사면은 없다"', m: '' }
     ] },
-  { id: 'constitution', q: 14, t: '개헌 논의', tag: '정치',
-    b: '5년 단임제를 4년씩 두 번 할 수 있게 바꾸자는 개헌 여론이 커졌다. 개헌하려면 국회의원 3분의 2가 찬성해야 한다.',
+  { id: 'constitution', q: 10, t: '개헌 논의', tag: '정치',
+    b: '5년 단임제를 4년씩 두 번 할 수 있는 중임제로 바꾸자는 개헌 여론이 커졌다. 개헌하려면 국회의원 3분의 2가 찬성해야 한다. 통과되면 지금 임기는 4년으로 줄지만, 4년 차 대통령 선거에 다시 나가 4년을 더 노릴 수 있다.',
     ch: [
       { l: '대통령이 직접 개헌안을 낸다', fx: '', x: (s, r) => r() < s.v.asm / 120
-          ? { fx: 'leg+3 asm+1', hd: '개헌안 국회 통과… 국민투표로', m: '30년 넘게 묵은 개헌을 직접 이끌어 냈다', mood: 'good' }
+          ? (amend(s), { fx: 'leg+3 asm+1', hd: '개헌안 국회 통과… 국민투표 거쳐 4년 중임제로', m: '30년 넘게 묵은 개헌을 직접 이끌어 4년 중임제를 열었다', mood: 'good' })
           : { fx: 'asm-2 sup-1', hd: '개헌안 국회 문턱 못 넘어', m: '직접 내놓은 개헌안이 국회에서 좌초됐다', mood: 'bad' } },
       { l: '국회에 논의를 맡긴다', fx: 'asm+0 sup-0', ev: true, hd: '대통령 "개헌은 국회가 주도해야"', m: '' },
       { l: '임기 중 개헌은 하지 않는다', fx: 'eco+0 asm-0 med+0', hd: '"내 임기와 개헌은 무관해야" 선 그어', m: '' }
@@ -707,6 +722,60 @@ const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 // 보고 본문은 지금 형편(집값 상승률 등)에 따라 바뀌기도 한다
 function evBody(e, s) { return typeof e.b === 'function' ? e.b(s) : e.b; }
 
+// 임기: 기본은 5년 단임(20분기). 개헌이 통과되면 4년(16분기)으로 줄고 4년 차에 재선에 도전한다. 이기면 8년(32분기)
+const endQ = s => s.T || 20, endW = s => endQ(s) * 13;
+// 레임덕(국회 관계가 분기마다 빠지는 때)과 임기 말 피로감은 임기 마지막 2년부터. 재선을 앞둔 1기에는 없다
+const lameQ = s => s.T === 16 ? 99 : endQ(s) - 7;
+// 8년 정부는 2기 2년 차(260주)부터 피로감이 쌓여 퇴임 때는 5년 단임보다 더 무겁다
+const fatW = s => s.T === 16 ? 1e9 : s.T === 32 ? 260 : endW(s) - 104;
+const shufR = (r, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const CLASSICS = ['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution'];
+const LATE = ['succession', 'election_law', 'final_pardon'];
+// 개헌 통과: 임기가 4년으로 줄고 마지막 분기(16)에 대선. 5년 차로 잡혀 있던 일정은 풀로 돌리고, 임기 말 과제는 재선 뒤로 미룬다
+function amend(s) {
+  s.f.amend = true; s.T = 16;
+  const plan = s.plan || (s.plan = {});
+  for (const q of Object.keys(plan).map(Number)) {
+    const id = plan[q];
+    if (q < 13 || id === 'cabinet' || id === 'midterm') continue;
+    if (q >= 16 || LATE.includes(id)) { delete plan[q]; if (id !== 'retire' && !(s.extra || []).includes(id)) (s.extra ??= []).push(id); }
+  }
+  plan[16] = 'reelect';
+  s.queue.forEach(c => { c.at = Math.min(c.at, 16); });
+}
+function reelect(s, r, bonus, extra) {
+  // 상대 후보의 경쟁력은 판마다 다르다 (정권 교체 여론). 지지율이 높아도 낙선할 수 있다
+  const score = s.v.sup + bonus + cohAdj(s) * 0.5 + (r() * 16 - 8) - r() * 14;
+  const share = Math.round((50 + (score - RE_WIN) * 0.3) * 10) / 10;
+  s.f.re_done = true;
+  let res;
+  if (score >= RE_WIN) {
+    s.T = 32; s.f.re_win = true; s.used2 = [];
+    planSecond(s, r);
+    res = { fx: 'sup+2 asm+1 leg+1', mk: 'stk+0', hd: `현직 대통령 재선 성공… 득표율 ${share}%`, m: '개헌 뒤 처음 치른 대선에서 재선에 성공해 4년을 더 맡았다', mood: 'good' };
+  } else {
+    s.f.re_lose = true;
+    res = { fx: 'sup-1 leg-1', mk: 'stk-0', hd: `현직 대통령 재선 실패… 득표율 ${Math.min(49.9, share)}%로 정권 교체`, m: '재선에 도전했지만 낙선해 4년 만에 물러났다', mood: 'bad' };
+  }
+  if (extra) res.fx += ' ' + extra;
+  return res;
+}
+// 재선 뒤 2기(17~32분기) 일정: 2기 총선(24)·퇴임(32), 남은 지지층 청구서 하나, 임기 말 과제 하나, 정기 과제 둘
+const RE_WIN = 50;
+function planSecond(s, r) {
+  const plan = s.plan, put = (id, qs) => { const free = shufR(r, qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
+  const rng2 = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  plan[24] = 'midterm2'; plan[32] = 'retire';
+  const planned = Object.values(plan), fresh = id => !s.used.includes(id) && !planned.includes(id);
+  const dm = shufR(r, EVENTS.filter(e => e.dm === s.lean && fresh(e.id)).map(e => e.id));
+  if (dm.length) put(dm[0], rng2(18, 22));
+  const ex = s.extra || [];
+  const late = shufR(r, LATE.filter(id => fresh(id)));
+  if (late.length) { put(late[0], late[0] === 'final_pardon' ? [30, 31] : rng2(27, 31)); s.extra = ex.filter(x => x !== late[0]); }
+  shufR(r, (s.extra || []).filter(id => CLASSICS.includes(id) && fresh(id))).slice(0, 2).forEach(id => {
+    put(id, rng2(17, 31).filter(q => q !== 24)); s.extra = s.extra.filter(x => x !== id);
+  });
+}
 function midterm(s, r, bonus, extra) {
   const score = s.v.sup + bonus + cohAdj(s) * 0.5 + (r() * 16 - 8);
   s.f.midterm_done = true;
@@ -836,7 +905,7 @@ const EV_ART = {
   housing: 'housing', jeonse: 'housing', housing_freeze: 'housing', supply_check: 'housing', property_tax: 'housing',
   birth: 'park', pension: 'park', elderly: 'park',
   medical: 'hospital', med_gap: 'hospital', pandemic: 'hospital',
-  midterm: 'vote', constitution: 'vote', succession: 'vote',
+  midterm: 'vote', midterm2: 'vote', reelect: 'vote', constitution: 'vote', succession: 'vote',
   chip: 'port', island_export: 'port', strike: 'port', strike_recur: 'port', refugee: 'port',
   region: 'farm', rice: 'farm',
   missile: 'tension', border_clash: 'tension', service: 'tension',
@@ -1002,7 +1071,7 @@ function foreignShock(s, r, i) {
   s.pends.sort((a, b) => a.at - b.at);
 }
 function maybeForeign(s, r) {
-  if (s.week < 20 || s.q >= 20 || (s.fused || []).length >= 2 || s.pends.some(p => FOREIGN.some(f => f.id === p.id))) return;
+  if (s.week < 20 || s.q >= endQ(s) || (s.fused || []).length >= 2 || s.pends.some(p => FOREIGN.some(f => f.id === p.id))) return;
   if (r() >= 0.009) return;
   const pool = FOREIGN.map((f, i) => i).filter(i => !(s.fused || []).includes(FOREIGN[i].id));
   if (pool.length) foreignShock(s, r, pool[pickW(r, pool.map(i => snowball(s, FOREIGN[i].sb)))]);
@@ -1087,18 +1156,21 @@ const EXTRA_W = 2, RECENT_W = 0.35;
 // 무작위 풀로 옮긴 정기 과제 중 때가 정해진 것: 이 조건일 때만 나온다
 const EXTRA_WHEN = {
   press100: s => s.q <= 3, budget1: s => s.q <= 6, dl_agenda: s => s.q >= 9 && s.q <= 16,
-  succession: s => s.q >= 14, election_law: s => s.q >= 15, final_pardon: s => s.q >= 18
+  succession: s => s.q >= lameQ(s) + 1, election_law: s => s.q >= lameQ(s) + 2, final_pardon: s => s.q >= lameQ(s) + 5,
+  constitution: s => s.q <= 12
 };
 function pickRandom(s, r, skip) {
   const ex = s.extra || [], rec = s.recent || [];
-  const pool = EVENTS.filter(e => (e.w || (ex.includes(e.id) && (!EXTRA_WHEN[e.id] || EXTRA_WHEN[e.id](s)))) && !s.used.includes(e.id) && !skip.includes(e.id) && (!e.cond || e.cond(s)));
+  // 재선 뒤 2기에는 1기에 나온 무작위 사건도 다시 올 수 있다 (덜 자주). 정기 과제와 후속 사건은 한 번뿐
+  const done = e => s.used2 ? s.used2.includes(e.id) || (!e.w && s.used.includes(e.id)) : s.used.includes(e.id);
+  const pool = EVENTS.filter(e => (e.w || (ex.includes(e.id) && (!EXTRA_WHEN[e.id] || EXTRA_WHEN[e.id](s)))) && !done(e) && !skip.includes(e.id) && (!e.cond || e.cond(s)));
   if (!pool.length) return null;
-  const ws = pool.map(e => (e.weight ? e.weight(s) : e.w || EXTRA_W) * snowball(s, e.sb) * (rec.includes(e.id) ? RECENT_W : 1));
+  const ws = pool.map(e => (e.weight ? e.weight(s) : e.w || EXTRA_W) * snowball(s, e.sb) * (rec.includes(e.id) || (s.used2 && s.used.includes(e.id)) ? RECENT_W : 1));
   return pool[pickW(r, ws)].id;
 }
 // 매 판 정기 이벤트 순서를 섞는다. 취임 첫 인선·중간선거·퇴임만 제자리.
 function planFixed(s, r) {
-  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const shuf = a => shufR(r, a);
   const plan = { 1: 'cabinet', 8: 'midterm', 20: 'retire' };
   const put = (id, qs) => { const free = shuf(qs.filter(q => !plan[q])); if (free.length) plan[free[0]] = id; };
   // 임기 초 두 과제(100일 회견·첫 예산) 중 하나만 날짜를 박는다. 나머지와 세수 펑크 딜레마는 무작위 풀로 (EXTRA_WHEN의 시기에만 나온다)
@@ -1109,11 +1181,12 @@ function planFixed(s, r) {
   put(dm[0], [3, 4, 5, 6, 7]);
   put(dm[1], [10, 11, 12, 13, 14, 15]);
   // 임기 말 세 과제도 하나만 날짜를 박고, 나머지 둘은 무작위 풀로
-  const late = shuf(['succession', 'election_law', 'final_pardon']);
+  const late = shuf(LATE);
   put(late[0], late[0] === 'final_pardon' ? [18, 19] : [15, 16, 17, 18, 19]);
   // 정기 과제 9개 중 3개만 날짜를 박고, 나머지 6개는 무작위 사건 풀에 섞는다 (판마다 다른 사건이 나오게)
-  const cls = shuf(['wage', 'prosecution', 'birth', 'medical', 'pension', 'region', 'alliance', 'pardon', 'constitution']);
-  cls.slice(0, 3).forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  // 개헌은 통과돼도 4년 차 대선까지 시간이 남도록 3년 차까지만 나온다
+  const cls = shuf(CLASSICS);
+  cls.slice(0, 3).forEach(id => put(id, [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].filter(q => id !== 'constitution' || q <= 12)));
   s.extra = cls.slice(3).concat(early.slice(1), late.slice(1), ['dl_agenda']);
   s.plan = plan;
 }
@@ -1138,7 +1211,7 @@ function newQuarter(s, r) {
   // 밀린 후속 사건은 정기 이벤트에 막히지 않게 분기마다 두 개까지 뒤쪽 자리에 넣는다 (마지막 분기에도: 임기 말 결정의 대가가 사라지지 않게).
   // 뒤쪽 자리가 비면 EV_SECOND 확률로 무작위 사건 하나 (마지막 분기는 빼고). 분기 말(13주째)과 겹치지 않게 12주째까지만 쓴다.
   const due = () => { const i = s.queue.findIndex(c => c.at <= s.q); return i >= 0 ? s.queue.splice(i, 1)[0].id : null; };
-  const id2 = due() || (s.q < 20 && r() < EV_SECOND ? pickRandom(s, r, id ? [id] : []) : null);
+  const id2 = due() || (s.q < endQ(s) && r() < EV_SECOND ? pickRandom(s, r, id ? [id] : []) : null);
   if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 7, 9) });
   const id3 = id2 && due();
   if (id3) s.pends.push({ id: id3, at: s.week + ri(r, 10, 12) });
@@ -1225,7 +1298,7 @@ function focusAdj(s, r, e, c, d) {
 }
 
 // 상시 정책은 임기 1년(52주)에 하나만 쓸 수 있다. 법안이 부결돼도 그해 기회는 쓴 것으로 친다
-const polYear = s => Math.min(4, Math.floor(s.week / 52));
+const polYear = s => Math.min(Math.ceil(endQ(s) / 4) - 1, Math.floor(s.week / 52));
 function policyOpen(s) { return s.polY !== polYear(s); }
 function propose(s, id) {
   const p = PO[id];
@@ -1262,6 +1335,7 @@ function choose(s, i) {
   const note = [leanAdj(s, r, c.lean, d), focusAdj(s, r, e, c, d), ripple(s, r, d), demandFx(s, e, c)].filter(Boolean).join(' · ');
   const drop = e.dilemma ? ' · 버린 안: ' + e.ch.filter(x => x !== c).map(x => x.s || x.l).join(', ') : '';
   if (!s.used.includes(e.id)) s.used.push(e.id);
+  if (s.used2 && !s.used2.includes(e.id)) s.used2.push(e.id);
   (s.picks ??= []).push({ id: e.id, c: i, q: s.q, x: !!c.x });
   (c.fl || []).forEach(f => s.f[f] = true);
   if (c.ev) s.evasive += 1;
@@ -1270,9 +1344,9 @@ function choose(s, i) {
   if (c.chain) {
     const [id, after2, p] = c.chain;
     // 이미 나왔거나 기다리는 사건은 다시 넣지 않는다 (증시 폭락처럼 경보로도 오는 사건이 두 번 뜨지 않게). 탄핵 표결만은 다시 올 수 있다
-    const again = id !== 'impeach' && (s.used.includes(id) || s.queue.some(x => x.id === id) || s.pends.some(x => x.id === id));
-    // 임기 말 결정이라도 대가는 임기 안에 오도록 마지막 분기(20)로 당긴다
-    if (r() < p && !again) s.queue.push({ id, at: Math.min(20, s.q + after2) });
+    const again = id !== 'impeach' && ((s.used2 || s.used).includes(id) || s.queue.some(x => x.id === id) || s.pends.some(x => x.id === id));
+    // 임기 말 결정이라도 대가는 임기 안에 오도록 마지막 분기로 당긴다
+    if (r() < p && !again) s.queue.push({ id, at: Math.min(endQ(s), s.q + after2) });
   }
   const impact = VIS.reduce((a, k) => a + Math.abs(d[k] || 0), 0) + Math.abs(d.leg || 0);
   if (e.crisis) { const net = VIS.reduce((a, k) => a + (d[k] || 0), 0); s.crisis.push(Math.max(0, Math.min(100, 50 + net * 2.5))); }
@@ -1293,7 +1367,7 @@ function mood(s) {
   const v = s.v, h = s.h;
   let t = 0.30 * v.eco + 0.27 * v.wel + 0.12 * v.sec + 0.15 * v.bud + 0.06 * v.asm + 0.10 * h.med;
   t += Math.max(0, 10 * (1 - s.week / 52));           // 취임 첫해 허니문
-  t -= Math.max(0, (s.week - 156) / 104 * 8);         // 4년 차부터 쌓이는 피로감
+  t -= Math.max(0, (s.week - fatW(s)) / 104 * 8);     // 임기 마지막 2년에 쌓이는 피로감 (재선을 앞둔 1기에는 없다)
   t -= Math.max(0, 30 - v.bud) * 0.6;                 // 나라 곳간이 비면 위기감이 민심을 덮친다
   for (const k of ['eco', 'wel', 'sec']) t -= Math.max(0, 25 - v[k]) * 0.5; // 무너진 분야 하나가 전체 평가를 끌어내린다
   t -= Math.max(0, h.cro - 50) * 0.25;                // 측근 구설
@@ -1438,7 +1512,7 @@ function flowNotes(s, qd) {
   else if ((qd.sup || 0) < 0) {
     if (v.sup - mood(s) >= 3) why = '성적표보다 높던 지지율이 제자리를 찾아 내려온다';
     else if (s.week <= 52) why = '취임 초 기대감이 조금씩 빠진다';
-    else if (s.week >= 156) why = '임기 말 피로감이 쌓인다';
+    else if (s.week >= fatW(s)) why = '임기 말 피로감이 쌓인다';
     else why = '나빠진 국정 성적표가 지지율을 끌어내린다';
   }
   return why ? out.slice(0, 1).concat(why) : out.slice(0, 2);
@@ -1458,7 +1532,7 @@ function quarterEnd(s, r) {
   if (f && FOCUS_FX[f]) for (const [k, n] of Object.entries(FOCUS_FX[f])) {
     if (k === 'coh') addCoh(s, n); else { const tg = k in v ? v : h; tg[k] = clamp(tg[k] + n); }
   }
-  if (s.q >= 13) { v.asm = clamp(v.asm - 1); h.cro = clamp(h.cro + 2); }
+  if (s.q >= lameQ(s)) { v.asm = clamp(v.asm - 1); h.cro = clamp(h.cro + 2); }
   addCoh(s, (COH0 - (s.coh ?? COH0)) * 0.08);
   capSup(s, null);
   const qd = s.qd || {};
@@ -1472,10 +1546,10 @@ function quarterEnd(s, r) {
   if (!s.over && s.q >= 6 && v.sup < 15 && v.asm < 30 && !s.queue.some(c => c.id === 'impeach') && !s.f.impeach_once) {
     s.f.impeach_once = true; s.queue.push({ id: 'impeach', at: s.q + 1 });
   }
-  if (s.q % 4 === 0 && s.q < 20) feed(s, 'sys', `임기 ${s.q / 4}년 차가 지났다`, `분기 지지율 ${v.sup}%`);
+  if (s.q % 4 === 0 && s.q < endQ(s)) feed(s, 'sys', `임기 ${s.q / 4}년 차가 지났다`, `분기 지지율 ${v.sup}%`);
   // 임기 마지막 주에 보고가 막 올라왔다면 그 결정을 내린 뒤에 끝낸다 (choose가 마무리)
-  if (!s.over && s.q >= 20 && s.phase === 'event') { s.endDue = true; return; }
-  if (s.over || s.q >= 20) { s.phase = 'end'; s.result = finish(s); return; }
+  if (!s.over && s.q >= endQ(s) && s.phase === 'event') { s.endDue = true; return; }
+  if (s.over || s.q >= endQ(s)) { s.phase = 'end'; s.result = finish(s); return; }
   newQuarter(s, r);
 }
 
@@ -1523,6 +1597,8 @@ function finish(s) {
   let noun = best[0][1];
   if (s.h.leg >= 65) noun = '시대를 앞서간 개혁가';
   if (s.f.pension_reform && s.v.sup < 35) noun = '욕먹으며 개혁한 대통령';
+  if (s.f.re_lose) noun = '재선에 실패한 대통령';
+  if (s.f.re_win && ['S', 'A', 'B'].includes(g.at(0))) noun = '8년을 이끈 대통령';
   if (s.over === 'collapse') noun = '민심을 잃은 대통령';
   const title = (g.at(0) === 'F' && !s.over ? F_FULL_TITLE : g.at(2)) + ' ' + noun;
   return { grade: g.at(0), title, score: sc, summary: summarize(s, title) };
@@ -1544,7 +1620,8 @@ function choiceValue(s, e, c, q) {
   const a = fxSum(s, c);
   const vis = VIS.reduce((t, k) => t + (a[k] || 0) * (BADGE_W[k] || 1), 0);
   // 보이는 지표 변화는 남은 임기 동안 평균에 일부 남는다 (지표끼리 끌어당기며 조금씩 되돌아간다)
-  let v = W_AVG * vis / VIS.length * Math.max(1, 21 - q) / 20 * 0.6;
+  const E = endQ(s);
+  let v = W_AVG * vis / VIS.length * Math.max(1, E + 1 - q) / E * 0.6;
   v += W_LEG * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
   if (e.crisis) v += 0.15 * Math.max(0, Math.min(100, 50 + vis * 2.5)) / Math.max(1, s.crisis.length);
   if (c.ev) v -= 2.2;
@@ -1602,7 +1679,7 @@ function advice(s) {
   if ((s.coh ?? COH0) < 35) tips.push({ t: `퇴임 때 지지층 결속이 ${s.coh}였다. 결속이 무너지면 같은 편 의원들부터 등을 돌려 중간선거와 국회 표결이 어려워진다. 거절할 때는 다른 결정에서 지지층을 챙겨 두자.` });
   if (P.leg < 55) tips.push({ pts: r1(W_LEG * (55 - P.leg)), t: `역사적 유산이 ${P.leg}이다. 점수의 10%를 차지해, 10 오르면 종합 점수가 1점 오른다. 당장 인기는 깎여도 오래 남는 결정에서 쌓인다.` });
   if (s.crisis.length && P.crisis < 50) tips.push({ pts: r1(0.15 * (50 - P.crisis)), t: `위기 사건 ${s.crisis.length}번의 대응 점수가 평균 ${Math.round(P.crisis)}점이다. 위기 때 보이는 지표가 깎인 만큼 위기 대응 점수(15%)가 내려간다.` });
-  if (P.final < 40 && !s.over) tips.push({ pts: r1(0.2 * (40 - P.final)), t: `퇴임 지지율 ${P.final}%. 4년 차부터 피로감이 쌓이니, 임기 마지막 해를 위해 지표를 미리 끌어올려 두는 편이 좋다.` });
+  if (P.final < 40 && !s.over) tips.push({ pts: r1(0.2 * (40 - P.final)), t: `퇴임 지지율 ${P.final}%. 임기 마지막 2년에는 피로감이 쌓이니, 임기 마지막 해를 위해 지표를 미리 끌어올려 두는 편이 좋다.` });
   if (s.hist.length) {
     const avg = k => s.hist.reduce((a, x) => a + x[k], 0) / s.hist.length;
     const [k, n] = STATS.slice().sort((a, b) => avg(a[0]) - avg(b[0]))[0];
@@ -1634,21 +1711,23 @@ function summarize(s, title) {
   const out = [];
   out.push(`${s.party} 소속 제${n}대 대통령 ${josa(s.name, '은는')} 지지율 ${s.v0.sup}%로 ${s.minority ? '야당이 다수인' : '여당이 다수인'} 국회, ${sc.t}에 취임했다.`);
   const picks = s.log.filter(x => x.id !== 'retire').slice().sort((a, b) => b.impact - a.impact).slice(0, 4).sort((a, b) => a.q - b.q);
-  const lead = ['임기 첫해에는', '임기 2년 차에는', '임기 3년 차에는', '임기 4년 차에는', '임기 마지막 해에는'];
+  const lastIdx = Math.ceil(endQ(s) / 4) - 1;
+  const lead = y => y === lastIdx ? '임기 마지막 해에는' : y >= 4 && s.f.re_win ? (y === 4 ? '재선 뒤 첫해에는' : `2기 ${y - 3}년 차에는`) : y === 0 ? '임기 첫해에는' : `임기 ${y + 1}년 차에는`;
   let lastY = -1;
   for (const p of picks) {
-    const y = Math.min(4, Math.floor((p.q - 1) / 4));
-    out.push((y !== lastY ? lead.at(y) + ' ' : '또 ') + p.m + '.');
+    const y = Math.min(lastIdx, Math.floor((p.q - 1) / 4));
+    out.push((y !== lastY ? lead(y) + ' ' : '또 ') + p.m + '.');
     lastY = y;
   }
   if (s.over === 'impeached') out.push('결국 탄핵소추안이 가결되며 임기를 채우지 못했다.');
   else if (s.over === 'collapse') out.push('지지율이 바닥을 뚫자 결국 스스로 물러났다.');
   else {
     const ret = s.log.find(x => x.id === 'retire');
-    out.push(`퇴임 지지율은 ${s.v.sup}%였다.` + (ret ? ' ' + ret.m + '.' : ''));
+    const term = s.f.re_win ? '8년 임기를 마친 ' : s.f.re_lose ? '재선에 실패하고 4년 만에 물러난 ' : '';
+    out.push(`${term ? term + '날, ' : ''}퇴임 지지율은 ${s.v.sup}%였다.` + (ret ? ' ' + ret.m + '.' : ''));
   }
   out.push(`역사는 ${josa(s.name, '을를')} '${title}'${ro(title)} 기억한다.`);
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W, endQ, RE_WIN };

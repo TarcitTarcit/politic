@@ -46,7 +46,7 @@ const DEV = (() => {
 const START = new Date(2027, 4, 10);
 function dateOf(w) { const d = new Date(START); d.setDate(d.getDate() + w * 7); return d; }
 function ym(w) { const d = dateOf(w); return `${d.getFullYear()}년 ${d.getMonth() + 1}월`; }
-function monthOfTerm(w) { return Math.min(60, Math.floor(w * 7 / 30.44) + 1); }
+function monthOfTerm(w) { return Math.min(endQ(S) * 3, Math.floor(w * 7 / 30.44) + 1); }
 function setHTML(id, h) { const e = $(id); if (e && e.__h !== h) { e.innerHTML = h; e.__h = h; } }
 function chips(d) {
   const vis = Object.entries(d || {}).filter(([k, n]) => n && VIS.includes(k)).map(([k, n]) => `<span class="chip ${n > 0 ? 'up' : 'dn'}">${NAMES[k]} ${n > 0 ? '+' : ''}${n}</span>`);
@@ -324,7 +324,7 @@ function update() {
   const w = S.week;
   $('t-mon').textContent = monthOfTerm(w);
   $('t-when').textContent = `${ym(w)} · ${S.name} · ${S.party}`;
-  $('t-prog').style.width = (w / 260 * 100) + '%';
+  $('t-prog').style.width = (w / (endQ(S) * 13) * 100) + '%';
   $('c-play').textContent = running ? '⏸ 일시정지' : '▶ 계속';
   app.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', running && !ff && +b.dataset.s === spd));
   $('c-ff').classList.toggle('on', ff && running);
@@ -343,7 +343,7 @@ function update() {
   const pc = Math.round(passChance(S) * 100);
   // 상시 정책은 임기 1년에 하나만: 올해 썼으면 다음 해(52주 단위)까지 모두 잠긴다
   const open = policyOpen(S), next = ((S.polY ?? -1) + 1) * 52;
-  const left = next - w, last = !open && next >= 260;
+  const left = next - w, last = !open && next >= endQ(S) * 13;
   $('g-pass').textContent = `${open ? '올해 정책 1번 남음' : '올해 정책을 썼다'} · 법안 통과 확률 ${pc}%`;
   const mineNow = !open && (S.polUsed || []).at(-1)?.id;
   setHTML('g-pol', POLICIES.map(p => {
@@ -368,8 +368,14 @@ function update() {
     const mp = S.pends.find(p => p.id === 'midterm');
     cal.push(['중간선거', S.cur === 'midterm' ? '지금 결정할 차례' : mp ? `${Math.max(0, mp.at - w)}주 남음` : `약 ${Math.max(1, 95 - w)}주 남음`]);
   }
+  // 개헌 뒤 대선은 16분기(195주 뒤)가 시작되고 2~6주 뒤, 재선 뒤 2기 총선은 24분기(299주 뒤) 시작 2~6주 뒤
+  for (const [id, n, at, on] of [['reelect', '대통령 선거', 199, S.f.amend && !S.f.re_done], ['midterm2', '2기 총선', 303, S.f.re_win && !(S.used2 || []).includes('midterm2')]]) {
+    if (!on) continue;
+    const pp = S.pends.find(p => p.id === id);
+    cal.push([n, S.cur === id ? '지금 결정할 차례' : pp ? `${Math.max(0, pp.at - w)}주 남음` : `약 ${Math.max(1, at - w)}주 남음`]);
+  }
   S.bills.forEach(b => cal.push([PO[b.id].hd + ' 표결', `${Math.max(0, b.at - w)}주 뒤 · 통과 확률 ${Math.round(b.p * 100)}%`]));
-  cal.push(['임기 종료', `${260 - w}주 남음`]);
+  cal.push([S.f.amend && !S.f.re_done ? '1기 임기 종료' : '임기 종료', `${endQ(S) * 13 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
   updWord();
   renderModal();
@@ -538,7 +544,7 @@ function finishUp() {
 }
 function percentile(t) { let i = 0; while (i < 100 && QUANT[i + 1] <= t) i++; return Math.max(1, 100 - i); }
 // 퇴임 화면: 무엇을 바꿨다면 등급이 달라졌을까
-const YEAR = q => `${Math.min(5, Math.floor((q - 1) / 4) + 1)}년 차`;
+const YEAR = q => `${Math.min(Math.ceil(endQ(S) / 4), Math.floor((q - 1) / 4) + 1)}년 차`;
 function adviceBox() {
   const A = advice(S);
   const head = A.over ? '임기를 끝까지 채우면 등급부터 달라진다.'
@@ -573,7 +579,7 @@ function renderEnd() {
     <div class="verdict">
       <div class="grade g-${R.grade}">${R.grade}</div>
       <div>
-        <p class="kicker">${esc(S.party)} · 제${20 + S.no}대 대통령 ${esc(S.name)} · ${S.over === 'impeached' ? '탄핵으로 임기 중단' : S.over ? '임기 중 사임' : '임기 만료'}</p>
+        <p class="kicker">${esc(S.party)} · 제${20 + S.no}대 대통령 ${esc(S.name)} · ${S.over === 'impeached' ? '탄핵으로 임기 중단' : S.over ? '임기 중 사임' : S.f.re_lose ? '재선 실패로 4년 만에 퇴임' : S.f.re_win ? '재선, 8년 임기 만료' : '임기 만료'}</p>
         <h1>${esc(R.title)}</h1>
         <p class="rank">${top ? `효과를 보고 고르기도, 감으로 고르기도 한 가상 대통령들 중 <b>상위 ${top}%</b>` : '임기를 채우지 못해 순위에 오르지 못했다'} · 종합 ${R.score.total}점</p>
       </div>
@@ -598,11 +604,12 @@ function renderEnd() {
 }
 function chart() {
   const pts = [S.v0.sup, ...S.hist.map(h => h.sup)];
-  const W = 600, H = 200, px = i => 30 + i * (W - 50) / 20, py = v => H - 24 - v * (H - 44) / 100;
+  const E = endQ(S), W = 600, H = 200, px = i => 30 + i * (W - 50) / E, py = v => H - 24 - v * (H - 44) / 100;
   const d = pts.map((v, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)} ${py(v).toFixed(1)}`).join('');
   const grid = [0, 25, 50, 75, 100].map(v => `<line x1="30" x2="${W - 20}" y1="${py(v)}" y2="${py(v)}" class="gl"/><text x="24" y="${py(v) + 4}" text-anchor="end">${v}</text>`).join('');
-  const yrs = [1, 2, 3, 4, 5].map(y => `<text x="${px(y * 4 - 2)}" y="${H - 6}" text-anchor="middle">${y}년 차</text>`).join('');
-  const mid = S.hist.length >= 8 ? `<line x1="${px(8)}" x2="${px(8)}" y1="10" y2="${H - 24}" class="ml"/><text x="${px(8) + 4}" y="18" class="ml-t">중간선거</text>` : '';
+  const yrs = Array.from({ length: Math.ceil(E / 4) }, (_, i) => i + 1).map(y => `<text x="${px(y * 4 - 2)}" y="${H - 6}" text-anchor="middle">${E > 20 ? y : y + '년 차'}</text>`).join('');
+  const mark = (q, n) => S.hist.length >= q ? `<line x1="${px(q)}" x2="${px(q)}" y1="10" y2="${H - 24}" class="ml"/><text x="${px(q) + 4}" y="18" class="ml-t">${n}</text>` : '';
+  const mid = mark(8, '중간선거') + (S.f.amend ? mark(16, '대선') : '') + (S.f.re_win ? mark(24, '총선') : '');
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="분기별 지지율">${grid}${yrs}${mid}<path d="${d}" class="ln"/><circle cx="${px(pts.length - 1)}" cy="${py(pts.at(-1))}" r="4" class="dot"/><text x="${px(pts.length - 1)}" y="${py(pts.at(-1)) - 10}" text-anchor="middle" class="lt">${pts.at(-1)}%</text></svg>`;
 }
 
@@ -628,7 +635,7 @@ const HELP = `
 <li><b>지표는 서로 얽혀 있다.</b> 경기가 좋으면 세금이 더 걷히고, 시간이 지나면 서민 살림도 나아진다. 나라 곳간이 비면 빚 이자가 경제를 짓누르고 복지와 국방 예산이 깎인다. 지지율은 이런 성적표를 따라가서, 성적이 나쁜데 반짝 오른 지지율은 오래 버티지 못한다. 석 달마다 국정 기록에 그 흐름이 정리된다.</li>
 <li><b>흐름은 굴러간다.</b> 지표가 좋을수록 좋은 소식과 기회가, 나쁠수록 그 분야의 위기와 악재가 더 자주 찾아온다. 무너지기 시작한 분야는 일찍 손봐야 한다.</li>
 <li><b>모르는 말은 단어장에서.</b> 긴급 보고와 국정 기록에 밑줄 친 용어를 누르면 바로 뜻이 뜬다. 위쪽 "단어장" 버튼으로 모든 정치 용어를 찾아볼 수 있다.</li>
-<li><b>5년이 지나면 평가를 받는다.</b> S부터 F까지 등급, 별칭, 임기 요약문이 나온다. 지지율이 바닥을 치거나 탄핵되면 일찍 끝난다.</li>
+<li><b>5년이 지나면 평가를 받는다.</b> 개헌으로 4년 중임제가 되면 임기가 4년으로 줄고 4년 차에 대선을 치른다. 이기면 4년을 더 해 8년, 지면 4년에서 끝난다. S부터 F까지 등급, 별칭, 임기 요약문이 나온다. 지지율이 바닥을 치거나 탄핵되면 일찍 끝난다.</li>
 </ol></section>
 <section id="h-stat"><h3>지표</h3><dl>
 ${T('지지율', '국민 중 대통령이 일을 잘한다고 보는 사람의 비율이다.', '경제(30%), 민생(27%), 나라 살림(15%), 안보(12%), 언론 관계, 국회 관계를 합친 성적표를 향해 움직인다. 주가가 석 달 새 오르거나 빠지면, 집값이 1년 새 크게 오르거나 떨어지면 성적표가 따라 오르내린다. 취임 첫해에는 기대감이 얹히고, 4년 차부터는 피로감이 쌓인다. 나라 살림·경제·민생 중 하나라도 무너지면 지지율에 천장이 생긴다. 석 달 동안 두 번 연속 5% 아래로 떨어지면 물러나야 한다.')}
