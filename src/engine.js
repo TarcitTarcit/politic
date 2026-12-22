@@ -942,7 +942,7 @@ function mkAlarms(s, r) {
   if (!al.crash && drop <= -18) {
     al.crash = true;
     feed(s, 'shock', `율스피가 석 달 새 ${Math.round(-drop)}% 넘게 빠졌다. 증권가에 "패닉"이라는 말이 돈다.`, '시장 급락', {});
-    if (!s.used.includes('market_crash') && !s.queue.some(c => c.id === 'market_crash')) s.queue.push({ id: 'market_crash', at: s.q + 1 });
+    if (!s.used.includes('market_crash') && !s.queue.some(c => c.id === 'market_crash') && !s.pends.some(c => c.id === 'market_crash')) s.queue.push({ id: 'market_crash', at: s.q + 1 });
   } else if (al.crash && drop > -5) al.crash = false;
   if (m.stk > m.hi) {
     m.hi = m.stk;
@@ -1048,11 +1048,13 @@ function newQuarter(s, r) {
   if (s.q === 1 && !s.plan) planFixed(s, r);
   const id = pickEvent(s, r);
   if (id) s.pends.push({ id, at: s.week + ri(r, 2, 6) });
-  if (s.q < 20) {
-    const dueI = s.queue.findIndex(c => c.at <= s.q);
-    const id2 = dueI >= 0 ? s.queue.splice(dueI, 1)[0].id : r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null;
-    if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 8, 11) });
-  }
+  // 밀린 후속 사건은 정기 이벤트에 막히지 않게 분기마다 두 개까지 뒤쪽 자리에 넣는다 (마지막 분기에도: 임기 말 결정의 대가가 사라지지 않게).
+  // 뒤쪽 자리가 비면 15% 확률로 무작위 사건 하나 (마지막 분기는 빼고). 분기 말(13주째)과 겹치지 않게 12주째까지만 쓴다.
+  const due = () => { const i = s.queue.findIndex(c => c.at <= s.q); return i >= 0 ? s.queue.splice(i, 1)[0].id : null; };
+  const id2 = due() || (s.q < 20 && r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null);
+  if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 7, 9) });
+  const id3 = id2 && due();
+  if (id3) s.pends.push({ id: id3, at: s.week + ri(r, 10, 12) });
   // tick은 맨 앞 보고만 보므로, 남아 있던 외국발 보고와 섞여도 이른 것부터 오게 한다
   s.pends.sort((a, b) => a.at - b.at);
 }
@@ -1167,7 +1169,13 @@ function choose(s, i) {
   if (c.ev) s.evasive += 1;
   s.decisions += 1;
   s.pen += pen;
-  if (c.chain) { const [id, after2, p] = c.chain; if (r() < p) s.queue.push({ id, at: s.q + after2 }); }
+  if (c.chain) {
+    const [id, after2, p] = c.chain;
+    // 이미 나왔거나 기다리는 사건은 다시 넣지 않는다 (증시 폭락처럼 경보로도 오는 사건이 두 번 뜨지 않게). 탄핵 표결만은 다시 올 수 있다
+    const again = id !== 'impeach' && (s.used.includes(id) || s.queue.some(x => x.id === id) || s.pends.some(x => x.id === id));
+    // 임기 말 결정이라도 대가는 임기 안에 오도록 마지막 분기(20)로 당긴다
+    if (r() < p && !again) s.queue.push({ id, at: Math.min(20, s.q + after2) });
+  }
   const impact = VIS.reduce((a, k) => a + Math.abs(d[k] || 0), 0) + Math.abs(d.leg || 0);
   if (e.crisis) { const net = VIS.reduce((a, k) => a + (d[k] || 0), 0); s.crisis.push(Math.max(0, Math.min(100, 50 + net * 2.5))); }
   if (m) s.log.push({ q: s.q, m, impact: impact + (e.q ? 0 : 3) + (mood ? 10 : 0), id: e.id });
@@ -1175,7 +1183,7 @@ function choose(s, i) {
   s.last = { hd, mood };
   s.cur = null;
   s.phase = 'run';
-  if (s.over) { s.phase = 'end'; s.result = finish(s); }
+  if (s.over || s.endDue) { s.phase = 'end'; s.result = finish(s); }
 }
 
 // ===== 지표 연동 =====
@@ -1357,6 +1365,8 @@ function quarterEnd(s, r) {
     s.f.impeach_once = true; s.queue.push({ id: 'impeach', at: s.q + 1 });
   }
   if (s.q % 4 === 0 && s.q < 20) feed(s, 'sys', `임기 ${s.q / 4}년 차가 지났다`, `분기 지지율 ${v.sup}%`);
+  // 임기 마지막 주에 보고가 막 올라왔다면 그 결정을 내린 뒤에 끝낸다 (choose가 마무리)
+  if (!s.over && s.q >= 20 && s.phase === 'event') { s.endDue = true; return; }
   if (s.over || s.q >= 20) { s.phase = 'end'; s.result = finish(s); return; }
   newQuarter(s, r);
 }

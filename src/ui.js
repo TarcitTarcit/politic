@@ -9,7 +9,9 @@ let S = null, view = 'start', spd = 1, running = false, ff = false, auto = false
 
 const store = {
   get() { try { return JSON.parse(localStorage.getItem('hanyul-presidents') || '[]'); } catch (e) { return []; } },
-  add(x) { try { const a = store.get(); a.unshift(x); localStorage.setItem('hanyul-presidents', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
+  add(x) { try { const a = store.get(); a.unshift(x); localStorage.setItem('hanyul-presidents', JSON.stringify(a.slice(0, 30))); localStorage.setItem('unsu-count', String(store.count() + 1)); } catch (e) {} },
+  // 기념관은 30명까지만 남기므로, 몇 대 대통령인지는 마친 임기 수를 따로 센다 (예전 기록만 있으면 기념관 수로 시작)
+  count() { try { return Math.max(+localStorage.getItem('unsu-count') || 0, store.get().length); } catch (e) { return store.get().length; } }
 };
 // 진행 중인 판은 이 브라우저에 저장해 새로고침해도 이어진다 (window.claude.hot은 있으면 함께 쓴다)
 const GAME_KEY = 'unsu-game';
@@ -163,7 +165,7 @@ function renderStart() {
     <h2>역대 대통령 기념관</h2>
     ${past.length ? `<ol class="mem">${past.map(p => `<li><span class="g g-${esc(p.grade)}">${esc(p.grade)}</span><span><b>${esc(p.name)}</b>${p.party ? ' · ' + esc(p.party) : ''} · ${esc(p.title)}</span><span class="mu">${esc(p.date)}</span></li>`).join('')}</ol>` : '<p class="mu">아직 임기를 마친 대통령이 없다. 이 브라우저에서 마친 임기가 여기에 남는다.</p>'}
   </section>`;
-  $('go').onclick = () => { S = newGame((Math.random() * 2 ** 31) | 0); S.no = store.get().length + 1; view = 'inaug'; save(); render(); };
+  $('go').onclick = () => { S = newGame((Math.random() * 2 ** 31) | 0); S.no = store.count() + 1; view = 'inaug'; save(); render(); };
 }
 
 // ---------- 취임 ----------
@@ -489,6 +491,12 @@ function decide(i) {
 let loop = null, lastT = 0;
 function play() { running = true; lastT = performance.now(); if (!loop) loop = setInterval(step, 50); }
 function stop() { running = false; clearInterval(loop); loop = null; }
+// 탭을 숨기면 시간을 멈췄다가 돌아오면 다시 흐르게 한다 (숨긴 사이 브라우저가 타이머를 늦추면 돌아왔을 때 밀린 주가 한꺼번에 흐르던 문제)
+let visRun = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (running && view === 'game') { visRun = true; stop(); saveNow(); } }
+  else if (visRun) { visRun = false; if (S && S.phase !== 'end' && view === 'game' && $('help').hidden && $('gloss').hidden) play(); update(); }
+});
 function step() {
   const now = performance.now(); acc += now - lastT; lastT = now;
   if (!S || S.phase === 'end') return;
@@ -543,7 +551,8 @@ function billBox() {
 }
 function renderEnd() {
   const R = S.result, P = R.score.parts;
-  const top = percentile(R.score.total);
+  // 탄핵·사임으로 끝난 판은 임기를 채운 판들과 점수로 줄 세우지 않는다
+  const top = S.over ? null : percentile(R.score.total);
   app.className = 'wrap';
   const parts = [['임기 평균 지표', P.avg, 25], ['퇴임 지지율', P.final, 20], ['역사적 유산', P.leg, 20], ['위기 대응', P.crisis, 15], ['결단력', P.resolve, 10]]
     .map(([n, v, w]) => `<div class="bar wide"><span>${n} <em>×${w}%</em></span><span class="bt"><b style="width:${Math.round(v)}%"></b></span><span class="bv">${Math.round(v)}</span></div>`).join('');
@@ -554,7 +563,7 @@ function renderEnd() {
       <div>
         <p class="kicker">${esc(S.party)} · 제${20 + S.no}대 대통령 ${esc(S.name)} · ${S.over === 'impeached' ? '탄핵으로 임기 중단' : S.over ? '임기 중 사임' : '임기 만료'}</p>
         <h1>${esc(R.title)}</h1>
-        <p class="rank">효과를 보고 고르기도, 감으로 고르기도 한 가상 대통령들 중 <b>상위 ${top}%</b> · 종합 ${R.score.total}점</p>
+        <p class="rank">${top ? `효과를 보고 고르기도, 감으로 고르기도 한 가상 대통령들 중 <b>상위 ${top}%</b>` : '임기를 채우지 못해 순위에 오르지 못했다'} · 종합 ${R.score.total}점</p>
       </div>
     </div>
     <div class="story">${R.summary.map(t => `<p>${esc(t)}</p>`).join('')}</div>
@@ -571,7 +580,7 @@ function renderEnd() {
   </section>`;
   $('again').onclick = $('again2').onclick = () => { S = null; view = 'start'; save(); render(); };
   $('copy').onclick = async () => {
-    const txt = `[운수대통] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n${S.fut ? `내가 남긴 청구서: 2040년 청년 1인당 ${perYouth(S.fut).toLocaleString()}만 원\n` : ''}상위 ${top}%`;
+    const txt = `[운수대통] ${R.grade}등급 · ${R.title}\n${R.summary.join(' ')}\n${S.fut ? `내가 남긴 청구서: 2040년 청년 1인당 ${perYouth(S.fut).toLocaleString()}만 원\n` : ''}${top ? `상위 ${top}%` : '임기 중 퇴진'}`;
     try { await navigator.clipboard.writeText(txt); $('copied').textContent = '복사했다'; } catch (e) { $('copied').textContent = '복사가 막혔다. 위 글을 직접 선택해 복사하세요.'; }
   };
 }
