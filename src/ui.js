@@ -295,7 +295,7 @@ function renderGame() {
   update();
 }
 
-// 시장 칸: 율스피(석 달 변화)와 서경 집값(1년 변화), 그리고 지금 지지율 기준선에 주는 영향
+// 시장 칸: 율스피(석 달 변화)와 새벌 집값(1년 변화), 그리고 지금 지지율 기준선에 주는 영향
 function spark(a, cls) {
   const W = 120, H = 30, lo = Math.min(...a), hi = Math.max(...a), sp = hi - lo || 1;
   const d = a.map((v, i) => `${i ? 'L' : 'M'}${(i * W / Math.max(1, a.length - 1)).toFixed(1)} ${(H - 3 - (v - lo) / sp * (H - 6)).toFixed(1)}`).join('');
@@ -308,7 +308,7 @@ function mkBox() {
   const st = mkChg(S, 'stk', 13), hy = mkChg(S, 'hom', 52), wk = mkChg(S, 'stk', 1);
   return `<div class="mkr"><div><span class="mkn">${linkTerms('율스피')}</span><b class="mkv">${m.stk.toLocaleString('en-US')}</b><span class="mkd ${wk >= 0 ? 'up' : 'dn'}">${pc(wk)}</span></div>${spark(m.sh.slice(-53), 'stk')}
     <p class="sm">석 달 새 <b>${pc(st)}</b> · ${eff(mm.stk)}</p></div>
-  <div class="mkr"><div><span class="mkn">서경 ${linkTerms('집값')}</span><b class="mkv">${m.hom.toFixed(1)}</b><span class="mu sm">취임 때 100</span></div>${spark(m.hh.slice(-53), 'hom')}
+  <div class="mkr"><div><span class="mkn">새벌 ${linkTerms('집값')}</span><b class="mkv">${m.hom.toFixed(1)}</b><span class="mu sm">취임 때 100</span></div>${spark(m.hh.slice(-53), 'hom')}
     <p class="sm">1년 새 <b>${pc(hy)}</b> · ${eff(mm.hom)}</p></div>
   <details><summary>주가와 집값은 지지율과 어떻게 이어지나요?</summary><p class="sm mu">율스피는 한율의 가상 종합주가지수다. 경기가 좋고 안보가 안정되면 오르고, 결정과 사건에 따라 출렁인다. 석 달 새 주가가 오르면 지지율이 조금 받쳐지고, 크게 빠지면 개인 투자자들의 원성으로 더 크게 깎인다. 집값은 1년에 4% 넘게 오르면 집 없는 사람들이, 6% 넘게 떨어지면 집 가진 사람들이 등을 돌린다. 선택지의 회색 '주가' '집값' 표는 시장이 움직일 방향이다.</p></details>`;
 }
@@ -587,7 +587,7 @@ function renderEnd() {
       <div><h3>지지율 추이</h3>${chart()}</div>
       <div><h3>점수 구성</h3>${parts}${P.pen ? `<p class="mu sm">감점 ${P.pen}점 (개혁 회피·공약 파기)</p>` : ''}${P.fut ? `<p class="mu sm">미래 세대 부담 −${P.fut}점 (${S.fut}조 원)</p>` : ''}
         <h3>숨은 지표</h3><ul class="hid">${HIDDEN.map(([k, n]) => `<li><span>${n}</span><b>${S.h[k]}</b></li>`).join('')}<li><span>지지층 결속</span><b>${S.coh ?? COH0}</b></li></ul>
-        ${S.mk ? `<h3>임기 중 시장</h3><ul class="hid"><li><span>율스피</span><b>${S.mk.stk.toLocaleString('en-US')}</b><small class="mu">취임 때 ${S.mk.s0.toLocaleString('en-US')} · ${S.mk.stk >= S.mk.s0 ? '+' : ''}${Math.round((S.mk.stk / S.mk.s0 - 1) * 100)}%</small></li><li><span>서경 집값</span><b>${S.mk.hom.toFixed(1)}</b><small class="mu">취임 때 100 · ${S.mk.hom >= 100 ? '+' : ''}${Math.round(S.mk.hom - 100)}%</small></li></ul>` : ''}</div>
+        ${S.mk ? `<h3>임기 중 시장</h3><ul class="hid"><li><span>율스피</span><b>${S.mk.stk.toLocaleString('en-US')}</b><small class="mu">취임 때 ${S.mk.s0.toLocaleString('en-US')} · ${S.mk.stk >= S.mk.s0 ? '+' : ''}${Math.round((S.mk.stk / S.mk.s0 - 1) * 100)}%</small></li><li><span>새벌 집값</span><b>${S.mk.hom.toFixed(1)}</b><small class="mu">취임 때 100 · ${S.mk.hom >= 100 ? '+' : ''}${Math.round(S.mk.hom - 100)}%</small></li></ul>` : ''}</div>
     </div>
   </section>`;
   $('again').onclick = $('again2').onclick = () => { S = null; view = 'start'; save(); render(); };
@@ -633,7 +633,7 @@ const HELP = `
 <section id="h-stat"><h3>지표</h3><dl>
 ${T('지지율', '국민 중 대통령이 일을 잘한다고 보는 사람의 비율이다.', '경제(30%), 민생(27%), 나라 살림(15%), 안보(12%), 언론 관계, 국회 관계를 합친 성적표를 향해 움직인다. 주가가 석 달 새 오르거나 빠지면, 집값이 1년 새 크게 오르거나 떨어지면 성적표가 따라 오르내린다. 취임 첫해에는 기대감이 얹히고, 4년 차부터는 피로감이 쌓인다. 나라 살림·경제·민생 중 하나라도 무너지면 지지율에 천장이 생긴다. 석 달 동안 두 번 연속 5% 아래로 떨어지면 물러나야 한다.')}
 ${T('경제', '일자리, 성장, 수출처럼 나라 경기가 얼마나 좋은지를 합친 점수다.', '나라 살림이 바닥나거나 안보가 불안하거나 국회가 마비되면 저절로 깎인다. 경제가 좋으면 주가와 집값도 오르는 편이다.')}
-${T('율스피·서경 집값', '율스피는 한율 증시 전체의 주가를 묶은 가상 주가지수다. 서경 집값은 수도 서경의 아파트값을 취임 때 100으로 놓고 잰 지수다.', '왼쪽 "시장" 칸에 나온다. 주가가 석 달 새 크게 빠지면 지지율이 깎이고, 집값은 너무 오르거나 너무 떨어지면 지지율이 깎인다.')}
+${T('율스피·새벌 집값', '율스피는 한율 증시 전체의 주가를 묶은 가상 주가지수다. 새벌 집값은 수도 새벌의 아파트값을 취임 때 100으로 놓고 잰 지수다.', '왼쪽 "시장" 칸에 나온다. 주가가 석 달 새 크게 빠지면 지지율이 깎이고, 집값은 너무 오르거나 너무 떨어지면 지지율이 깎인다.')}
 ${T('민생·복지', '서민들의 살림살이와 나라가 어려운 사람을 얼마나 돕는지를 뜻한다.', '시간을 두고 경제를 따라간다. 나라 곳간이 비면 복지가 줄어든다.')}
 ${T('안보·외교', '나라를 지키는 힘과 다른 나라와의 관계다.')}
 ${T('국회 관계', '국회, 특히 야당과 얼마나 대화가 되는지를 뜻한다.', '법안 통과 확률이 주로 이 지표로 정해지고, 지지율도 조금 보탠다. 지지율이 낮으면 여당부터 등을 돌려 조금씩 떨어진다.')}
