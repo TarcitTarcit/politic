@@ -607,9 +607,10 @@ const EVENTS = [
   { id: 'midterm', q: 8, t: '중간선거', tag: '선거',
     b: '임기 2년 차 총선이 다가왔다. 이번 결과가 남은 임기의 국회 지형을 정한다. 어떤 메시지로 선거를 치를까?',
     ch: [
+      // 선거 결과의 fx가 선택지 fx를 덮어쓰므로, 메시지 자체의 효과는 midterm의 extra로 넘겨 함께 적용한다
       { l: '국정 성과를 앞세운다', fx: '', x: (s, r) => midterm(s, r, (s.v.eco + s.v.wel) / 2 - 50) },
-      { l: '야당 심판론', fx: 'asm-1', x: (s, r) => midterm(s, r, 3) },
-      { l: '선거와 거리를 둔다', fx: 'med+1', x: (s, r) => midterm(s, r, -4) }
+      { l: '야당 심판론', fx: 'asm-1', x: (s, r) => midterm(s, r, 3, 'asm-1') },
+      { l: '선거와 거리를 둔다', fx: 'med+1', x: (s, r) => midterm(s, r, -4, 'med+1') }
     ] },
   { id: 'pension', q: 9, t: '국민연금 고갈 전망', tag: '연금',
     b: '정부 계산으로는 국민연금 기금이 2055년에 바닥난다. 20대는 "내기만 하고 못 받는다", 60대는 "깎으면 안 된다"고 맞선다.',
@@ -1069,12 +1070,14 @@ const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 // 보고 본문은 지금 형편(집값 상승률 등)에 따라 바뀌기도 한다
 function evBody(e, s) { return typeof e.b === 'function' ? e.b(s) : e.b; }
 
-function midterm(s, r, bonus) {
+function midterm(s, r, bonus, extra) {
   const score = s.v.sup + bonus + cohAdj(s) * 0.5 + (r() * 16 - 8);
   s.f.midterm_done = true;
-  if (score >= 48) { s.mid = 'win'; return { fx: 'asm+3 sup+1', hd: '여당 과반 압승… 국정 동력 확보', m: '중간선거에서 압승해 국정 동력을 얻었다', mood: 'good' }; }
-  if (score >= 36) { s.mid = 'tie'; return { fx: 'asm+1', hd: '중간선거 여야 박빙… 현상 유지', m: '중간선거에서는 본전을 지켰다' }; }
-  s.mid = 'lose'; return { fx: 'asm-3 sup-1', hd: '여당 참패… "정권 심판" 민심', m: '중간선거에서 참패하며 야당이 다수인 국회에 갇혔다', mood: 'bad' };
+  const res = score >= 48 ? (s.mid = 'win', { fx: 'asm+3 sup+1', hd: '여당 과반 압승… 국정 동력 확보', m: '중간선거에서 압승해 국정 동력을 얻었다', mood: 'good' })
+    : score >= 36 ? (s.mid = 'tie', { fx: 'asm+1', hd: '중간선거 여야 박빙… 현상 유지', m: '중간선거에서는 본전을 지켰다' })
+    : (s.mid = 'lose', { fx: 'asm-3 sup-1', hd: '여당 참패… "정권 심판" 민심', m: '중간선거에서 참패하며 야당이 다수인 국회에 갇혔다', mood: 'bad' });
+  if (extra) res.fx += ' ' + extra;
+  return res;
 }
 function impeach(s, r, bonus) {
   const pass = 0.25 + (50 - s.v.sup) / 100 + (50 - s.v.asm) / 120 - bonus;
@@ -1474,6 +1477,8 @@ function newQuarter(s, r) {
     const id2 = dueI >= 0 ? s.queue.splice(dueI, 1)[0].id : r() < 0.15 ? pickRandom(s, r, id ? [id] : []) : null;
     if (id2) s.pends.push({ id: id2, at: s.week + ri(r, 8, 11) });
   }
+  // tick은 맨 앞 보고만 보므로, 남아 있던 외국발 보고와 섞여도 이른 것부터 오게 한다
+  s.pends.sort((a, b) => a.at - b.at);
 }
 
 // 한 주가 흐른다
@@ -1802,6 +1807,8 @@ const GRADES = [
   ['S', 64.6, '교과서에 실린'], ['A', 61.8, '존경받는'], ['B', 58.8, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
+// 임기는 다 채웠지만 점수가 D 기준선 아래인 F의 칭호 (위 F 칭호는 탄핵·사임으로 물러난 경우에만 쓴다)
+const F_FULL_TITLE = '최악으로 꼽히는';
 function score(s) {
   const avg = s.hist.length ? s.hist.reduce((a, x) => a + VIS.reduce((b, k) => b + x[k], 0) / VIS.length, 0) / s.hist.length : 50;
   const C = s.crisis.length ? s.crisis.reduce((a, b) => a + b, 0) / s.crisis.length : 50;
@@ -1821,7 +1828,7 @@ function finish(s) {
   if (s.h.leg >= 65) noun = '시대를 앞서간 개혁가';
   if (s.f.pension_reform && s.v.sup < 35) noun = '욕먹으며 개혁한 대통령';
   if (s.over === 'collapse') noun = '민심을 잃은 대통령';
-  const title = g.at(2) + ' ' + noun;
+  const title = (g.at(0) === 'F' && !s.over ? F_FULL_TITLE : g.at(2)) + ' ' + noun;
   return { grade: g.at(0), title, score: sc, summary: summarize(s, title) };
 }
 
@@ -2619,7 +2626,7 @@ const VOICES = {
   dm_cash: { v: [['서민·자영업 단체', '한 번으로는 버틸 수 없습니다. 이번에 안 지키면 다음은 없습니다'], ['청년 단체', '빚내서 나눠 준 돈은 결국 우리가 갚게 됩니다'], ['재정 당국', '해마다 주는 제도는 한번 만들면 줄이기 어렵습니다']],
     c: ['+0 -1 -2', '-0 -1 -2', '+1 +2 -0'] }
 };
-const QUANT=[23.6,34.9,38.8,41.4,43,44.3,45.2,45.9,46.7,47.2,47.9,48.3,48.8,49.2,49.6,49.9,50.3,50.7,51,51.3,51.6,51.9,52.2,52.4,52.6,52.8,53.1,53.3,53.4,53.6,53.8,54,54.3,54.5,54.6,54.8,55,55.2,55.4,55.6,55.7,55.9,56.1,56.2,56.4,56.5,56.7,56.8,57,57.1,57.3,57.5,57.7,57.8,58,58.1,58.3,58.4,58.6,58.8,59,59.1,59.3,59.4,59.6,59.7,59.9,60,60.2,60.3,60.5,60.6,60.8,61,61.2,61.4,61.5,61.7,61.9,62.1,62.3,62.4,62.6,62.8,63.1,63.3,63.6,63.8,64.1,64.4,64.7,64.9,65.2,65.6,65.9,66.3,66.8,67.5,68.4,69.4,73.8];
+const QUANT=[26.5,35,38.6,41.1,43.2,44.5,45.4,46.2,46.9,47.3,47.9,48.5,48.9,49.3,49.7,50,50.5,50.8,51.1,51.3,51.6,51.9,52.2,52.4,52.6,52.8,53.1,53.3,53.4,53.6,53.8,54.1,54.3,54.5,54.6,54.8,55,55.2,55.4,55.6,55.7,55.9,56.1,56.2,56.4,56.6,56.7,56.9,57,57.2,57.4,57.6,57.7,57.8,58,58.2,58.3,58.5,58.6,58.8,59,59.1,59.3,59.5,59.6,59.8,59.9,60,60.2,60.3,60.5,60.7,60.8,61,61.2,61.4,61.6,61.7,61.9,62.1,62.3,62.4,62.7,62.9,63.1,63.3,63.5,63.8,64,64.3,64.6,64.8,65,65.4,65.8,66.1,66.8,67.3,68.1,69.2,72.9];
 {
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -2972,7 +2979,11 @@ function update() {
   ].map(([r, n, t]) => `<li><b>${esc(n)}</b><span class="mu sm">${esc(r)}</span><span class="sm">${esc(t)}</span></li>`).join(''));
   setHTML('g-lead', LEADERS.map(([r, n], i) => `<li><b>${n}</b><span class="mu sm">${r}</span><span class="sm">${i === 3 ? rel(S.v.sec, ['대화 신호', '탐색전', '도발 위협', '군사 긴장']) : rel(S.v.sec + (i === 1 ? -8 : 4), ['우호적', '실리 외교', '불편한 관계', '갈등 고조'])}</span></li>`).join(''));
   const cal = [];
-  if (w < 104) cal.push(['중간선거', `${104 - w}주 남음`]);
+  // 중간선거는 8분기(91주 뒤)가 시작되고 2~6주 뒤에 온다. 날짜가 잡히면 그 주로, 그 전에는 어림으로 센다
+  if (!S.f.midterm_done) {
+    const mp = S.pends.find(p => p.id === 'midterm');
+    cal.push(['중간선거', S.cur === 'midterm' ? '지금 결정할 차례' : mp ? `${Math.max(0, mp.at - w)}주 남음` : `약 ${Math.max(1, 95 - w)}주 남음`]);
+  }
   S.bills.forEach(b => cal.push([PO[b.id].hd + ' 표결', `${Math.max(0, b.at - w)}주 뒤 · 통과 확률 ${Math.round(b.p * 100)}%`]));
   cal.push(['임기 종료', `${260 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));

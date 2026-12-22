@@ -350,7 +350,11 @@ function update() {
   ].map(([r, n, t]) => `<li><b>${esc(n)}</b><span class="mu sm">${esc(r)}</span><span class="sm">${esc(t)}</span></li>`).join(''));
   setHTML('g-lead', LEADERS.map(([r, n], i) => `<li><b>${n}</b><span class="mu sm">${r}</span><span class="sm">${i === 3 ? rel(S.v.sec, ['대화 신호', '탐색전', '도발 위협', '군사 긴장']) : rel(S.v.sec + (i === 1 ? -8 : 4), ['우호적', '실리 외교', '불편한 관계', '갈등 고조'])}</span></li>`).join(''));
   const cal = [];
-  if (w < 104) cal.push(['중간선거', `${104 - w}주 남음`]);
+  // 중간선거는 8분기(91주 뒤)가 시작되고 2~6주 뒤에 온다. 날짜가 잡히면 그 주로, 그 전에는 어림으로 센다
+  if (!S.f.midterm_done) {
+    const mp = S.pends.find(p => p.id === 'midterm');
+    cal.push(['중간선거', S.cur === 'midterm' ? '지금 결정할 차례' : mp ? `${Math.max(0, mp.at - w)}주 남음` : `약 ${Math.max(1, 95 - w)}주 남음`]);
+  }
   S.bills.forEach(b => cal.push([PO[b.id].hd + ' 표결', `${Math.max(0, b.at - w)}주 뒤 · 통과 확률 ${Math.round(b.p * 100)}%`]));
   cal.push(['임기 종료', `${260 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
