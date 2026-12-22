@@ -1835,7 +1835,7 @@ function hiddenSignals(s) {
 // ===== 결과 =====
 const GRADES = [
   // 기준선: 선택지 효과 배지(이지모드가 아니면 숨은 지표 점선 배지 없이)를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
-  ['S', 59.7, '교과서에 실린'], ['A', 55.9, '존경받는'], ['B', 51.8, '무난했던'],
+  ['S', 62.5, '교과서에 실린'], ['A', 59.2, '존경받는'], ['B', 53, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
 // 임기는 다 채웠지만 점수가 D 기준선 아래인 F의 칭호 (위 F 칭호는 탄핵·사임으로 물러난 경우에만 쓴다)
@@ -1868,6 +1868,9 @@ function finish(s) {
 // ===== 퇴임 조언: 무엇이 등급을 바꿨을까 =====
 // 점수 공식(score)을 거꾸로 따져 본 어림값이다. 효과 폭은 가운데 값으로 셈하고, 운과 연쇄 사건은 뺀다.
 const MIDV = [1.5, 4.5, 9.5, 15.5];
+// 선택지 배지에서 지표별로 폭을 몇 배로 쳐서 보여 줄지. 경제 1점은 세수·민생·주가로 번져 다른 지표 1점보다 퇴임 점수를 2배 넘게 바꾼다
+// (임기 중 지표 하나를 5점 올려 끝까지 둔 시뮬레이션: 경제 0.24점/1점, 민생·안보·국회·살림 평균 0.10점/1점). ui.js 배지, sim.js, 아래 choiceValue가 함께 쓴다
+const BADGE_W = { eco: 2 };
 function fxSum(s, c) {
   const a = {};
   for (const { k, s: sg, lv } of parseFx(c.fx || '')) a[k] = (a[k] || 0) + sg * MIDV[lv];
@@ -1876,7 +1879,7 @@ function fxSum(s, c) {
 }
 function choiceValue(s, e, c, q) {
   const a = fxSum(s, c);
-  const vis = VIS.reduce((t, k) => t + (a[k] || 0), 0);
+  const vis = VIS.reduce((t, k) => t + (a[k] || 0) * (BADGE_W[k] || 1), 0);
   // 보이는 지표 변화는 남은 임기 동안 평균에 일부 남는다 (지표끼리 끌어당기며 조금씩 되돌아간다)
   let v = W_AVG * vis / VIS.length * Math.max(1, 21 - q) / 20 * 0.6;
   v += W_LEG * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
@@ -1985,7 +1988,7 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W };
 // ===== 장면 일러스트 (손그림 스타일 SVG) =====
 const ART = (() => {
   const K = '#211a14';
@@ -2659,7 +2662,7 @@ const VOICES = {
   dm_cash: { v: [['서민·자영업 단체', '한 번으로는 버틸 수 없습니다. 이번에 안 지키면 다음은 없습니다'], ['청년 단체', '빚내서 나눠 준 돈은 결국 우리가 갚게 됩니다'], ['재정 당국', '해마다 주는 제도는 한번 만들면 줄이기 어렵습니다']],
     c: ['+0 -1 -2', '-0 -1 -2', '+1 +2 -0'] }
 };
-const QUANT=[19,29.4,31.3,33,34.2,35.5,36.7,37.7,38.4,39,39.7,40.3,40.9,41.4,41.9,42.4,42.8,43.3,43.7,44,44.4,44.7,45,45.3,45.6,45.8,46,46.3,46.6,46.8,47,47.2,47.5,47.7,47.9,48.2,48.4,48.6,48.8,49,49.2,49.4,49.6,49.8,50,50.2,50.4,50.5,50.7,50.8,51,51.2,51.3,51.5,51.7,51.9,52,52.2,52.3,52.5,52.7,52.9,53.1,53.3,53.5,53.7,53.9,54,54.3,54.5,54.7,54.8,55,55.2,55.4,55.6,55.8,56,56.3,56.5,56.7,57,57.2,57.4,57.6,57.9,58.2,58.5,58.8,59.1,59.5,59.8,60.2,60.6,61.1,61.7,62.3,62.9,64.2,65.8,72.3];
+const QUANT=[16,29.3,31.4,33.3,34.5,35.9,37.3,38.1,39,39.8,40.6,41.3,41.9,42.4,43.1,43.7,44.3,44.7,45.1,45.5,46.1,46.5,46.8,47.2,47.5,47.8,48.2,48.5,48.8,49.1,49.3,49.6,49.9,50.2,50.4,50.7,50.9,51.2,51.4,51.6,51.8,52,52.2,52.5,52.6,52.9,53.2,53.4,53.7,53.8,54.1,54.3,54.5,54.7,54.9,55.1,55.4,55.5,55.7,55.9,56.1,56.3,56.5,56.6,56.9,57,57.2,57.4,57.5,57.7,57.9,58.1,58.3,58.4,58.6,58.9,59.1,59.3,59.5,59.6,59.8,60.1,60.3,60.5,60.7,60.9,61.2,61.4,61.7,61.9,62.2,62.4,62.8,63.1,63.5,63.9,64.4,65.1,65.7,67,70.1];
 {
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -2727,6 +2730,8 @@ function fxNet(str, lean, side) {
   // 엔진의 ripple과 같은 조건: 곳간이 빈 채 돈을 쓰면, 불황 속에 긴축하면 경제가 더 깎인다
   if ((a.bud || 0) < 0 && S.v.bud < 20) a.eco = (a.eco || 0) - 1.5;
   else if ((a.bud || 0) > 0 && (a.wel || 0) <= 0 && S.v.eco < 35) a.eco = (a.eco || 0) - 1.5;
+  // 경제처럼 다른 지표로 번지는 힘이 큰 지표는 폭을 키워 보여 준다 (엔진 BADGE_W)
+  for (const [k, m] of Object.entries(BADGE_W)) if (a[k]) a[k] *= m;
   return a;
 }
 // 결과가 운에 달린 선택은 가장 좋은 경우와 가장 나쁜 경우를 미리 굴려 본다 (게임 상태는 건드리지 않는다)
@@ -2766,7 +2771,7 @@ function fxArrows(c) {
     const dir = up ? 'u' : 'd';
     const maybe = vals.some(x => x === 0);
     const cap = k === 'sup' && up && capped;
-    const say = `${NAMES[k]} ${FX_SIZE[n - 1]} ${up ? '오름' : '내림'}${maybe ? ' (그대로일 수도 있음)' : ''}${cap ? ' · 지금 성적으로는 더 오르기 어렵다' : ''}`;
+    const say = `${NAMES[k]} ${FX_SIZE[n - 1]} ${up ? '오름' : '내림'}${maybe ? ' (그대로일 수도 있음)' : ''}${cap ? ' · 지금 성적으로는 더 오르기 어렵다' : ''}${BADGE_W[k] ? ' · 세수와 민생으로 번져 영향이 커서 한 단계 크게 표시' : ''}`;
     const bars = `<span class="far" aria-hidden="true">${FX_ARROW[dir].repeat(n)}</span>`;
     groups[dir].push(`<span class="fb ${dir}${maybe ? ' maybe' : ''}${cap ? ' cap' : ''}" title="${say}"><span class="fn">${FX_SHORT[k]}</span>${bars}<span class="sr">${say}</span></span>`);
   }
@@ -3281,7 +3286,7 @@ const HELP = `
 <section id="h-how"><h3>게임 방법</h3>
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
-<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 표, 내릴 지표는 빨간 표로 붙는다. 오르면 ↑, 내리면 ↓ 화살표가 붙고, 화살표가 많을수록(1~3개) 폭이 크다. 노란 '운' 표는 운에 따라 오르거나 내린다는 뜻이고, 테두리만 있는 표는 그대로일 수도 있다는 뜻이다. ${EASY ? '점선 표는 숨은 지표(언론·측근 위험·유산)나 점수에 붙는 대가(결단력·감점)로, 방향만 알려 주고 폭은 퇴임 때 드러난다. ' : '숨은 지표(언론·측근 위험·유산)에 미치는 영향은 표에 나오지 않는다. '}공짜인 선택은 거의 없다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
+<li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 표, 내릴 지표는 빨간 표로 붙는다. 오르면 ↑, 내리면 ↓ 화살표가 붙고, 화살표가 많을수록(1~3개) 폭이 크다. 경제는 세수와 민생으로 번져 다른 지표보다 영향이 커서, 같은 폭이라도 화살표를 한 단계 크게 보여 준다. 노란 '운' 표는 운에 따라 오르거나 내린다는 뜻이고, 테두리만 있는 표는 그대로일 수도 있다는 뜻이다. ${EASY ? '점선 표는 숨은 지표(언론·측근 위험·유산)나 점수에 붙는 대가(결단력·감점)로, 방향만 알려 주고 폭은 퇴임 때 드러난다. ' : '숨은 지표(언론·측근 위험·유산)에 미치는 영향은 표에 나오지 않는다. '}공짜인 선택은 거의 없다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
 <li><b>정책은 1년에 하나만 고를 수 있다.</b> 오른쪽 상시 정책 12개 중 임기 1년마다 하나만 쓸 수 있으니, 그해에 가장 필요한 카드를 아껴 두자. 법안은 국회에 내면 2~4주 뒤 표결하고, 국회 관계가 좋을수록 통과될 확률이 높다. 부결돼도 그해 기회는 쓴 것으로 친다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다.</li>
 <li><b>국정 기조를 정한다.</b> 석 달마다 기조마다 다른 효과가 붙는다. 경제는 직접 오르는 폭은 작지만 세수와 민생으로 번지고, 민생·안보는 지지율이 조금 붙는 대신 나라 살림이 든다. 국회는 돈이 들지 않고 지지층 결속이 단단해진다. 형편에 맞춰 바꾸는 편이 좋다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>

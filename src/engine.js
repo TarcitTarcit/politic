@@ -1411,7 +1411,7 @@ function hiddenSignals(s) {
 // ===== 결과 =====
 const GRADES = [
   // 기준선: 선택지 효과 배지(이지모드가 아니면 숨은 지표 점선 배지 없이)를 보고 좋은 쪽을 고르는 플레이어가 S·A·B·C를 각각 4판에 1판꼴로 받게 맞춤 (node src/sim.js로 확인)
-  ['S', 59.7, '교과서에 실린'], ['A', 55.9, '존경받는'], ['B', 51.8, '무난했던'],
+  ['S', 62.5, '교과서에 실린'], ['A', 59.2, '존경받는'], ['B', 53, '무난했던'],
   ['C', 45, '평가가 엇갈리는'], ['D', 38, '실패한'], ['F', -999, '임기를 채우지 못한']
 ];
 // 임기는 다 채웠지만 점수가 D 기준선 아래인 F의 칭호 (위 F 칭호는 탄핵·사임으로 물러난 경우에만 쓴다)
@@ -1444,6 +1444,9 @@ function finish(s) {
 // ===== 퇴임 조언: 무엇이 등급을 바꿨을까 =====
 // 점수 공식(score)을 거꾸로 따져 본 어림값이다. 효과 폭은 가운데 값으로 셈하고, 운과 연쇄 사건은 뺀다.
 const MIDV = [1.5, 4.5, 9.5, 15.5];
+// 선택지 배지에서 지표별로 폭을 몇 배로 쳐서 보여 줄지. 경제 1점은 세수·민생·주가로 번져 다른 지표 1점보다 퇴임 점수를 2배 넘게 바꾼다
+// (임기 중 지표 하나를 5점 올려 끝까지 둔 시뮬레이션: 경제 0.24점/1점, 민생·안보·국회·살림 평균 0.10점/1점). ui.js 배지, sim.js, 아래 choiceValue가 함께 쓴다
+const BADGE_W = { eco: 2 };
 function fxSum(s, c) {
   const a = {};
   for (const { k, s: sg, lv } of parseFx(c.fx || '')) a[k] = (a[k] || 0) + sg * MIDV[lv];
@@ -1452,7 +1455,7 @@ function fxSum(s, c) {
 }
 function choiceValue(s, e, c, q) {
   const a = fxSum(s, c);
-  const vis = VIS.reduce((t, k) => t + (a[k] || 0), 0);
+  const vis = VIS.reduce((t, k) => t + (a[k] || 0) * (BADGE_W[k] || 1), 0);
   // 보이는 지표 변화는 남은 임기 동안 평균에 일부 남는다 (지표끼리 끌어당기며 조금씩 되돌아간다)
   let v = W_AVG * vis / VIS.length * Math.max(1, 21 - q) / 20 * 0.6;
   v += W_LEG * (a.leg || 0) + 0.02 * (a.med || 0) - 0.05 * (a.cro || 0);
@@ -1561,4 +1564,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W };

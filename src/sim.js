@@ -5,10 +5,10 @@
 //  - casual: 60%는 badge처럼, 40%는 아무거나 고른다
 const G = require('./engine.js');
 const N = +process.argv[2] || 10000;
-const MID = [1.5, 4.5, 9.5, 15.5]; // ui.js FX_MID와 같은 값
+const MID = [1.5, 4.5, 9.5, 15.5]; // ui.js FX_MID와 같은 값 (경제 등은 엔진 BADGE_W배로 본다)
 const EASY = false; // ui.js의 EASY와 같은 값
 const HINT = EASY ? 2 : 0;
-const seen = c => G.parseFx(c.fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] : (k === 'cro' ? -s : s) * HINT), 0)
+const seen = c => G.parseFx(c.fx).reduce((a, { k, s, lv }) => a + (G.VIS.includes(k) ? s * MID[lv] * (G.BADGE_W[k] || 1) : (k === 'cro' ? -s : s) * HINT), 0)
   - (c.ev ? HINT : 0) - (c.pen ? HINT : 0) - (c.fut ? (c.fut >= 20 ? 4.5 : 1.5) : 0)
   + (c.coh || 0) * 0.1; // 지지층 결속·미래 세대 부담 배지도 보인다
 const best = (list, bonus = () => 0) => { const v = list.map(c => seen(c) + bonus(c)); return v.indexOf(Math.max(...v)); };
