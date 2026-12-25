@@ -13,10 +13,10 @@ const store = {
   // 기념관은 30명까지만 남기므로, 몇 대 대통령인지는 마친 임기 수를 따로 센다 (예전 기록만 있으면 기념관 수로 시작)
   count() { try { return Math.max(+localStorage.getItem('unsu-count') || 0, store.get().length); } catch (e) { return store.get().length; } }
 };
-// 지난 두 판에서 본 사건: 다음 판에서 덜 나오게 엔진에 넘긴다 (pickRandom의 RECENT_W)
+// 지난 네 판에서 본 사건: 다음 판에서 덜 나오게 엔진에 넘긴다 (pickRandom의 RECENT_W)
 const RECENT_KEY = 'unsu-recent';
-function recentEvents() { try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')).flat(); } catch (e) { return []; } }
-function saveRecent(ids) { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); a.unshift(ids || []); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 2))); } catch (e) {} }
+function recentEvents() { try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')); } catch (e) { return []; } }
+function saveRecent(ids) { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); a.unshift(ids || []); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 4))); } catch (e) {} }
 // 진행 중인 판은 이 브라우저에 저장해 새로고침해도 이어진다 (window.claude.hot은 있으면 함께 쓴다)
 const GAME_KEY = 'unsu-game';
 let saveT = null;
@@ -43,8 +43,6 @@ const DEV = (() => {
   } catch (e) { return /[?&]dev(=1)?(&|$)/.test(location.search); }
 })();
 
-const START = new Date(2027, 4, 10);
-function dateOf(w) { const d = new Date(START); d.setDate(d.getDate() + w * 7); return d; }
 function ym(w) { const d = dateOf(w); return `${d.getFullYear()}년 ${d.getMonth() + 1}월`; }
 function monthOfTerm(w) { return Math.min(endQ(S) * 3, Math.floor(w * 7 / 30.44) + 1); }
 function setHTML(id, h) { const e = $(id); if (e && e.__h !== h) { e.innerHTML = h; e.__h = h; } }
