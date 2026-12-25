@@ -16,7 +16,7 @@ const best = (list, bonus = () => 0) => { const v = list.map(c => seen(c) + bonu
 function play(mode, i) {
   const s = G.newGame(1000 + i * 7919);
   const r = G.mulberry(i * 31 + 7);
-  G.begin(s, '테스트', '미래한율당', Math.floor(r() * 3));
+  G.begin(s, '테스트', '든든한율당', Math.floor(r() * 3));
   let guard = 0;
   while (s.phase !== 'end' && guard++ < 2000) {
     if (s.phase === 'event') {

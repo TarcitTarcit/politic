@@ -192,7 +192,7 @@ function renderInaug() {
         <div class="seg" role="radiogroup" aria-labelledby="lean-l">${[['c', '보수', '성장·안보·시장을 앞세운다'], ['p', '진보', '복지·분배·개혁을 앞세운다']].map(([k, l, d]) => `<button type="button" role="radio" data-lean="${k}" aria-checked="${S.lean === k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
         <p class="sm mu">내 지지층과 같은 쪽 결정을 내리면 지지층이 환호하고, 반대쪽이면 실망한다. 가장 큰 야당도 반대 성향 정당이 된다.</p></div>
       <div><label for="pname">대통령 이름</label><input id="pname" maxlength="8" placeholder="한지윤" autocomplete="off"></div>
-      <div><label for="pparty">소속 정당 이름</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '함께한율당'}" autocomplete="off"></div>
+      <div><label for="pparty">소속 정당 이름</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '든든한율당' : '함께한율당'}" autocomplete="off"></div>
     </div>
     <h2 class="tq">취임사의 기조를 고르면 임기가 시작된다</h2>
     <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span>${fxArrows({ fx: t.fx })}</button>`).join('')}</div>

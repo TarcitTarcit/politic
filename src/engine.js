@@ -952,7 +952,8 @@ const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 const PEOPLE = ['강도윤', '서하린', '문태준', '윤채원', '백승호', '임가온', '조현서', '하예준', '남궁린', '오세빈', '권다온', '차민혁', '송이현', '노경민'];
 // 가장 큰 야당 후보: 내 지지층 성향의 반대편 정당들
-const OPP = { c: ['민주개혁당', '정의미래당', '시민연대당'], p: ['국민보수당', '자유한율당', '바른미래연합'] };
+// 실제 정당이 떠오르지 않게 민주·국민·자유·정의·바른·미래·통합·나라 같은 말은 쓰지 않는다
+const OPP = { c: ['나눔연대당', '새물결당', '한울타리당'], p: ['한율지킴당', '바로선당', '뿌리연합'] };
 function newGame(seed) {
   const r = mulberry(seed);
   const sc = SCENARIOS[Math.floor(r() * SCENARIOS.length)];
