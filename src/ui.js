@@ -852,7 +852,7 @@ function renderDev() {
   <div class="db"><button class="warnbtn" id="dev-big">지수 급변 이벤트 발동</button></div>
   <select id="dev-minor" style="margin-top:6px">
     <optgroup label="지수 급변">${BIG.map(([t], i) => `<option value="big:${i}">${esc(t)}</option>`).join('')}</optgroup>
-    <optgroup label="사소한 사건">${MINOR.map(([t], i) => `<option value="minor:${i}">${esc(t)}</option>`).join('')}</optgroup>
+    <optgroup label="사소한 사건">${MINOR.map(([t], i) => `<option value="minor:${i}">${esc(t.replace('{stk}', 'n'))}</option>`).join('')}</optgroup>
   </select>
   <div class="db"><button id="dev-minor-go">골라서 발생</button></div>
   <h4>정기 이벤트 (결정)</h4>

@@ -1256,7 +1256,7 @@ const MINOR = [
   ['유가가 안정되며 물가 상승률이 한풀 꺾였다.', 'wel+0'],
   ['주식을 가진 개인 투자자가 1천4백만 명을 넘었다는 집계가 나왔다. 국민 네 명 중 한 명꼴이다.', 'sup+0'],
   ['외국인 투자자들이 한 달 새 율스피 주식을 3조 원어치 사들였다.', 'eco+0', 'stk+1'],
-  ['세계 반도체 경기가 꺾인다는 전망에 율스피가 하루 만에 3% 빠졌다.', 'eco-0', 'stk-1'],
+  ['세계 반도체 경기가 꺾인다는 전망에 율스피가 하루 만에 {stk}% 빠졌다.', 'eco-0', 'stk-1'],
   ['중앙은행이 기준금리를 0.25%p 올렸다. 대출 이자 부담이 커진다.', 'wel-0', 'stk-0 hom-1'],
   ['중앙은행이 기준금리를 0.25%p 내렸다. 집을 보러 다니는 사람이 늘었다.', 'eco+0', 'stk+0 hom+1'],
   ['새벌 외곽 아파트 분양에 청년들이 몰려 경쟁률이 300 대 1을 넘었다.', 'wel-0', 'hom+0'],
@@ -1300,8 +1300,9 @@ const BIG = [
 ];
 function fireMinor(s, r, big, i) {
   const [t, fx, mk] = (big ? BIG : MINOR)[i];
-  const d = applyFx(s, r, fx);
-  feed(s, big ? 'shock' : 'minor', t, big ? '돌발 사건' : '', merge(d, mkShock(s, r, mk)));
+  const d = merge(applyFx(s, r, fx), mkShock(s, r, mk));
+  // 문장에 {stk}가 있으면 실제로 움직인 폭을 적는다
+  feed(s, big ? 'shock' : 'minor', t.replace('{stk}', Math.abs(d.stk || 0).toFixed(1)), big ? '돌발 사건' : '', d);
 }
 function devFire(s, kind, i) {
   const r = rng(s);
@@ -1446,6 +1447,8 @@ function mkMood(s) {
   const b = -Math.min(7, Math.max(0, hy - 4) * 0.45) - Math.min(4, Math.max(0, -hy - 6) * 0.35);
   return { stk: Math.round(a * 10) / 10, hom: Math.round(b * 10) / 10 };
 }
+// 사건·결정으로 지수가 바뀌면 그래프의 마지막 점(이번 주)도 같이 바꾼다. 그래야 그래프와 '지난주 대비 %'에 바로 보인다
+function mkSetStk(m, v) { m.stk = v; if (m.sh.length) m.sh[m.sh.length - 1] = v; }
 function mkShock(s, r, str) {
   const out = {};
   if (!str || !s.mk) return out;
@@ -1454,7 +1457,7 @@ function mkShock(s, r, str) {
     const [a, b] = MK_LV[k][lv];
     const x = sg * (a + r() * (b - a));
     // 주가: 소식이 나온 날 바로 일부가 반영되고, 기대감(sp)이 바뀌며, 한동안 출렁임(sv)이 커진다
-    if (k === 'stk') { m.sp += x; m.sv = Math.min(0.03, (m.sv || 0) + Math.abs(x) * 0.15); const o = m.stk; m.stk = Math.max(300, Math.round(m.stk * Math.exp(x * 0.6))); out.stk = (out.stk || 0) + (m.stk / o - 1) * 100; }
+    if (k === 'stk') { m.sp += x; m.sv = Math.min(0.03, (m.sv || 0) + Math.abs(x) * 0.15); const o = m.stk; mkSetStk(m, Math.max(300, Math.round(m.stk * Math.exp(x * 0.6)))); out.stk = (out.stk || 0) + (m.stk / o - 1) * 100; }
     // 집값: 절반은 기초 체력(오래 남음), 절반은 흐름(몇 달에 걸쳐 번졌다가 되돌아옴). 칩에는 몇 달 뒤 예상 폭을 적는다
     else { m.hp += x * 0.5; m.hv += x * 0.5 / 25; out.hom = (out.hom || 0) + x * 100; }
   }
@@ -1487,7 +1490,7 @@ function foreignShock(s, r, i) {
   const f = FOREIGN[i], o = s.mk.stk;
   const d = mkShock(s, r, f.mk);
   // 기대감만이 아니라 지수 자체도 크게 한 번 꺾인다
-  s.mk.stk = Math.round(s.mk.stk * (1 - 0.02 - r() * 0.03));
+  mkSetStk(s.mk, Math.round(s.mk.stk * (1 - 0.02 - r() * 0.03)));
   s.fdrop = Math.max(3, Math.round((1 - s.mk.stk / o) * 100));
   d.stk = -s.fdrop;
   (s.fused ??= []).push(f.id);
@@ -3719,7 +3722,7 @@ function renderDev() {
   <div class="db"><button class="warnbtn" id="dev-big">지수 급변 이벤트 발동</button></div>
   <select id="dev-minor" style="margin-top:6px">
     <optgroup label="지수 급변">${BIG.map(([t], i) => `<option value="big:${i}">${esc(t)}</option>`).join('')}</optgroup>
-    <optgroup label="사소한 사건">${MINOR.map(([t], i) => `<option value="minor:${i}">${esc(t)}</option>`).join('')}</optgroup>
+    <optgroup label="사소한 사건">${MINOR.map(([t], i) => `<option value="minor:${i}">${esc(t.replace('{stk}', 'n'))}</option>`).join('')}</optgroup>
   </select>
   <div class="db"><button id="dev-minor-go">골라서 발생</button></div>
   <h4>정기 이벤트 (결정)</h4>
