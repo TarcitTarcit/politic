@@ -1007,7 +1007,7 @@ function gauss(r) { return (r() + r() + r() + r() - 2) * 1.73; }
 function mkTarget(s) {
   const v = s.v, m = s.mk;
   return {
-    s: Math.log(2500) + 0.008 * (v.eco - 50) + 0.003 * (v.sec - 50) - 0.008 * Math.max(0, 30 - v.bud) + m.sp,
+    s: Math.log(2500) + 0.006 * (v.eco - 50) + 0.003 * (v.sec - 50) - 0.006 * Math.max(0, 30 - v.bud) + m.sp,
     h: Math.log(100) + HOM_G * s.week + 0.0012 * (v.eco - 50) + m.hp
   };
 }
@@ -1037,21 +1037,25 @@ function mkShock(s, r, str) {
   for (const { k, s: sg, lv } of parseFx(str)) {
     const [a, b] = MK_LV[k][lv];
     const x = sg * (a + r() * (b - a));
-    // 주가: 소식이 나온 날 바로 일부가 반영되고, 기대감(sp)이 바뀌며, 한동안 출렁임(sv)이 커진다
-    if (k === 'stk') { m.sp += x; m.sv = Math.min(0.03, (m.sv || 0) + Math.abs(x) * 0.15); const o = m.stk; mkSetStk(m, Math.max(300, Math.round(m.stk * Math.exp(x * 0.6)))); out.stk = (out.stk || 0) + (m.stk / o - 1) * 100; }
+    // 주가: 소식이 나온 날은 조금만 움직이고(폭의 4분의 1), 대신 흐름(sd)의 방향이 바뀐다.
+    // 기대감(sp)이 목표치를 옮겨 두므로, 나머지는 몇 주~몇 달에 걸쳐 그 방향으로 천천히 따라간다
+    if (k === 'stk') { m.sp += x; m.sd = (m.sd || 0) + x * STK_K; const o = m.stk; mkSetStk(m, Math.max(300, Math.round(m.stk * Math.exp(x * 0.25)))); out.stk = (out.stk || 0) + (m.stk / o - 1) * 100; }
     // 집값: 절반은 기초 체력(오래 남음), 절반은 흐름(몇 달에 걸쳐 번졌다가 되돌아옴). 칩에는 몇 달 뒤 예상 폭을 적는다
     else { m.hp += x * 0.5; m.hv += x * 0.5 / 25; out.hom = (out.hom || 0) + x * 100; }
   }
   for (const k in out) out[k] = Math.round(out[k] * 10) / 10;
   return out;
 }
+// 주가 흐름: 관성(A), 목표치로 당기는 힘(B), 흐름의 잡음(N), 주간 잔물결(E), 결정이 흐름에 주는 몫(K)
+const STK_A = 0.94, STK_B = 0.004, STK_N = 0.0008, STK_E = 0.006, STK_K = 0.04;
 // 한 주 동안의 시장 움직임
 function market(s, r) {
   const m = s.mk, T = mkTarget(s);
   const ls = Math.log(m.stk), lh = Math.log(m.hom);
-  // 주가는 평소 주 1.6%쯤 출렁이고, 큰 충격 뒤에는 몇 주 동안 더 크게 출렁인다
-  m.stk = Math.max(300, Math.round(Math.exp(ls + 0.1 * (T.s - ls) + (0.016 + (m.sv || 0)) * gauss(r))));
-  m.sv = (m.sv || 0) * 0.88;
+  // 주가: 흐름(sd)을 따라 천천히 오르거나 내리고, 그 위에 주 0.5% 남짓한 잔물결이 얹힌다.
+  // 흐름은 관성이 있어 한번 오르기 시작하면 한동안 오르고, 목표치(경제 지표·기대감)에서 벗어난 만큼 방향을 틀어 돌아온다
+  m.sd = STK_A * (m.sd || 0) + STK_B * (T.s - ls) + STK_N * gauss(r);
+  m.stk = Math.max(300, Math.round(Math.exp(ls + m.sd + STK_E * gauss(r))));
   // 집값: 추세만큼 오르고, 순환 흐름(hv)이 그 위에 얹힌다. 기초 체력에서 벗어난 만큼 흐름이 되돌아오려 한다
   m.hv = HOM_A * m.hv - HOM_B * (lh - T.h) + HOM_N * gauss(r);
   m.hom = Math.round(Math.exp(lh + HOM_G + m.hv) * 10) / 10;
@@ -1070,9 +1074,9 @@ const FOREIGN = [
 function foreignShock(s, r, i) {
   const f = FOREIGN[i], o = s.mk.stk;
   const d = mkShock(s, r, f.mk);
-  // 기대감만이 아니라 지수 자체도 크게 한 번 꺾인다
-  mkSetStk(s.mk, Math.round(s.mk.stk * (1 - 0.02 - r() * 0.03)));
-  s.fdrop = Math.max(3, Math.round((1 - s.mk.stk / o) * 100));
+  // 발표 날 지수가 한 번 더 밀리고(그날 하락은 모두 합쳐 2~4%쯤), 그 뒤로는 내림세가 이어진다
+  mkSetStk(s.mk, Math.round(s.mk.stk * (1 - 0.005 - r() * 0.01)));
+  s.fdrop = Math.max(2, Math.round((1 - s.mk.stk / o) * 100));
   d.stk = -s.fdrop;
   (s.fused ??= []).push(f.id);
   feed(s, 'shock', f.t, '외국발 충격', d);

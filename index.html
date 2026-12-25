@@ -1437,7 +1437,7 @@ function gauss(r) { return (r() + r() + r() + r() - 2) * 1.73; }
 function mkTarget(s) {
   const v = s.v, m = s.mk;
   return {
-    s: Math.log(2500) + 0.008 * (v.eco - 50) + 0.003 * (v.sec - 50) - 0.008 * Math.max(0, 30 - v.bud) + m.sp,
+    s: Math.log(2500) + 0.006 * (v.eco - 50) + 0.003 * (v.sec - 50) - 0.006 * Math.max(0, 30 - v.bud) + m.sp,
     h: Math.log(100) + HOM_G * s.week + 0.0012 * (v.eco - 50) + m.hp
   };
 }
@@ -1467,21 +1467,25 @@ function mkShock(s, r, str) {
   for (const { k, s: sg, lv } of parseFx(str)) {
     const [a, b] = MK_LV[k][lv];
     const x = sg * (a + r() * (b - a));
-    // 주가: 소식이 나온 날 바로 일부가 반영되고, 기대감(sp)이 바뀌며, 한동안 출렁임(sv)이 커진다
-    if (k === 'stk') { m.sp += x; m.sv = Math.min(0.03, (m.sv || 0) + Math.abs(x) * 0.15); const o = m.stk; mkSetStk(m, Math.max(300, Math.round(m.stk * Math.exp(x * 0.6)))); out.stk = (out.stk || 0) + (m.stk / o - 1) * 100; }
+    // 주가: 소식이 나온 날은 조금만 움직이고(폭의 4분의 1), 대신 흐름(sd)의 방향이 바뀐다.
+    // 기대감(sp)이 목표치를 옮겨 두므로, 나머지는 몇 주~몇 달에 걸쳐 그 방향으로 천천히 따라간다
+    if (k === 'stk') { m.sp += x; m.sd = (m.sd || 0) + x * STK_K; const o = m.stk; mkSetStk(m, Math.max(300, Math.round(m.stk * Math.exp(x * 0.25)))); out.stk = (out.stk || 0) + (m.stk / o - 1) * 100; }
     // 집값: 절반은 기초 체력(오래 남음), 절반은 흐름(몇 달에 걸쳐 번졌다가 되돌아옴). 칩에는 몇 달 뒤 예상 폭을 적는다
     else { m.hp += x * 0.5; m.hv += x * 0.5 / 25; out.hom = (out.hom || 0) + x * 100; }
   }
   for (const k in out) out[k] = Math.round(out[k] * 10) / 10;
   return out;
 }
+// 주가 흐름: 관성(A), 목표치로 당기는 힘(B), 흐름의 잡음(N), 주간 잔물결(E), 결정이 흐름에 주는 몫(K)
+const STK_A = 0.94, STK_B = 0.004, STK_N = 0.0008, STK_E = 0.006, STK_K = 0.04;
 // 한 주 동안의 시장 움직임
 function market(s, r) {
   const m = s.mk, T = mkTarget(s);
   const ls = Math.log(m.stk), lh = Math.log(m.hom);
-  // 주가는 평소 주 1.6%쯤 출렁이고, 큰 충격 뒤에는 몇 주 동안 더 크게 출렁인다
-  m.stk = Math.max(300, Math.round(Math.exp(ls + 0.1 * (T.s - ls) + (0.016 + (m.sv || 0)) * gauss(r))));
-  m.sv = (m.sv || 0) * 0.88;
+  // 주가: 흐름(sd)을 따라 천천히 오르거나 내리고, 그 위에 주 0.5% 남짓한 잔물결이 얹힌다.
+  // 흐름은 관성이 있어 한번 오르기 시작하면 한동안 오르고, 목표치(경제 지표·기대감)에서 벗어난 만큼 방향을 틀어 돌아온다
+  m.sd = STK_A * (m.sd || 0) + STK_B * (T.s - ls) + STK_N * gauss(r);
+  m.stk = Math.max(300, Math.round(Math.exp(ls + m.sd + STK_E * gauss(r))));
   // 집값: 추세만큼 오르고, 순환 흐름(hv)이 그 위에 얹힌다. 기초 체력에서 벗어난 만큼 흐름이 되돌아오려 한다
   m.hv = HOM_A * m.hv - HOM_B * (lh - T.h) + HOM_N * gauss(r);
   m.hom = Math.round(Math.exp(lh + HOM_G + m.hv) * 10) / 10;
@@ -1500,9 +1504,9 @@ const FOREIGN = [
 function foreignShock(s, r, i) {
   const f = FOREIGN[i], o = s.mk.stk;
   const d = mkShock(s, r, f.mk);
-  // 기대감만이 아니라 지수 자체도 크게 한 번 꺾인다
-  mkSetStk(s.mk, Math.round(s.mk.stk * (1 - 0.02 - r() * 0.03)));
-  s.fdrop = Math.max(3, Math.round((1 - s.mk.stk / o) * 100));
+  // 발표 날 지수가 한 번 더 밀리고(그날 하락은 모두 합쳐 2~4%쯤), 그 뒤로는 내림세가 이어진다
+  mkSetStk(s.mk, Math.round(s.mk.stk * (1 - 0.005 - r() * 0.01)));
+  s.fdrop = Math.max(2, Math.round((1 - s.mk.stk / o) * 100));
   d.stk = -s.fdrop;
   (s.fused ??= []).push(f.id);
   feed(s, 'shock', f.t, '외국발 충격', d);
@@ -3223,7 +3227,7 @@ function mkBox() {
     <p class="sm">석 달 새 <b>${pc(st)}</b> · ${eff(mm.stk)}</p></div>
   <div class="mkr"><div><span class="mkn">새벌 ${linkTerms('집값')}</span><b class="mkv">${m.hom.toFixed(1)}</b><span class="mu sm">취임 때 100</span></div>${spark(m.hh.slice(-53), 'hom')}
     <p class="sm">1년 새 <b>${pc(hy)}</b> · ${eff(mm.hom)}</p></div>
-  <details><summary>주가와 집값은 지지율과 어떻게 이어지나요?</summary><p class="sm mu">율스피는 한율의 가상 종합주가지수다. 경기가 좋고 안보가 안정되면 오르고, 결정과 사건에 따라 출렁인다. 석 달 새 주가가 오르면 지지율이 조금 받쳐지고, 크게 빠지면 개인 투자자들의 원성으로 더 크게 깎인다. 집값은 보통 1년에 0~6%쯤 오른다. 5% 넘게 오르면 집 없는 사람들이, 3% 넘게 떨어지면 집 가진 사람들이 등을 돌린다. 집값에는 몇 년 단위의 오르내림이 있어, 한번 오르기 시작하면 한동안 더 오르다가 너무 비싸지면 꺾인다. 주가가 크게 빠지면 몇 달 뒤 집값도 따라 꺾인다. 정책은 그 흐름을 몇 달에 걸쳐 바꾼다. 큰 사건이 터지면 율스피가 그 자리에서 먼저 반응한다. 선택지의 회색 '주가' '집값' 표는 시장이 움직일 방향이다.</p></details>`;
+  <details><summary>주가와 집값은 지지율과 어떻게 이어지나요?</summary><p class="sm mu">율스피는 한율의 가상 종합주가지수다. 하루하루는 조금씩만 움직이고, 몇 달씩 이어지는 오름세나 내림세를 탄다. 경기가 좋고 안보가 안정되면 오름세로, 경기가 꺾이거나 나라 살림이 바닥나면 내림세로 돌아선다. 결정과 사건은 그날 주가를 조금 움직이고, 그 뒤 흐름의 방향을 바꾼다. 석 달 새 주가가 오르면 지지율이 조금 받쳐지고, 크게 빠지면 개인 투자자들의 원성으로 더 크게 깎인다. 집값은 보통 1년에 0~6%쯤 오른다. 5% 넘게 오르면 집 없는 사람들이, 3% 넘게 떨어지면 집 가진 사람들이 등을 돌린다. 집값에는 몇 년 단위의 오르내림이 있어, 한번 오르기 시작하면 한동안 더 오르다가 너무 비싸지면 꺾인다. 주가가 크게 빠지면 몇 달 뒤 집값도 따라 꺾인다. 정책은 그 흐름을 몇 달에 걸쳐 바꾼다. 선택지의 회색 '주가' '집값' 표는 시장이 움직일 방향이다.</p></details>`;
 }
 
 // 국정 기조 설명: 엔진의 FOCUS_FX에서 만든다
