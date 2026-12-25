@@ -86,8 +86,8 @@ const EVENTS = [
     ] },
 
   // ---- 본게임: 경제·민생 ----
-  { id: 'housing', sb: 'wel-', w: 3, cond: s => s.v.eco >= 40 || mkChg(s, 'hom', 52) >= 6, weight: s => 3 * (mkChg(s, 'hom', 52) >= 8 ? 3 : 1), t: '새벌 집값 폭등', tag: '부동산',
-    b: s => `새벌 아파트 값이 1년 새 ${Math.max(9, Math.round(mkChg(s, 'hom', 52)))}% 올랐다. 빚을 영혼까지 끌어모아 집을 산 "영끌족"과 집이 없어 하루아침에 가난해졌다는 "벼락 거지"가 동시에 화제다.`,
+  { id: 'housing', sb: 'wel-', w: 3, cond: s => s.v.eco >= 40 || mkChg(s, 'hom', 52) >= 4, weight: s => 3 * (mkChg(s, 'hom', 52) >= 6 ? 3 : 1), t: '새벌 집값 폭등', tag: '부동산',
+    b: s => `${mkChg(s, 'hom', 52) >= 3 ? `새벌 아파트 값이 1년 새 ${Math.round(mkChg(s, 'hom', 52))}% 올랐다.` : '새벌 인기 단지 아파트 값이 몇 달 새 수억 원씩 뛰었다.'} 빚을 영혼까지 끌어모아 집을 산 "영끌족"과 집이 없어 하루아침에 가난해졌다는 "벼락 거지"가 동시에 화제다.`,
     ch: [
       { l: '강력한 대출 규제', fx: 'wel+1 eco-1', mk: 'hom-2 stk-1', lean: 'p', chain: ['housing_freeze', 2, 1], hd: '초강력 대출 규제… 실수요자 "내 집 마련 막혔다"', m: '집값 폭등에 강력한 대출 규제로 맞섰다' },
       { l: '신도시 공급 확대', fx: 'bud-2 sup+1', mk: 'hom-1', chain: ['supply_check', 3, 1], hd: '"수도권 30만 호 공급" 신도시 발표', m: '집값을 잡겠다며 대규모 신도시 공급을 약속했다' },
@@ -984,26 +984,26 @@ function rng(s) { const r = mulberry(s.rs); return () => { const x = r(); s.rs =
 // 둘 다 경제 지표를 기준으로 움직이고, 결정과 사건이 '기대감'(sp, hp)을 바꾼다. 기대감은 서서히 식는다.
 // 석 달 새 주가 변화와 1년 새 집값 변화가 지지율 기준선(mood)에 더해진다.
 // 효과 표기: 선택지의 mk: 'stk+2 hom-1' (레벨 0~3, 아래 폭의 로그 변화)
-const MK_LV = { stk: [[0.01, 0.025], [0.03, 0.06], [0.07, 0.11], [0.12, 0.18]], hom: [[0.005, 0.012], [0.015, 0.03], [0.035, 0.06], [0.07, 0.1]] };
+const MK_LV = { stk: [[0.01, 0.025], [0.03, 0.06], [0.07, 0.11], [0.12, 0.18]], hom: [[0.004, 0.01], [0.01, 0.02], [0.025, 0.04], [0.05, 0.07]] };
 const MK_NAME = { stk: '율스피', hom: '새벌 집값' };
 function mkNew(r, sc) {
   const hot = SCENARIOS[sc] && SCENARIOS[sc].t === '극심한 양극화';
   const stk = Math.round(2500 * (0.94 + r() * 0.12));
-  // 집값은 판마다 경기 순환의 다른 자리에서 시작한다. 양극화 시나리오는 이미 오르는 흐름을 탄 채 시작해 첫해에 15% 안팎까지 뛰었다가 조정을 맞기 쉽다
-  const hom = 100, hv = hot ? 0.0009 : (r() - 0.5) * 0.0016;
+  // 집값은 판마다 경기 순환의 다른 자리에서 시작한다. 양극화 시나리오는 이미 오르는 흐름을 탄 채 시작해 첫해에 5~8%쯤 올랐다가 조정을 맞기 쉽다
+  const hom = 100, hv = hot ? 0.001 : (r() - 0.5) * 0.0008;
   const hh = [Math.round(100 / Math.exp(52 * (HOM_G + hv)) * 10) / 10];
   return { stk, hom, sp: 0, hp: 0, hv, sv: 0, sh: [stk], hh: hh.concat(hom), hi: stk, s0: stk, rec: -99 };
 }
 // 집값: 장기 추세(연 3%) + 기초 체력(경제 지표·정책, hp) + 경기 순환.
 // 순환은 관성이 있는 흐름(hv)이다. 오르기 시작하면 더 오르지만, 기초 체력보다 너무 비싸지면 꺾이고, 떨어질 때도 마찬가지다.
-// 그래서 몇 년에 한 번 1년 새 10~20% 폭등이나 10% 안팎의 폭락이 오고, 정책은 그 흐름을 몇 달에 걸쳐 바꾼다.
-const HOM_G = Math.log(1.03) / 52, HOM_A = 0.98, HOM_B = 0.0012, HOM_N = 0.00035;
+// 보통 해에는 1년에 0~6%쯤 오르고, 몇 년에 한 번 8~10% 오르는 해나 몇 % 빠지는 해가 온다. 정책은 그 흐름을 몇 달에 걸쳐 바꾼다.
+const HOM_G = Math.log(1.03) / 52, HOM_A = 0.98, HOM_B = 0.0012, HOM_N = 0.00013;
 function gauss(r) { return (r() + r() + r() + r() - 2) * 1.73; }
 function mkTarget(s) {
   const v = s.v, m = s.mk;
   return {
     s: Math.log(2500) + 0.008 * (v.eco - 50) + 0.003 * (v.sec - 50) - 0.008 * Math.max(0, 30 - v.bud) + m.sp,
-    h: Math.log(100) + HOM_G * s.week + 0.002 * (v.eco - 50) + m.hp
+    h: Math.log(100) + HOM_G * s.week + 0.0012 * (v.eco - 50) + m.hp
   };
 }
 // n주 전과 비교한 변화율(%)
@@ -1019,8 +1019,8 @@ function mkMood(s) {
   const st = mkChg(s, 'stk', 13), hy = mkChg(s, 'hom', 52);
   // 주가: 오르면 조금, 무너지면 더 크게 (손실이 더 아프다)
   const a = st >= 0 ? Math.min(3, st * 0.15) : Math.max(-5, st * 0.22);
-  // 집값: 물가 수준(4%)을 넘어 치솟으면 집 없는 사람들의 분노가, 크게 떨어지면 집 가진 사람들의 불안이 커진다
-  const b = -Math.min(7, Math.max(0, hy - 4) * 0.45) - Math.min(4, Math.max(0, -hy - 6) * 0.35);
+  // 집값: 1년에 5%를 넘어 오르면 집 없는 사람들의 분노가, 3% 넘게 떨어지면 집 가진 사람들의 불안이 커진다
+  const b = -Math.min(6, Math.max(0, hy - 5) * 0.8) - Math.min(4, Math.max(0, -hy - 3) * 0.7);
   return { stk: Math.round(a * 10) / 10, hom: Math.round(b * 10) / 10 };
 }
 // 사건·결정으로 지수가 바뀌면 그래프의 마지막 점(이번 주)도 같이 바꾼다. 그래야 그래프와 '지난주 대비 %'에 바로 보인다
@@ -1090,15 +1090,29 @@ function mkAlarms(s, r) {
     feed(s, 'shock', `율스피가 석 달 새 ${Math.round(-drop)}% 넘게 빠졌다. 증권가에 "패닉"이라는 말이 돈다.`, '시장 급락', {});
     if (!s.used.includes('market_crash') && !s.queue.some(c => c.id === 'market_crash') && !s.pends.some(c => c.id === 'market_crash')) s.queue.push({ id: 'market_crash', at: s.q + 1 });
   } else if (al.crash && drop > -5) al.crash = false;
+  // 주가가 석 달 새 12% 넘게 빠지면, 그 손실이 몇 달(10~20주) 뒤 집값으로 번진다.
+  // 주식으로 잃은 돈만큼 집 살 돈이 줄고, 불안한 사람들이 집을 사지 않고 기다린다. 기다리는 동안 더 빠지면 더 크게 꺾인다
+  if (!m.hq && !al.slide && drop <= -12) { al.slide = true; m.hq = { at: s.week + ri(r, 10, 20), w: drop }; }
+  else if (al.slide && drop > -5) al.slide = false;
+  if (m.hq) {
+    m.hq.w = Math.min(m.hq.w, drop);
+    if (s.week >= m.hq.at) {
+      const lv = m.hq.w <= -25 ? 3 : m.hq.w <= -16 ? 2 : 1;
+      m.hq = null;
+      // 오르던 흐름은 여기서 멈추고, 몇 달에 걸쳐 내리막을 탄다
+      m.hv = Math.min(m.hv, 0) - 0.0002 * lv;
+      feed(s, 'minor', lv >= 2 ? '증시 폭락의 여파가 부동산으로 번졌다. 새벌 아파트 거래가 끊기고, 급매물이 쌓이며 호가가 내려간다.' : '주가 하락의 여파로 새벌 아파트를 보러 오는 사람이 줄었다. 집을 사려던 사람들이 "좀 더 지켜보자"며 발을 뺀다.', '부동산', mkShock(s, r, `hom-${lv}`));
+    }
+  }
   if (m.stk > m.hi) {
     m.hi = m.stk;
     if (m.stk >= m.s0 * 1.1 && s.week - m.rec >= 26) { m.rec = s.week; feed(s, 'minor', `율스피가 ${m.stk.toLocaleString('en-US')}으로 사상 최고치를 새로 썼다.`, '증시', applyFx(s, r, 'sup+0')); }
   }
   const hy = mkChg(s, 'hom', 52);
-  if (!al.homeHot && hy >= 13) { al.homeHot = true; feed(s, 'shock', `새벌 아파트값이 1년 새 ${Math.round(hy)}% 뛰었다. "월급으로는 평생 못 산다"는 한숨이 쏟아진다.`, '집값 급등', applyFx(s, r, 'wel-0')); }
-  else if (al.homeHot && hy < 6) al.homeHot = false;
-  if (!al.homeCold && hy <= -10) { al.homeCold = true; feed(s, 'shock', `새벌 아파트값이 1년 새 ${Math.round(-hy)}% 떨어졌다. 집값보다 대출이 많은 "깡통 주택" 걱정이 커진다.`, '집값 급락', applyFx(s, r, 'eco-0')); }
-  else if (al.homeCold && hy > -4) al.homeCold = false;
+  if (!al.homeHot && hy >= 10) { al.homeHot = true; feed(s, 'shock', `새벌 아파트값이 1년 새 ${Math.round(hy)}% 뛰었다. "월급으로는 평생 못 산다"는 한숨이 쏟아진다.`, '집값 급등', applyFx(s, r, 'wel-0')); }
+  else if (al.homeHot && hy < 4) al.homeHot = false;
+  if (!al.homeCold && hy <= -5) { al.homeCold = true; feed(s, 'shock', `새벌 아파트값이 1년 새 ${Math.round(-hy)}% 떨어졌다. 집값보다 대출이 많은 "깡통 주택" 걱정이 커진다.`, '집값 급락', applyFx(s, r, 'eco-0')); }
+  else if (al.homeCold && hy > -1) al.homeCold = false;
 }
 
 function applyFx(s, r, str) {
