@@ -41,6 +41,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red2);outline-o
 .inaug{max-width:860px;margin:0 auto;text-align:center}
 .inaug .card,.inaug .choice{text-align:left}.inaug .cards{text-align:left}
 .inaug .form{max-width:600px;margin:6px auto 30px;text-align:left}
+.inaug .leanf{grid-column:1/-1}.inaug .leanf .lbl{display:block;font-weight:700;margin-bottom:6px}.inaug .leanf p{margin:8px 0 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.seg button span{font-size:13px;color:var(--mute)}
+.seg button[aria-checked=true]{border-color:var(--blue2);background:var(--sky);box-shadow:inset 0 0 0 1px var(--blue2)}
+.seg button[aria-checked=true] b::before{content:'✓ '}
 .inaug .tq{font-size:clamp(19px,2.6vw,24px);margin-bottom:14px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 26px}
 .card{background:var(--paper);border-radius:8px;padding:14px 16px}

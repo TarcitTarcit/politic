@@ -951,6 +951,8 @@ const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 const PEOPLE = ['강도윤', '서하린', '문태준', '윤채원', '백승호', '임가온', '조현서', '하예준', '남궁린', '오세빈', '권다온', '차민혁', '송이현', '노경민'];
+// 가장 큰 야당 후보: 내 지지층 성향의 반대편 정당들
+const OPP = { c: ['민주개혁당', '정의미래당', '시민연대당'], p: ['국민보수당', '자유한율당', '바른미래연합'] };
 function newGame(seed) {
   const r = mulberry(seed);
   const sc = SCENARIOS[Math.floor(r() * SCENARIOS.length)];
@@ -960,8 +962,8 @@ function newGame(seed) {
   const h = { med: 50, cro: 30, leg: 30 };
   for (const [k, d] of Object.entries(sc.fx)) { if (k in v) v[k] = clamp(v[k] + d); else h[k] = clamp(h[k] + d); }
   const ppl = PEOPLE.slice().sort(() => r() - 0.5);
-  return {
-    seed, rs: seed, name: '', party: '', opp: lean === 'c' ? pick(r, ['민주개혁당', '정의미래당', '함께사는당']) : pick(r, ['국민보수당', '자유한율당', '바른미래연합']),
+  const g = {
+    seed, rs: seed, name: '', party: '', oi: Math.floor(r() * 3), opp: '',
     sc: SCENARIOS.indexOf(sc), lean, minority,
     prof: {
       age: ri(r, 51, 67), home: pick(r, ['아라도 윤슬시', '서해도 갈매군', '동원도 산내면', '중부도 솔내시', '새벌특별시']),
@@ -975,6 +977,8 @@ function newGame(seed) {
     feed: [], bills: [], cd: {}, minorUsed: [], mk: mkNew(r, SCENARIOS.indexOf(sc)),
     coh: COH0, fut: 0, debts: []
   };
+  setLean(g, lean);
+  return g;
 }
 // 상태 안에 난수 상태를 보관해 새로고침 후에도 이어지게 한다
 function rng(s) { const r = mulberry(s.rs); return () => { const x = r(); s.rs = (s.rs + 0x6D2B79F5) | 0; return x; }; }
@@ -1134,6 +1138,12 @@ function feed(s, kind, t, sub, d) {
   if (s.feed.length > 160) s.feed.length = 160;
 }
 
+// 취임 화면에서 지지층 성향을 고른다. 사건 계획은 취임 뒤에 짜이므로 취임 전에는 언제든 바꿀 수 있다
+function setLean(s, lean) {
+  if (s.phase !== 'inaug' || !OPP[lean]) return;
+  s.lean = lean;
+  s.opp = OPP[lean][s.oi || 0];
+}
 function begin(s, name, party, tone) {
   const r = rng(s);
   s.name = name; s.party = party; s.tone = tone;
@@ -1750,4 +1760,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W, endQ, RE_WIN };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W, endQ, RE_WIN, setLean, OPP };

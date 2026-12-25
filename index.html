@@ -41,6 +41,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red2);outline-o
 .inaug{max-width:860px;margin:0 auto;text-align:center}
 .inaug .card,.inaug .choice{text-align:left}.inaug .cards{text-align:left}
 .inaug .form{max-width:600px;margin:6px auto 30px;text-align:left}
+.inaug .leanf{grid-column:1/-1}.inaug .leanf .lbl{display:block;font-weight:700;margin-bottom:6px}.inaug .leanf p{margin:8px 0 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.seg button span{font-size:13px;color:var(--mute)}
+.seg button[aria-checked=true]{border-color:var(--blue2);background:var(--sky);box-shadow:inset 0 0 0 1px var(--blue2)}
+.seg button[aria-checked=true] b::before{content:'✓ '}
 .inaug .tq{font-size:clamp(19px,2.6vw,24px);margin-bottom:14px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 26px}
 .card{background:var(--paper);border-radius:8px;padding:14px 16px}
@@ -1375,6 +1381,8 @@ const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 const PEOPLE = ['강도윤', '서하린', '문태준', '윤채원', '백승호', '임가온', '조현서', '하예준', '남궁린', '오세빈', '권다온', '차민혁', '송이현', '노경민'];
+// 가장 큰 야당 후보: 내 지지층 성향의 반대편 정당들
+const OPP = { c: ['민주개혁당', '정의미래당', '시민연대당'], p: ['국민보수당', '자유한율당', '바른미래연합'] };
 function newGame(seed) {
   const r = mulberry(seed);
   const sc = SCENARIOS[Math.floor(r() * SCENARIOS.length)];
@@ -1384,8 +1392,8 @@ function newGame(seed) {
   const h = { med: 50, cro: 30, leg: 30 };
   for (const [k, d] of Object.entries(sc.fx)) { if (k in v) v[k] = clamp(v[k] + d); else h[k] = clamp(h[k] + d); }
   const ppl = PEOPLE.slice().sort(() => r() - 0.5);
-  return {
-    seed, rs: seed, name: '', party: '', opp: lean === 'c' ? pick(r, ['민주개혁당', '정의미래당', '함께사는당']) : pick(r, ['국민보수당', '자유한율당', '바른미래연합']),
+  const g = {
+    seed, rs: seed, name: '', party: '', oi: Math.floor(r() * 3), opp: '',
     sc: SCENARIOS.indexOf(sc), lean, minority,
     prof: {
       age: ri(r, 51, 67), home: pick(r, ['아라도 윤슬시', '서해도 갈매군', '동원도 산내면', '중부도 솔내시', '새벌특별시']),
@@ -1399,6 +1407,8 @@ function newGame(seed) {
     feed: [], bills: [], cd: {}, minorUsed: [], mk: mkNew(r, SCENARIOS.indexOf(sc)),
     coh: COH0, fut: 0, debts: []
   };
+  setLean(g, lean);
+  return g;
 }
 // 상태 안에 난수 상태를 보관해 새로고침 후에도 이어지게 한다
 function rng(s) { const r = mulberry(s.rs); return () => { const x = r(); s.rs = (s.rs + 0x6D2B79F5) | 0; return x; }; }
@@ -1558,6 +1568,12 @@ function feed(s, kind, t, sub, d) {
   if (s.feed.length > 160) s.feed.length = 160;
 }
 
+// 취임 화면에서 지지층 성향을 고른다. 사건 계획은 취임 뒤에 짜이므로 취임 전에는 언제든 바꿀 수 있다
+function setLean(s, lean) {
+  if (s.phase !== 'inaug' || !OPP[lean]) return;
+  s.lean = lean;
+  s.opp = OPP[lean][s.oi || 0];
+}
 function begin(s, name, party, tone) {
   const r = rng(s);
   s.name = name; s.party = party; s.tone = tone;
@@ -2174,7 +2190,7 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W, endQ, RE_WIN };
+if (typeof module !== 'undefined') module.exports = { mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, MINOR, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W, endQ, RE_WIN, setLean, OPP };
 // ===== 장면 일러스트 (손그림 스타일 SVG) =====
 const ART = (() => {
   const K = '#211a14';
@@ -3072,12 +3088,22 @@ function renderInaug() {
       <div class="card"><span class="mu">국회</span><b>${S.minority ? '야당이 더 많다' : '여당이 더 많다'}</b><p>가장 큰 야당은 ${esc(S.opp)}이다.</p></div>
     </div>
     <div class="form">
+      <div class="leanf"><span class="lbl" id="lean-l">지지층 성향</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lean-l">${[['c', '보수', '성장·안보·시장을 앞세운다'], ['p', '진보', '복지·분배·개혁을 앞세운다']].map(([k, l, d]) => `<button type="button" role="radio" data-lean="${k}" aria-checked="${S.lean === k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
+        <p class="sm mu">내 지지층과 같은 쪽 결정을 내리면 지지층이 환호하고, 반대쪽이면 실망한다. 가장 큰 야당도 반대 성향 정당이 된다.</p></div>
       <div><label for="pname">대통령 이름</label><input id="pname" maxlength="8" placeholder="한지윤" autocomplete="off"></div>
       <div><label for="pparty">소속 정당 이름</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '함께한율당'}" autocomplete="off"></div>
     </div>
     <h2 class="tq">취임사의 기조를 고르면 임기가 시작된다</h2>
     <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span>${fxArrows({ fx: t.fx })}</button>`).join('')}</div>
   </section>`;
+  app.querySelectorAll('[data-lean]').forEach(b => b.onclick = () => {
+    if (S.lean === b.dataset.lean) return;
+    const nm = $('pname').value, pt = $('pparty').value;
+    setLean(S, b.dataset.lean); save(); render();
+    $('pname').value = nm; $('pparty').value = pt;
+    app.querySelector(`[data-lean="${S.lean}"]`).focus();
+  });
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     const nm = ($('pname').value.trim() || '한지윤').slice(0, 8);
     const pt = ($('pparty').value.trim() || $('pparty').placeholder).slice(0, 10);
