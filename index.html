@@ -3073,7 +3073,7 @@ function renderInaug() {
     </div>
     <div class="form">
       <div><label for="pname">대통령 이름</label><input id="pname" maxlength="8" placeholder="한지윤" autocomplete="off"></div>
-      <div><label for="pparty">소속 정당 이름</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '새날민주당'}" autocomplete="off"></div>
+      <div><label for="pparty">소속 정당 이름</label><input id="pparty" maxlength="10" placeholder="${S.lean === 'c' ? '미래한율당' : '함께한율당'}" autocomplete="off"></div>
     </div>
     <h2 class="tq">취임사의 기조를 고르면 임기가 시작된다</h2>
     <div class="tones">${TONES.map((t, i) => `<button class="choice" data-t="${i}"><b>${t.l}</b><span>${t.d}</span>${fxArrows({ fx: t.fx })}</button>`).join('')}</div>
