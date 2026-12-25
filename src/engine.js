@@ -1083,6 +1083,92 @@ const EVENTS = [
       { l: '약속대로 20곳을 짓는다', fx: 'sup+1 wel+0', lean: 'p', coh: 9, fut: 24, hd: '공공병원 20곳 신설… 지지층 "약속 지켰다", 청년층 "적자는 우리가"', m: '지지층이 바라던 공공병원 20곳을 약속대로 짓기로 했다' },
       { l: '가장 급한 곳만 짓는다', fx: 'sup+0', coh: -4, fut: 10, hd: '공공병원 8곳으로 축소… 지지층 "반쪽짜리", 재정 당국 "그래도 적자"', m: '' },
       { l: '의사부터 구하자며 거절한다', fx: 'asm-1 bud+0', coh: -20, hd: '대통령 "의사 없는 병원은 건물일 뿐"… 여당 의원들 "배신"', m: '지지층의 공공병원 요구를 의사부터 구하자며 거절했다' }
+    ] },
+
+  // ----- 상시 정책에 대한 반응 (정책을 고르면 POL_EV 확률로 그 정책의 사건이 온다. pb: 표결 통과·성과 확률에 더하는 값)
+  { id: 'pol_cash', pol: 'cash', t: '지원금, 누구까지 줄 것인가', tag: '민생',
+    b: '민생지원금 소식에 시장 상인들은 반기지만, 국회에서는 "고소득층에게까지 줄 이유가 있느냐"는 말이 나온다. 표결을 앞두고 여야가 대통령의 뜻을 묻는다.',
+    ch: [
+      { l: '전 국민 지급을 고수한다', fx: 'sup+1 asm-1', pb: -0.1, hd: '대통령 "지원금에 차별 없다"', m: '민생지원금을 모든 국민에게 주겠다고 버텼다' },
+      { l: '소득 하위 80%로 좁힌다', fx: 'asm+1 sup-0', pb: 0.15, hd: '민생지원금, 상위 20% 빼기로', m: '민생지원금 대상을 좁혀 야당과 접점을 찾았다' },
+      { l: '지역 상품권으로 바꿔 준다', fx: 'wel+0 med-0', pb: 0.05, hd: '지원금, 현금 대신 지역 상품권으로', m: '' }
+    ] },
+  { id: 'pol_welfare', pol: 'welfare', t: '복지 확대, 돈은 어디서', tag: '민생',
+    b: '복지 확대법 심사에서 재정 당국이 "10년 치 재원표가 비어 있다"고 보고했다. 복지 단체는 "또 미루면 겨울을 못 넘긴다"고 호소한다.',
+    ch: [
+      { l: '다른 사업을 줄여 재원을 댄다', fx: 'eco-1 bud+1', pb: 0.15, hd: '도로 사업 줄여 복지 재원 마련', m: '다른 사업을 줄여 복지 재원을 마련했다' },
+      { l: '원안대로 밀고 간다', fx: 'wel+0 asm-1', pb: -0.1, hd: '대통령 "복지는 비용이 아니라 투자"', m: '재원 논란에도 복지 확대 원안을 지켰다' },
+      { l: '3년에 걸쳐 천천히 늘린다', fx: 'sup-0 asm+0', pb: 0.1, hd: '복지 확대, 3년 단계 시행으로', m: '' }
+    ] },
+  { id: 'pol_corp_up', pol: 'corp_up', t: '대기업들의 공개 반발', tag: '경제',
+    b: '법인세 인상안이 나오자 대기업 단체가 "해외로 공장을 옮길 수밖에 없다"는 성명을 냈다. 시민단체는 "이익이 늘 때는 왜 말이 없었느냐"고 맞선다.',
+    ch: [
+      { l: '인상 폭을 절반으로 줄인다', fx: 'eco+0 sup-1', pb: 0.15, hd: '법인세 인상 폭 줄이기로… 재계 "그나마 다행"', m: '재계의 반발에 법인세 인상 폭을 줄이겠다고 물러섰다' },
+      { l: '국내 투자 기업만 깎아 준다', fx: 'eco+1 bud-1', pb: 0.05, hd: '국내에 공장 지으면 세금 깎아 준다', m: '국내에 투자하는 기업에는 세금을 덜어 주기로 했다' },
+      { l: '예정대로 추진한다', fx: 'sup+1 eco-1', pb: -0.05, hd: '대통령 "낼 여력이 있는 곳이 더 내야"', m: '재계의 압박에도 법인세 인상을 밀고 갔다' }
+    ] },
+  { id: 'pol_corp_down', pol: 'corp_down', t: '"부자 감세" 공방', tag: '경제',
+    b: '법인세 인하안을 두고 야당은 "대기업만 웃는 감세"라고 하고, 재계는 "투자로 갚겠다"고 말한다. 중소기업들은 "우리 몫은 있느냐"고 묻는다.',
+    ch: [
+      { l: '중소기업부터 깎아 준다', fx: 'wel+0 asm+1', pb: 0.15, hd: '법인세 인하, 중소기업 먼저', m: '법인세 인하를 중소기업부터 적용하기로 했다' },
+      { l: '재계에 투자 약속을 받아 낸다', fx: 'eco+1 med-1', pb: 0.05, hd: '재계 "감세분만큼 투자" 약속', m: '감세를 앞두고 재계의 투자 약속을 받아 냈다' },
+      { l: '원안대로 밀고 간다', fx: 'asm-1 sup+0', pb: -0.1, hd: '대통령 "세금 낮춰야 기업이 돌아온다"', m: '' }
+    ] },
+  { id: 'pol_dereg', pol: 'dereg', t: '규제 완화 앞의 안전 논란', tag: '경제',
+    b: '규제 완화법을 다루던 중 무인 배송 로봇이 행인을 치는 사고가 났다. 업계는 "한 건으로 산업을 막지 말라"고 하고, 피해자 가족은 "안전부터 챙기라"고 한다.',
+    ch: [
+      { l: '안전 기준을 넣어 함께 처리한다', fx: 'wel+1 eco-0', pb: 0.15, hd: '규제 완화법에 안전 기준 담기로', m: '규제를 풀되 안전 기준을 함께 넣었다' },
+      { l: '일부 도시에서 먼저 시험한다', fx: 'med+1 eco-0', pb: 0.05, hd: '규제 완화, 3개 도시에서 먼저 시험', m: '' },
+      { l: '예정대로 규제를 푼다', fx: 'eco+1 wel-1', pb: -0.1, hd: '정부 "사고 한 건에 멈출 수 없다"', m: '안전 논란 속에서도 규제 완화를 밀고 갔다' }
+    ] },
+  { id: 'pol_supp', pol: 'supp', t: '추가 예산에 끼어든 지역 민원', tag: '경제',
+    b: '추가 예산안 심사에서 여야 의원들이 저마다 지역구 도로와 체육관 예산을 끼워 넣었다. 언론은 "경기 살리기가 아니라 민원 살리기"라고 꼬집는다.',
+    ch: [
+      { l: '지역 예산을 받아 준다', fx: 'asm+1 bud-1 med-1', pb: 0.2, hd: '추가 예산에 지역 사업 줄줄이', m: '추가 예산안에 의원들의 지역 사업을 받아 주었다' },
+      { l: '끼워 넣은 예산을 모두 뺀다', fx: 'med+1 asm-1', pb: -0.15, hd: '대통령 "민원 예산 한 푼도 안 된다"', m: '추가 예산안에서 지역 민원 예산을 걷어 냈다' },
+      { l: '급한 사업만 골라 담는다', fx: 'bud-0 med+0', pb: 0.05, hd: '추가 예산, 급한 사업만 추려', m: '' }
+    ] },
+  { id: 'pol_austerity', pol: 'austerity', t: '예산이 깎이는 사람들', tag: '민생',
+    b: '지출 절감안에 어린이집 지원과 연구비가 들어간 사실이 알려졌다. 학부모와 연구자들이 대통령실 앞에 모였고, 재정 당국은 "예외를 두면 끝이 없다"고 말한다.',
+    ch: [
+      { l: '두 항목은 빼 준다', fx: 'wel+1 bud-1', pb: 0.1, hd: '어린이집·연구비는 절감 대상에서 제외', m: '나라 지출을 줄이면서도 어린이집과 연구비는 지켰다' },
+      { l: '대통령실 예산부터 깎는다', fx: 'med+1 sup+0', pb: 0.1, hd: '대통령실, 먼저 예산 15% 줄인다', m: '대통령실 예산부터 깎으며 지출 절감에 나섰다' },
+      { l: '예외 없이 줄인다', fx: 'bud+1 sup-1', pb: -0.1, hd: '대통령 "예외는 없다"… 학부모 반발', m: '반발에도 예외 없이 나라 지출을 줄이겠다고 했다' }
+    ] },
+  { id: 'pol_defense', pol: 'defense', t: '무기냐 월급이냐', tag: '안보',
+    b: '국방비 증액안을 두고 군 안에서 의견이 갈렸다. 지휘부는 첨단 무기를, 젊은 장교와 병사들은 낡은 숙소와 낮은 월급을 먼저 고쳐 달라고 한다. 야당은 "쓸 곳부터 밝히라"고 한다.',
+    ch: [
+      { l: '첨단 무기에 집중한다', fx: 'sec+1 med-0', pb: -0.05, hd: '늘린 국방비, 첨단 무기에 집중', m: '늘어나는 국방비를 첨단 무기에 쏟기로 했다' },
+      { l: '장병 숙소와 월급부터 챙긴다', fx: 'wel+0 sec-0 sup+0', pb: 0.1, hd: '국방비, 장병 숙소·월급부터', m: '늘어나는 국방비로 장병 처우부터 챙기기로 했다' },
+      { l: '쓸 곳을 국회에 모두 공개한다', fx: 'asm+1 sec-1', pb: 0.15, hd: '국방비 사용 계획 국회에 공개', m: '' }
+    ] },
+  { id: 'pol_summit_opp', pol: 'summit_opp', t: '회담 의제 줄다리기', tag: '정치',
+    b: s => `${s.staff.oppLead} 야당 대표가 회담에 앞서 "민생 말고 인사 실패도 다루자"고 요구했다. 여당에서는 "들러리만 설 것"이라며 말린다.`,
+    ch: [
+      { l: '의제를 가리지 않고 만난다', fx: 'med+1 sup-0', pb: 0.2, hd: '대통령 "무슨 이야기든 듣겠다"', m: '의제를 가리지 않고 야당 대표와 마주 앉기로 했다' },
+      { l: '민생 문제만 다루자고 한다', fx: 'sup+0', pb: 0, hd: '대통령실 "회담 의제는 민생만"', m: '' },
+      { l: '합의문 초안부터 받아 둔다', fx: 'asm-1 leg+0', pb: 0.1, hd: '회담 전부터 합의문 신경전', m: '' }
+    ] },
+  { id: 'pol_press', pol: 'press', t: '기자회견을 앞둔 고민', tag: '언론',
+    b: '대국민 기자회견을 앞두고 참모들이 "껄끄러운 질문은 미리 거르자"고 제안했다. 기자단은 "각본 없는 회견이라더니 질문지를 왜 걷느냐"고 항의한다.',
+    ch: [
+      { l: '질문을 전혀 거르지 않는다', fx: 'med+1 cro+0', pb: 0.1, hd: '대통령 "질문지 걷지 말라"', m: '질문을 거르지 않고 기자회견에 나서기로 했다' },
+      { l: '며칠 동안 답변을 연습한다', fx: 'eco-0', pb: 0.15, hd: '대통령, 일정 비우고 회견 준비', m: '' },
+      { l: '주제를 정해 질문을 받는다', fx: 'med-1 sup+0', pb: -0.1, hd: '회견 질문 주제 제한… 기자단 항의', m: '기자회견 질문 주제를 미리 정해 두어 항의를 받았다' }
+    ] },
+  { id: 'pol_tour', pol: 'tour', t: '순방 비용 논란', tag: '외교',
+    b: '정상 외교 순방에 수행원과 기업인 200명이 함께 간다는 계획이 알려졌다. "외유냐"는 비판과 "계약을 따려면 필요하다"는 말이 맞선다.',
+    ch: [
+      { l: '기업인과 함께 그대로 간다', fx: 'eco+1 sup-1', pb: 0.1, hd: '기업인 대거 동행… "세일즈 외교" 강조', m: '비판 속에서도 기업인들과 함께 순방길에 올랐다' },
+      { l: '수행원을 절반으로 줄인다', fx: 'bud+0 sup+0', pb: -0.05, hd: '순방단 절반으로 줄인다', m: '순방단을 절반으로 줄여 떠났다' },
+      { l: '방문국을 줄여 한 곳에 집중한다', fx: 'sec+0 med+0', pb: 0.05, hd: '순방, 핵심 동맹국 한 곳에 집중', m: '' }
+    ] },
+  { id: 'pol_reshuffle', pol: 'reshuffle', t: '새 장관 후보의 과거', tag: '인사',
+    b: '장관 교체를 앞두고 새 후보 한 명이 자녀 학교를 옮기려 주소를 거짓으로 적었던 일이 드러났다. 본인은 "20년 전 일"이라며 사과했고, 야당은 사퇴를 요구한다.',
+    ch: [
+      { l: '후보를 바로 바꾼다', fx: 'sup+0 cro-1', pb: 0.15, hd: '논란의 장관 후보, 사흘 만에 교체', m: '흠이 드러난 장관 후보를 곧바로 바꿨다' },
+      { l: '청문회에서 해명하게 한다', fx: 'asm+0 med-0', pb: 0, hd: '대통령실 "청문회에서 밝힐 것"', m: '' },
+      { l: '능력을 보고 임명을 강행한다', fx: 'eco+1 asm-1 med-1', pb: -0.15, hd: '장관 임명 강행… 야당 "국민 무시"', m: '과거 논란이 있는 장관 후보를 그대로 임명했다' }
     ] }
 ];
 const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
@@ -1163,7 +1249,8 @@ function impeach(s, r, bonus) {
 }
 
 // ===== 상시 정책 =====
-// bill: 국회 표결 필요(국회 관계 지표로 가결 확률 결정), cd: 재사용 대기(주), alt: 일이 틀어졌을 때의 효과(propose와 맞춰 둔다)
+// bill: 국회 표결 필요(국회 관계 지표로 가결 확률 결정), cd: 재사용 대기(주)
+// 표결이 필요 없는 정책은 p: 성과를 낼 확률, alt: 성과가 없을 때의 효과, say: [성과 있을 때, 없을 때] 한 줄
 const POLICIES = [
   { id: 'cash', l: '민생지원금 지급', d: '전 국민 1인당 25만 원', fx: 'wel+1 sup+1 bud-2', bill: true, cd: 39, hd: '민생지원금 지급안' },
   { id: 'welfare', l: '복지 확대', d: '기초연금·아동수당 인상', fx: 'wel+2 bud-2 leg+0', bill: true, cd: 52, lean: 'p', hd: '복지 확대법' },
@@ -1173,10 +1260,10 @@ const POLICIES = [
   { id: 'supp', l: '추가 예산 편성', d: '경기를 살릴 돈 더 풀기', fx: 'eco+1 wel+0 bud-2', mk: 'stk+0', bill: true, cd: 39, hd: '추가 예산안' },
   { id: 'austerity', l: '나라 지출 줄이기', d: '나라 곳간 채우기', fx: 'bud+2 wel-1 sup-0', bill: true, cd: 39, hd: '지출 절감안' },
   { id: 'defense', l: '국방비 증액', d: '첨단 전력 확충', fx: 'sec+2 bud-1', bill: true, cd: 52, hd: '국방비 증액안' },
-  { id: 'summit_opp', l: '야당 대표와 회담', d: '마주 앉아 담판을 짓는다', fx: 'asm+1', alt: ['asm-0 med+0'], bill: false, cd: 26, hd: '야당 대표와 회담' },
-  { id: 'press', l: '대국민 기자회견', d: '각본 없이 질문을 받는다', fx: 'med+1 sup+0', alt: ['med+0 sup-0'], bill: false, cd: 26, hd: '대국민 기자회견' },
-  { id: 'tour', l: '정상 외교 순방', d: '동맹국과 이웃 정상 연쇄 회담', fx: 'sec+1 bud-0', bill: false, cd: 26, hd: '정상 외교 순방' },
-  { id: 'reshuffle', l: '장관 교체', d: '분위기를 바꾸는 인사', fx: 'cro-1 sup+0 asm+0', bill: false, cd: 52, hd: '장관 교체' }
+  { id: 'summit_opp', l: '야당 대표와 회담', d: '마주 앉아 담판을 짓는다', fx: 'asm+1', alt: ['asm-0 med+0'], p: 0.65, say: ['민생 법안 몇 가지를 함께 처리하기로 했다', '서로 할 말만 하고 헤어졌다'], bill: false, cd: 26, hd: '야당 대표와 회담' },
+  { id: 'press', l: '대국민 기자회견', d: '각본 없이 질문을 받는다', fx: 'med+1 sup+0', alt: ['med+0 sup-0'], p: 0.6, say: ['막힘 없는 답변에 호평이 나왔다', '말실수 하나가 하루 종일 기사에 올랐다'], bill: false, cd: 26, hd: '대국민 기자회견' },
+  { id: 'tour', l: '정상 외교 순방', d: '동맹국과 이웃 정상 연쇄 회담', fx: 'sec+1 bud-0', alt: ['sec+0 bud-0'], p: 0.75, say: ['정상들과 안보 협력 문서에 서명했다', '사진만 남고 합의는 다음으로 미뤘다'], bill: false, cd: 26, hd: '정상 외교 순방' },
+  { id: 'reshuffle', l: '장관 교체', d: '분위기를 바꾸는 인사', fx: 'cro-1 sup+0 asm+0', alt: ['cro-0 sup-0'], p: 0.75, say: ['새 장관 5명에게 기대 섞인 평이 나왔다', '"사람만 바뀌고 달라진 게 없다"는 평이 나왔다'], bill: false, cd: 52, hd: '장관 교체' }
 ];
 const PO = Object.fromEntries(POLICIES.map(p => [p.id, p]));
 // 국회 관계가 기본이고, 지지율이 높으면 여당 이탈표가 줄고 야당도 쉽게 막지 못한다
@@ -1326,6 +1413,8 @@ const EV_ART = {
   nuke_debate: 'tension', ubi_result: 'park', plant_site: 'plant', hollowing: 'port',
   dl_agenda: 'cabinet', dl_reserve: 'crisis-room', dl_vaccine: 'hospital', dl_factory: 'port', dl_land: 'housing',
   dm_tax: 'stocks', dm_jobs: 'protest', dm_airport: 'port', dm_green: 'park', dm_health: 'hospital', dm_power: 'plant', dm_hospital: 'hospital',
+  pol_cash: 'market', pol_welfare: 'park', pol_corp_up: 'stocks', pol_corp_down: 'stocks', pol_dereg: 'ai-office', pol_supp: 'vote', pol_austerity: 'protest', pol_defense: 'tension',
+  pol_summit_opp: 'cabinet', pol_press: 'press', pol_tour: 'summit', pol_reshuffle: 'rumor',
   prosecution_c: 'cabinet', elderly2: 'park', panda: 'summit', meme: 'stage', holiday: 'ai-office', sports_body: 'stage', festival: 'market', delivery: 'market', subway_free: 'park', pet_tax: 'park',
   exam_error: 'school', college_close: 'school', juvenile: 'press', teen_drug: 'school', care_cost: 'hospital', robotaxi: 'protest', robotaxi_case: 'hospital', talent_drain: 'ai-office',
   coin_crash: 'stocks', credit_union: 'protest', bonus_party: 'cabinet', data_leak: 'crisis-room', relic: 'cabinet', heatwave: 'plant', wildfire: 'crisis-room', snowstorm: 'crisis-room',
@@ -1544,11 +1633,12 @@ function mkAlarms(s, r) {
   else if (al.homeCold && hy > -1) al.homeCold = false;
 }
 
-function applyFx(s, r, str) {
+// k: 효과 폭에 곱하는 값 (방향이 사라지지 않게 최소 1은 움직인다)
+function applyFx(s, r, str, k0 = 1) {
   const d = {};
   for (const { k, s: sg, lv } of parseFx(str)) {
     const [a, b] = LV[lv];
-    const n = sg * ri(r, a, b);
+    const n = sg * Math.max(1, Math.round(ri(r, a, b) * k0));
     const tgt = k in s.v ? s.v : s.h;
     const old = tgt[k]; tgt[k] = clamp(old + n);
     if (tgt[k] !== old) d[k] = (d[k] || 0) + tgt[k] - old;
@@ -1717,23 +1807,10 @@ function tick(s) {
       if (pool.length) { const i = pool[pickW(r, pool.map(j => snowball(s, MINOR[j][1])))]; s.minorUsed.push(i); fireMinor(s, r, false, i); }
     }
   }
-  // 국회 표결
-  for (const b of s.bills.filter(b => b.at <= s.week)) {
-    const p = PO[b.id];
-    if (r() < b.p) {
-      const d = applyFx(s, r, p.fx);
-      merge(d, mkShock(s, r, p.mk));
-      leanAdj(s, r, p.lean, d);
-      const rp = ripple(s, r, d);
-      (s.res ??= {})[b.id] = 'ok';
-      feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${Math.round(b.p * 100)}%였다${rp ? ' · ' + rp : ''}`, d);
-    } else {
-      const d = applyFx(s, r, 'sup-0');
-      (s.res ??= {})[b.id] = 'no';
-      feed(s, 'bill-no', `${p.hd} 국회 통과 실패`, `${oppMajor(s) ? '다수 야당의 반대로 무산' : '여당 이탈표로 무산'} · 통과 확률 ${Math.round(b.p * 100)}%였다`, d);
-    }
-  }
+  // 상시 정책의 결과
+  for (const b of s.bills.filter(b => b.at <= s.week)) polResult(s, r, b);
   s.bills = s.bills.filter(b => b.at > s.week);
+  if (s.cyc && s.cyc.st === 'ev1' && noMoreEv(s)) polVote(s, r, 0);
   // 결정 이벤트
   if (s.pends && s.pends.length && s.week >= s.pends[0].at) {
     let id = s.pends.shift().id;
@@ -1780,31 +1857,57 @@ function focusAdj(s, r, e, c, d) {
   return side > 0 ? `'${name}' 기조를 지켰다` : `'${name}' 기조를 스스로 접었다`;
 }
 
-// 상시 정책은 임기 1년(52주)에 하나만 쓸 수 있다. 법안이 부결돼도 그해 기회는 쓴 것으로 친다
-const polYear = s => Math.min(Math.ceil(endQ(s) / 4) - 1, Math.floor(s.week / 52));
-function policyOpen(s) { return s.polY !== polYear(s); }
+// 상시 정책의 흐름: 하나를 고른다 → 사건 하나를 결정한다 → 결과(표결)가 나온다 → 사건을 하나 더 결정한다 → 다시 고를 수 있다.
+// s.cyc: { id, st: 'ev1'(첫 사건 기다림) | 'vote'(결과 기다림) | 'ev2'(다음 사건 기다림), rel: 반응 사건 id 또는 null }
+const POL_EV = 0.1;  // 고른 정책에 대한 반응 사건(pol_*)이 올 확률. 나머지는 늘 오던 사건이 첫 사건이 된다
+const POL_K = 0.7;   // 임기에 열 번 넘게 쓸 수 있으므로 정책 하나의 효과 폭을 줄인다
+const cdLeft = (s, id) => Math.max(0, ((s.cd || {})[id] || 0) - s.week);
+// 임기 안에 더 올 사건이 없으면 사건을 기다리지 않고 결과를 낸다. 대신 그 뒤로는 정책을 새로 고를 수 없다
+const noMoreEv = s => s.phase === 'run' && s.q >= endQ(s) && !s.pends.length && !s.queue.length;
+function policyOpen(s) { return !s.cyc; }
+function policyReady(s, id) { return policyOpen(s) && !cdLeft(s, id) && !s.bills.some(b => b.id === id); }
+function policyChance(s, id, adj = 0) { const p = PO[id]; return Math.max(0.05, Math.min(0.95, (p.bill ? passChance(s) : p.p) + adj)); }
 function propose(s, id) {
   const p = PO[id];
-  if (!p || !policyOpen(s) || s.phase !== 'run') return null;
-  const r = rng(s);
-  s.polY = polYear(s);
-  (s.polUsed ??= []).push({ id, y: s.polY });
-  if (p.bill) {
-    const pc = passChance(s);
-    if (s.res) delete s.res[id];
-    s.bills.push({ id, at: s.week + ri(r, 2, 4), p: pc });
-    feed(s, 'bill', `${p.hd} 국회 제출`, `표결까지 2~4주 · 지금 국회 관계로 보면 통과 확률 ${Math.round(pc * 100)}%`);
-    return 'bill';
+  if (!p || !policyReady(s, id) || s.phase !== 'run') return null;
+  const r = rng(s), rid = 'pol_' + id;
+  const rel = r() < POL_EV && !s.used.includes(rid) && s.week + 3 < endW(s);
+  s.cyc = { id, st: 'ev1', rel: rel ? rid : null };
+  if (rel) pushSoon(s, rid, ri(r, 1, 3));
+  (s.cd ??= {})[id] = s.week + p.cd;
+  (s.polUsed ??= []).push({ id, w: s.week });
+  if (s.res) delete s.res[id];
+  const pc = Math.round(policyChance(s, id) * 100);
+  if (p.bill) feed(s, 'bill', `${p.hd} 국회 제출`, `다음 사건을 처리하고 나면 표결한다 · 지금 국회 관계로 보면 통과 확률 ${pc}%`);
+  else feed(s, 'act', `${p.hd} 추진`, `다음 사건을 처리하고 나면 결과가 나온다 · 성과를 낼 확률 ${pc}%`);
+  return p.bill ? 'bill' : 'act';
+}
+// 첫 사건을 처리했으면 1~2주 뒤에 결과를 낸다
+function polVote(s, r, adj) {
+  s.bills.push({ id: s.cyc.id, at: Math.min(endW(s), s.week + ri(r, 1, 2)), p: policyChance(s, s.cyc.id, adj) });
+  s.cyc.st = 'vote';
+}
+// 사건 하나를 결정할 때마다 상시 정책의 흐름을 한 칸 옮긴다
+function polStep(s, r, e, c) {
+  const y = s.cyc;
+  if (!y) return;
+  if (y.st === 'ev1') { if (!y.rel || y.rel === e.id) polVote(s, r, c.pb || 0); }
+  else if (y.st === 'ev2') s.cyc = null;
+}
+// 표결 결과, 또는 표결이 필요 없는 정책의 성과
+function polResult(s, r, b) {
+  const p = PO[b.id], ok = r() < b.p, pct = Math.round(b.p * 100);
+  (s.res ??= {})[b.id] = ok ? 'ok' : 'no';
+  if (s.cyc && s.cyc.id === b.id) s.cyc.st = 'ev2';
+  if (p.bill && !ok) {
+    feed(s, 'bill-no', `${p.hd} 국회 통과 실패`, `${oppMajor(s) ? '다수 야당의 반대로 무산' : '여당 이탈표로 무산'} · 통과 확률 ${pct}%였다`, applyFx(s, r, 'sup-0'));
+    return;
   }
-  let fx = p.fx, t = p.hd, sub = p.d;
-  if (id === 'summit_opp' && r() < 0.35) { fx = 'asm-0 med+0'; sub = '서로 할 말만 하고 헤어졌다'; }
-  if (id === 'press') { if (r() < 0.6) sub = '막힘 없는 답변에 호평이 나왔다'; else { fx = 'med+0 sup-0'; sub = '말실수 하나가 하루 종일 기사에 올랐다'; } }
-  if (id === 'reshuffle') sub = `${s.staff.chief} 비서실장 유임, 장관 5명 교체`;
-  const d = applyFx(s, r, fx);
-  merge(d, mkShock(s, r, p.mk));
-  const rp = ripple(s, r, d);
-  feed(s, 'act', t, sub + (rp ? ' · ' + rp : ''), d);
-  return 'act';
+  const d = applyFx(s, r, ok ? p.fx : p.alt[0], POL_K);
+  if (ok) { merge(d, mkShock(s, r, p.mk)); leanAdj(s, r, p.lean, d); }
+  const rp = ripple(s, r, d), tail = rp ? ' · ' + rp : '';
+  if (p.bill) feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${pct}%였다${tail}`, d);
+  else feed(s, 'act', `${p.hd}, ${ok ? '성과 있었다' : '성과 없었다'}`, p.say[ok ? 0 : 1] + tail, d);
 }
 
 function choose(s, i) {
@@ -1841,6 +1944,7 @@ function choose(s, i) {
   if (e.crisis) { const net = VIS.reduce((a, k) => a + (d[k] || 0), 0); s.crisis.push(Math.max(0, Math.min(100, 50 + net * 2.5))); }
   if (m) s.log.push({ q: s.q, m, impact: impact + (e.q ? 0 : 3) + (mood ? 10 : 0), id: e.id });
   feed(s, 'dec', hd, `${e.t} · 결정: ${c.l}${drop}${note ? ' · ' + note : ''}`, d);
+  polStep(s, r, e, c);
   s.last = { hd, mood };
   s.cur = null;
   s.phase = 'run';
@@ -2220,4 +2324,4 @@ function summarize(s, title) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { MINOR, oppMajor, nearElection, peakDrop, dateOf, chose, wkAgo, fits, newsOk, mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, polYear, W_AVG, W_LEG, BADGE_W, endQ, RE_WIN, setLean, OPP };
+if (typeof module !== 'undefined') module.exports = { MINOR, oppMajor, nearElection, peakDrop, dateOf, chose, wkAgo, fits, newsOk, mood, supCeil, parseFx, LV, snowball, STATS, HIDDEN, VIS, SCENARIOS, TONES, PRIORITIES, EVENTS, EV, POLICIES, PO, BIG, devFire, SCENES, scene, EV_ART, TAG_ART, evScene, passChance, newGame, begin, tick, propose, choose, score, finish, mulberry, advice, HINTS, hintLv, GRADES, FOREIGN, foreignShock, mkChg, mkMood, MK_NAME, evBody, focusSide, perYouth, cohWord, COH0, FUT_PEN, FOCUS_FX, policyOpen, policyReady, policyChance, noMoreEv, cdLeft, POL_EV, W_AVG, W_LEG, BADGE_W, endQ, RE_WIN, setLean, OPP };

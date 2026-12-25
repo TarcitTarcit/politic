@@ -136,6 +136,12 @@ function fxArrows(c) {
     const say = `지지층 결속 ${n > 1 ? '꽤' : '조금'} ${up ? '오름' : '내림'}`;
     groups[dir].push(`<span class="fb ${dir}" title="${say}"><span class="fn">결속</span><span class="far" aria-hidden="true">${FX_ARROW[dir].repeat(n)}</span><span class="sr">${say}</span></span>`);
   }
+  // 상시 정책 반응 사건: 이 선택이 곧 있을 표결(결과)에 미치는 영향
+  if (c.pb) {
+    const up = c.pb > 0, n = Math.abs(c.pb) >= 0.15 ? 2 : 1, dir = up ? 'u' : 'd', pol = PO[(EV[S.cur] || {}).pol], nm = pol && !pol.bill ? '성과' : '통과';
+    const say = `${nm} 확률 ${n > 1 ? '꽤' : '조금'} ${up ? '오름' : '내림'}`;
+    groups[dir].push(`<span class="fb ${dir}" title="${say}"><span class="fn">${nm} 확률</span><span class="far" aria-hidden="true">${FX_ARROW[dir].repeat(n)}</span><span class="sr">${say}</span></span>`);
+  }
   // 미래 세대 부담(지지층 청구서): 사건 본문에 대놓고 적힌 대가라 이지모드가 아니어도 보여 준다. 금액은 퇴임 때 공개
   if (c.fut) { const n = c.fut >= 20 ? 2 : 1, say = `미래 세대 부담 ${n > 1 ? '크게' : '조금'} 늘어남 (금액은 퇴임 때 공개)`;
     groups.d.push(`<span class="fb d" title="${say}"><span class="fn">미래 부담</span><span class="far" aria-hidden="true">${FX_ARROW.u.repeat(n)}</span><span class="sr">${say}</span></span>`); }
@@ -349,17 +355,17 @@ function update() {
   setHTML('g-focus', PRIORITIES.map(([k, n]) => `<button data-f="${k}" class="${S.focus === k ? 'on' : ''}">${n}</button>`).join(''));
   $('g-focus-d').textContent = FOCUS_D[S.focus] || '';
   const pc = Math.round(passChance(S) * 100);
-  // 상시 정책은 임기 1년에 하나만: 올해 썼으면 다음 해(52주 단위)까지 모두 잠긴다
-  const open = policyOpen(S), next = ((S.polY ?? -1) + 1) * 52;
-  const left = next - w, last = !open && next >= endQ(S) * 13;
-  $('g-pass').textContent = `${open ? '올해 정책 1번 남음' : '올해 정책을 썼다'} · 법안 통과 확률 ${pc}%`;
-  const mineNow = !open && (S.polUsed || []).at(-1)?.id;
+  // 상시 정책: 고르기 → 사건 → 결과 → 사건 → 다시 고르기 (엔진 s.cyc)
+  const cy = S.cyc, over = cy && cy.st === 'ev2' && noMoreEv(S);
+  const wait = !cy ? '' : over ? '임기 중 더는 고를 수 없다' : cy.st === 'ev2' ? '다음 사건 뒤에 다시 고를 수 있다' : cy.st === 'vote' ? '곧 결과가 나온다' : '다음 사건 뒤에 결과가 나온다';
+  $('g-pass').textContent = `${wait || '정책 하나를 고를 수 있다'} · 법안 통과 확률 ${pc}%`;
   setHTML('g-pol', POLICIES.map(p => {
-    const pend = S.bills.some(b => b.id === p.id);
-    const dis = pend || !open || S.phase !== 'run';
-    const st = pend ? '국회 표결 기다리는 중' : mineNow === p.id ? '올해 고른 정책' : !open ? (last ? '임기 중 더는 쓸 수 없다' : `${left}주 뒤 새해에 다시 고를 수 있다`) : p.bill ? `국회 통과 필요 · ${pc}%` : '즉시 시행';
+    const mine = cy && cy.id === p.id, bill = S.bills.find(b => b.id === p.id);
+    const pend = !!bill || (mine && cy.st === 'ev1'), left = cdLeft(S, p.id);
+    const dis = !policyReady(S, p.id) || S.phase !== 'run';
+    const st = bill ? (p.bill ? '국회 표결 기다리는 중' : '결과 기다리는 중') : pend ? '사건 기다리는 중' : left && !over ? `${left}주 뒤부터 다시 쓸 수 있다` : cy ? '지금은 고를 수 없다' : p.bill ? `국회 통과 필요 · ${pc}%` : `성과를 낼 확률 ${Math.round(policyChance(S, p.id) * 100)}%`;
     const rs = !pend && S.res && S.res[p.id];
-    const tag = rs ? `<i class="rt">${rs === 'ok' ? '가결됨' : '부결됨'}</i>` : '';
+    const tag = rs ? `<i class="rt">${p.bill ? (rs === 'ok' ? '가결됨' : '부결됨') : rs === 'ok' ? '성과 있음' : '성과 없음'}</i>` : '';
     return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span>${fxArrows(p)}<em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
   setHTML('g-feed', S.feed.slice(0, 60).map(f => `<li class="k-${f.kind}" data-n="${f.n || 0}"><span class="fw">${ym(f.w).replace('년 ', '.').replace('월', '')}</span><div><p>${linkTerms(esc(f.t))}</p>${f.sub ? `<small>${linkTerms(esc(f.sub))}</small>` : ''}${chips(f.d) ? `<div class="cs">${chips(f.d)}</div>` : ''}</div></li>`).join(''));
@@ -382,7 +388,7 @@ function update() {
     const pp = S.pends.find(p => p.id === id);
     cal.push([n, S.cur === id ? '지금 결정할 차례' : pp ? `${Math.max(0, pp.at - w)}주 남음` : `약 ${Math.max(1, at - w)}주 남음`]);
   }
-  S.bills.forEach(b => cal.push([PO[b.id].hd + ' 표결', `${Math.max(0, b.at - w)}주 뒤 · 통과 확률 ${Math.round(b.p * 100)}%`]));
+  S.bills.forEach(b => cal.push([PO[b.id].hd + (PO[b.id].bill ? ' 표결' : ' 결과'), `${Math.max(0, b.at - w)}주 뒤 · ${PO[b.id].bill ? '통과' : '성과'} 확률 ${Math.round(b.p * 100)}%`]));
   cal.push([S.f.amend && !S.f.re_done ? '1기 임기 종료' : '임기 종료', `${endQ(S) * 13 - w}주 남음`]);
   setHTML('g-cal', cal.map(([a, b]) => `<li><b>${esc(a)}</b><span class="sm mu">${esc(b)}</span></li>`).join(''));
   updWord();
@@ -637,7 +643,7 @@ const HELP = `
 <ol class="steps">
 <li><b>시간이 흐른다.</b> 1주씩 저절로 흐른다. 위쪽 버튼으로 멈추거나 1~8배로 빠르게 할 수 있다. "다음 결정까지"를 누르면 다음 결정 전까지 빨리 감는다.</li>
 <li><b>결정의 순간이 온다.</b> 석 달에 한두 번 긴급 보고가 뜬다. 하나를 고르기 전까지 시간이 멈춘다. 선택지마다 오를 지표는 파란 표, 내릴 지표는 빨간 표로 붙는다. 오르면 ↑, 내리면 ↓ 화살표가 붙고, 화살표가 많을수록(1~3개) 폭이 크다. 경제는 세수와 민생으로 번져 다른 지표보다 영향이 커서, 같은 폭이라도 화살표를 한 단계 크게 보여 준다. 노란 '운' 표는 운에 따라 오르거나 내린다는 뜻이고, 테두리만 있는 표는 그대로일 수도 있다는 뜻이다. ${EASY ? '점선 표는 숨은 지표(언론·측근 위험·유산)나 점수에 붙는 대가(결단력·감점)로, 방향만 알려 주고 폭은 퇴임 때 드러난다. ' : '숨은 지표(언론·측근 위험·유산)에 미치는 영향은 표에 나오지 않는다. '}공짜인 선택은 거의 없다. 오른쪽 위 "보류"를 누르면 창을 잠시 치우고 화면을 살펴볼 수 있다. 시간은 여전히 멈춰 있고, 위쪽 "다시 보기"로 돌아온다. "자동 결정"을 켜면 알아서 고른다.</li>
-<li><b>정책은 1년에 하나만 고를 수 있다.</b> 오른쪽 상시 정책 12개 중 임기 1년마다 하나만 쓸 수 있으니, 그해에 가장 필요한 카드를 아껴 두자. 법안은 국회에 내면 2~4주 뒤 표결하고, 국회 관계가 좋을수록 통과될 확률이 높다. 부결돼도 그해 기회는 쓴 것으로 친다. 회담, 기자회견, 순방, 장관 교체는 바로 시행된다.</li>
+<li><b>정책은 한 번에 하나씩.</b> 오른쪽 상시 정책 12개 중 하나를 고르면 나머지는 잠긴다. 사건을 하나 처리하고 나면 결과가 나오고, 사건을 하나 더 처리하면 다시 고를 수 있다. 한 번 쓴 정책은 6개월에서 1년 뒤에 다시 쓸 수 있다. 법안은 국회 관계가 좋을수록 통과될 확률이 높다. 가끔은 고른 정책을 둘러싼 사건이 터지는데, 이때 내린 결정이 결과를 바꾼다.</li>
 <li><b>국정 기조를 정한다.</b> 석 달마다 기조마다 다른 효과가 붙는다. 경제는 직접 오르는 폭은 작지만 세수와 민생으로 번지고, 민생·안보는 지지율이 조금 붙는 대신 나라 살림이 든다. 국회는 돈이 들지 않고 지지층 결속이 단단해진다. 형편에 맞춰 바꾸는 편이 좋다.</li>
 <li><b>사소한 일도 일어난다.</b> 옛 미담이 발굴되거나 말실수가 퍼지는 일은 고를 수 없다. 운도 실력이다.</li>
 <li><b>지표는 서로 얽혀 있다.</b> 경기가 좋으면 세금이 더 걷히고, 시간이 지나면 서민 살림도 나아진다. 나라 곳간이 비면 빚 이자가 경제를 짓누르고 복지와 국방 예산이 깎인다. 지지율은 이런 성적표를 따라가서, 성적이 나쁜데 반짝 오른 지지율은 오래 버티지 못한다. 석 달마다 국정 기록에 그 흐름이 정리된다.</li>

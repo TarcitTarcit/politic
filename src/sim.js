@@ -31,7 +31,7 @@ function play(mode, i) {
       if (s.week % 52 === 0) s.focus = ['eco', 'wel', 'sec', 'asm'][Math.floor(r() * 4)];
     } else {
       if (s.week % 4 === 0) {
-        const ok = G.policyOpen(s) ? G.POLICIES.filter(p => (!p.bill || G.passChance(s) > 0.45) && seen(p) > 0) : [];
+        const ok = G.policyOpen(s) ? G.POLICIES.filter(p => G.policyReady(s, p.id) && (!p.bill || G.passChance(s) > 0.45) && seen(p) > 0) : [];
         if (ok.length) G.propose(s, ok[best(ok)].id);
       }
       if (s.week % 13 === 0) s.focus = ['eco', 'wel', 'sec', 'asm'].sort((a, b) => s.v[a] - s.v[b])[0];
