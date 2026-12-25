@@ -3942,7 +3942,8 @@ function update() {
     const pend = !!bill || (mine && cy.st === 'ev1'), left = cdLeft(S, p.id);
     const dis = !policyReady(S, p.id) || S.phase !== 'run';
     const st = bill ? (p.bill ? '국회 표결 기다리는 중' : '결과 기다리는 중') : pend ? '사건 기다리는 중' : left && !over ? `${left}주 뒤부터 다시 쓸 수 있다` : cy ? '지금은 고를 수 없다' : p.bill ? `국회 통과 필요 · ${pc}%` : `성과를 낼 확률 ${Math.round(policyChance(S, p.id) * 100)}%`;
-    const rs = !pend && S.res && S.res[p.id];
+    // 결과 표시는 이번에 고른 정책에만, 다시 고를 수 있게 되면 지운다 (S.res는 다른 사건이 참고하므로 남겨 둔다)
+    const rs = mine && !pend && S.res && S.res[p.id];
     const tag = rs ? `<i class="rt">${p.bill ? (rs === 'ok' ? '가결됨' : '부결됨') : rs === 'ok' ? '성과 있음' : '성과 없음'}</i>` : '';
     return `<button class="pb${rs ? ' r-' + rs : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''}>${tag}<b>${p.l}</b><span>${p.d}</span>${fxArrows(p)}<em class="${pend ? 'pend' : ''}">${st}</em></button>`;
   }).join(''));
