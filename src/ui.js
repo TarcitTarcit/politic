@@ -61,8 +61,8 @@ function fxNet(str, lean, side) {
   if (lean) a.sup = (a.sup || 0) + (lean === S.lean ? 3 : -2);
   if (side) a.sup = (a.sup || 0) + side * 1.5; // 딜레마에서 국정 기조를 지키면 +, 접으면 − (엔진 focusAdj)
   // 엔진의 ripple과 같은 조건: 곳간이 빈 채 돈을 쓰면, 불황 속에 긴축하면 경제가 더 깎인다
-  if ((a.bud || 0) < 0 && S.v.bud < 20) a.eco = (a.eco || 0) - 1.5;
-  else if ((a.bud || 0) > 0 && (a.wel || 0) <= 0 && S.v.eco < 35) a.eco = (a.eco || 0) - 1.5;
+  if ((a.bud || 0) <= -RIPPLE_MIN && S.v.bud < 20) a.eco = (a.eco || 0) - 4.5;
+  else if ((a.bud || 0) >= RIPPLE_MIN && (a.wel || 0) <= 0 && S.v.eco < 35) a.eco = (a.eco || 0) - 1.5;
   // 경제처럼 다른 지표로 번지는 힘이 큰 지표는 폭을 키워 보여 준다 (엔진 BADGE_W)
   for (const [k, m] of Object.entries(BADGE_W)) if (a[k]) a[k] *= m;
   return a;

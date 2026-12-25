@@ -51,6 +51,8 @@ function nearElection(s) {
   if (s.T !== 16) at.push(endQ(s));
   return at.some(q => q >= s.q && q - s.q <= 2);
 }
+// 남북정상회담이 성사된 뒤 아홉 달은 화해 분위기: 북율의 도발은 나오지 않는다
+function thaw(s) { return s.thaw !== undefined && s.week - s.thaw < 40; }
 // 최근 석 달 고점과 비교한 주가 하락률(%, 음수)
 function peakDrop(s) { return s.mk ? (s.mk.stk / Math.max(...s.mk.sh.slice(-14)) - 1) * 100 : 0; }
 
@@ -82,7 +84,7 @@ function parseFx(str) {
 // mon: 나올 수 있는 달(게임 달력), again: 재선 뒤 2기에 다시 와도 말이 되는 일(재해·물가·도발 등)
 // cond와 mon은 뽑을 때와 보고가 올라오는 순간 두 번 확인한다. 그사이 형편이 바뀌어 말이 안 맞으면 다른 사건으로 바꾼다
 // 선택지: l 라벨, fx 효과, hd 헤드라인, m 요약문 문장, ev 회피 선택, lean 지지층 성향(c 보수/p 진보),
-//         fl 플래그, chain [이벤트id, 몇 분기 뒤, 확률, 몇 주 뒤(있으면 분기 대신 쓴다)], pen 감점, x(s,rng) 특수 처리
+//         fl 플래그, chain [이벤트id, 몇 분기 뒤, 확률, 몇 주 뒤(있으면 분기 대신 쓴다)], pen 감점, x(s,rng) 특수 처리 (nochain: 후속 사건 없음, nolean: 법안이 부결돼 지지층이 환호할 일이 없음)
 // 취임 상황(SCENARIOS 순서)에 따라 첫 인선에서 가장 눈길을 끄는 자리
 const CABINET_SAY = ['침체에 빠진 경제를 누구에게 맡길지가 첫 관심사다. ', '비어 가는 곳간을 지킬 경제부총리 자리에 눈이 쏠린다. ', '핵실험 뒤라 국방·외교 장관 자리를 하루도 비워 둘 수 없다. ', '집값과 물가를 잡을 민생 장관들에게 눈이 쏠린다. ', '밀린 개혁을 밀어붙일 사람이 누구인지 모두가 지켜본다. ',
   '지진 피해 복구를 지휘할 장관부터 급하다. ', '관세 협상장에 바로 앉을 통상 책임자가 급하다. ', '전임 정부의 비리에 데인 국민은 후보자의 통장부터 들여다본다. '];
@@ -123,7 +125,7 @@ const EVENTS = [
     ch: [
       { l: '법안 강행 처리', fx: '', lean: 'p', chain: ['prosecutor_quit', 1, 1], x: (s, r) => r() < passChance(s)
           ? { fx: 'asm-2 leg+1 sup+1', hd: oppMajor(s) ? '수사권 분리법, 표 대결 끝에 가까스로 통과' : '수사권 분리법, 야당 퇴장 속 통과', m: '야당의 반대를 무릅쓰고 수사권 분리법을 밀어붙였다' }
-          : { fx: 'asm-2 sup-1', nochain: true, hd: oppMajor(s) ? '수사권 분리법 부결… 다수 야당 벽 못 넘어' : '수사권 분리법 부결… 여당에서 이탈표', m: '수사권 분리법을 강행했지만 국회에서 부결됐다', mood: 'bad' } },
+          : { fx: 'asm-2 sup-1', nochain: true, nolean: true, hd: oppMajor(s) ? '수사권 분리법 부결… 다수 야당 벽 못 넘어' : '수사권 분리법 부결… 여당에서 이탈표', m: '수사권 분리법을 강행했지만 국회에서 부결됐다', mood: 'bad' } },
       { l: '여야 합의안으로 완화', fx: 'asm+1 sup-1 leg+1', hd: '수사권 조정, 여야 합의로 일부 통과', m: '수사기관 개혁을 여야 합의안으로 절충했다' },
       { l: '공약 철회', fx: 'sup-2 asm+2 med+1', lean: 'c', fl: ['broken_promise'], hd: '대통령, 수사권 분리 공약 철회', m: '핵심 공약이던 수사권 분리를 스스로 거둬들였다' }
     ] },
@@ -208,14 +210,14 @@ const EVENTS = [
     ch: [
       { l: '증시안정기금 10조 투입', fx: 'bud-2 sup+1', mk: 'stk+2', hd: '증시안정기금 10조 투입… "세금으로 주가 떠받치나" 비판도', m: '폭락하는 증시에 나랏돈 10조 원을 넣어 떠받쳤다' },
       { l: '거래세 인하·반대매매 한시 유예', fx: 'bud-1 eco+1', mk: 'stk+1', hd: '증권거래세 인하·반대매매 한 달 유예', m: '' },
-      { l: '시장이 스스로 회복하길 기다린다', fx: 'sup-2 bud+1', hd: '정부 "시장 개입은 거품만 키운다"… 투자자 분통', m: '증시 폭락에도 나랏돈을 넣지 않고 시장의 회복을 기다렸다' }
+      { l: '시장이 스스로 회복하길 기다린다', fx: 'sup-2 bud+0', hd: '정부 "시장 개입은 거품만 키운다"… 투자자 분통', m: '증시 폭락에도 나랏돈을 넣지 않고 시장의 회복을 기다렸다' }
     ] },
   { id: 'jeonse', sb: 'wel-', w: 3, cond: s => s.f.housing_neglect || s.v.wel < 40, t: '전세사기 피해 확산', tag: '민생', crisis: true,
     b: '빌라 수천 채를 가진 임대인이 잠적해 청년 세입자 3천 명이 보증금을 돌려받지 못하게 됐다. 피해자들이 광장에 모였다.',
     ch: [
       { l: '국가가 보증금 선지급', fx: 'wel+2 bud-2 asm-1', lean: 'p', hd: '"국가가 먼저 돌려준다" 전세사기 선지급', m: '전세사기 피해자들에게 국가가 보증금을 먼저 내줬다' },
       { l: '특별법으로 저리 대출 지원', fx: 'wel+1 bud-1', hd: '전세사기 특별법 국회 통과', m: '전세사기 특별법으로 피해자들의 숨통을 틔웠다' },
-      { l: '개인 간 계약 문제로 선 긋기', fx: 'sup-2 wel-1 bud+1', ev: true, lean: 'c', hd: '정부 "사적 계약에 세금 못 써"', m: '전세사기를 개인 간 계약 문제로 보고 세금 투입에 선을 그었다' }
+      { l: '개인 간 계약 문제로 선 긋기', fx: 'sup-2 wel-1 bud+0', ev: true, lean: 'c', hd: '정부 "사적 계약에 세금 못 써"', m: '전세사기를 개인 간 계약 문제로 보고 세금 투입에 선을 그었다' }
     ] },
   { id: 'birth', q: 6, t: '합계출산율 0.68 쇼크', tag: '인구',
     b: '통계청이 역대 최저 출산율을 발표했다. 해외 언론은 "인류 최초로 사라지는 나라"라고 보도했다.',
@@ -263,7 +265,7 @@ const EVENTS = [
     ] },
 
   // ---- 본게임: 안보·외교·사회 갈등 ----
-  { id: 'missile', again: true, sb: 'sec-', w: 3, mk0: 'stk-0', t: '북율 장거리 미사일 발사', tag: '안보', crisis: true,
+  { id: 'missile', cond: s => !thaw(s), again: true, sb: 'sec-', w: 3, mk0: 'stk-0', t: '북율 장거리 미사일 발사', tag: '안보', crisis: true,
     b: '북율인민국이 동해상으로 장거리 탄도미사일을 쏘아 올렸다. 발사 4시간 뒤 대통령 담화를 발표해야 한다.',
     ch: [
       { l: '강력 대응, 연합훈련 확대', fx: 'sec+1 eco-0', lean: 'c', chain: ['border_clash', 2, 0.5], hd: '"도발엔 대가" 연합훈련 대폭 확대', m: '북율의 미사일 도발에 연합훈련 확대로 강하게 맞섰다' },
@@ -386,7 +388,7 @@ const EVENTS = [
       { l: '거절한다', fx: 'sup+0 asm-0 leg+1 med+1', hd: '대통령, 측근 사면 요청 거절', m: '퇴임을 앞두고 옛 측근의 사면 요청을 끝내 거절했다' }
     ] },
 
-  { id: 'chaebol', sb: 'eco-', w: 2, t: '재벌 총수 사면 요구', tag: '경제',
+  { id: 'chaebol', cond: s => s.v.eco < 65, sb: 'eco-', w: 2, t: '재벌 총수 사면 요구', tag: '경제',
     b: '횡령으로 실형을 받은 대기업 회장을 풀어 달라고 경제단체들이 요구한다. "투자 결정이 멈췄다"는 이유다.',
     ch: [
       { l: '경제를 위해 사면한다', fx: 'eco+1 sup-1', lean: 'c', hd: '대기업 회장 특별사면… 시민단체 "유전무죄"', m: '투자 회복을 이유로 재벌 총수를 사면했다' },
@@ -450,7 +452,7 @@ const EVENTS = [
       { l: '다른 작물 전환을 지원한다', fx: 'wel+0 bud-1 leg+1', hd: '논에 다른 작물 심으면 지원금', m: '' },
       { l: '시장 가격에 맡긴다', fx: 'sup-1 eco+0', hd: '정부 "쌀값 개입 없다"… 농민 분노', m: '' }
     ] },
-  { id: 'utility', again: true, sb: 'bud-', w: 2, t: '전기·가스 요금 인상 압박', tag: '물가',
+  { id: 'utility', cond: s => s.v.bud < 65, again: true, sb: 'bud-', w: 2, t: '전기·가스 요금 인상 압박', tag: '물가',
     b: '국제 에너지 값이 뛰면서 한율전력의 적자가 30조 원을 넘었다. 요금을 올리지 않으면 나랏돈으로 메워야 한다.',
     ch: [
       { l: '요금을 올린다', fx: 'bud+2 sup-2 wel-1', hd: '전기·가스 요금 15% 인상', m: '욕을 먹으면서도 전기·가스 요금을 현실화했다' },
@@ -492,7 +494,7 @@ const EVENTS = [
       { l: '고소한다', fx: 'sup+1 asm-1 med-2 cro+1', hd: '대통령실, 언론사 명예훼손 고소', m: '비판 보도를 한 언론사를 고소해 언론 탄압 논란을 불렀다' },
       { l: '대변인 반박으로 끝낸다', fx: 'sup+0 asm-0 med-0', ev: true, hd: '대변인 "사실무근"', m: '' }
     ] },
-  { id: 'elderly', sb: 'wel-', w: 2, cond: s => chose(s, 'pension') < 0 && !s.used.includes('elderly2'), t: '노인 빈곤율 1위', tag: '복지',
+  { id: 'elderly', sb: 'wel-', w: 2, cond: s => s.v.wel < 75 && chose(s, 'pension') < 0 && !s.used.includes('elderly2'), t: '노인 빈곤율 1위', tag: '복지',
     b: '노인 10명 중 4명이 가난하다는 국제 통계가 나왔다. 선진국 가운데 가장 높다.',
     ch: [
       { l: '기초연금을 올린다', fx: 'wel+2 bud-2', hd: '기초연금 월 40만 원으로 인상', m: '기초연금을 올려 노인 빈곤 해결에 나섰다' },
@@ -500,14 +502,14 @@ const EVENTS = [
       { l: '연금 개혁과 함께 논의한다', fx: 'sup-0 bud+0', ev: true, hd: '정부 "연금 개혁과 함께 검토"', m: '' }
     ] },
   // 연금 개혁의 방향이 이미 정해진 뒤에 오는 노인 빈곤 보고
-  { id: 'elderly2', sb: 'wel-', w: 2, cond: s => chose(s, 'pension') >= 0 && !s.used.includes('elderly'), t: '노인 빈곤율 1위', tag: '복지',
+  { id: 'elderly2', sb: 'wel-', w: 2, cond: s => s.v.wel < 75 && chose(s, 'pension') >= 0 && !s.used.includes('elderly'), t: '노인 빈곤율 1위', tag: '복지',
     b: s => `노인 10명 중 4명이 가난하다는 국제 통계가 나왔다. 선진국 가운데 가장 높다. ${chose(s, 'pension') === 2 ? '연금 개혁을 다음 정부로 미룬 터라 "지금 노인은 누가 챙기느냐"는 말이 나온다.' : '연금 보험료는 손봤지만, 이미 은퇴한 노인에게는 당장 달라지는 것이 없다.'}`,
     ch: [
       { l: '기초연금을 올린다', fx: 'wel+2 bud-2', hd: '기초연금 월 40만 원으로 인상', m: '기초연금을 올려 노인 빈곤 해결에 나섰다' },
       { l: '노인 일자리를 늘린다', fx: 'wel+1 bud-1', hd: '노인 일자리 20만 개 확대', m: '' },
       { l: '집을 맡기면 생활비를 주는 주택연금 확대', fx: 'wel+0 eco+0 sup-0', hd: '주택연금 문턱 낮춘다… 집 없는 노인은 "그림의 떡"', m: '' }
     ] },
-  { id: 'grocery', again: true, sb: 'eco-', w: 2, t: '장바구니 물가 급등', tag: '물가',
+  { id: 'grocery', cond: s => s.v.wel < 75, again: true, sb: 'eco-', w: 2, t: '장바구니 물가 급등', tag: '물가',
     b: '사과 한 개에 만 원, 배추 한 포기에 2만 원이다. 마트에 간 시민들이 한숨을 쉰다.',
     ch: [
       { l: '할인 쿠폰을 푼다', fx: 'wel+1 bud-1', hd: '농산물 할인 쿠폰 1조 투입', m: '' },
@@ -573,7 +575,7 @@ const EVENTS = [
           : { fx: 'sup-2 sec-2', hd: '구출 작전 중 교전… 인질 2명 부상', m: '피랍 국민 구출 작전이 교전으로 번져 사상자가 났다' } },
       { l: '국제기구를 통해 협상', s: '원칙', d: '원칙은 지키고 외교적 신뢰도 얻는다. 협상이 몇 달씩 걸리는 동안 가족들의 원망은 정부로 향한다.', fx: 'sec+1 sup-1 med+1', hd: '정부 "국제 공조로 끝까지 협상"', m: '피랍 사태를 원칙대로 국제 공조 협상으로 풀었다' }
     ] },
-  { id: 'dl_factory', dilemma: true, sb: 'eco-', w: 3, t: '자동차 공장 해외 이전 통보', tag: '딜레마',
+  { id: 'dl_factory', cond: s => s.v.eco < 75, dilemma: true, sb: 'eco-', w: 3, t: '자동차 공장 해외 이전 통보', tag: '딜레마',
     b: '한율 3위 자동차 회사가 아라도 공장을 대서양연방으로 옮기겠다고 통보했다. 협력업체까지 일자리 1만 2천 개가 걸렸다. 회사는 "인건비와 규제 때문"이라고 말한다.',
     ch: [
       { l: '여야 합의 특별법으로 지원', s: '여야 합의', k: 'asm', d: '여야가 함께 지원법을 만들어 공장을 붙잡는다. 다른 기업들도 "우리도 떠나겠다"며 줄줄이 지원을 요구할 수 있다.', fx: 'asm+1 wel+1 bud-1', hd: '여야, 공장 잔류 지원 특별법 합의', m: '여야 합의 특별법으로 떠나려던 자동차 공장을 붙잡았다' },
@@ -642,7 +644,7 @@ const EVENTS = [
   { id: 'summit', t: '남북정상회담 제안', tag: '안보', b: '특사를 받은 북율이 정상회담을 역제안했다. 성사되면 역사적 장면이지만, 빈손으로 끝날 위험도 있다.',
     ch: [
       { l: '전격 수락', fx: '', x: (s, r) => r() < 0.35 + (s.v.sec + s.v.asm) / 400
-          ? { fx: 'sec+2 sup+2 leg+2', mk: 'stk+1', hd: '남북 정상, 접경 회담장에서 손잡다', m: '남북정상회담을 성사시켜 한반도 긴장 완화의 물꼬를 텄다', mood: 'good' }
+          ? (s.thaw = s.week, { fx: 'sec+2 sup+2 leg+2', mk: 'stk+1', hd: '남북 정상, 접경 회담장에서 손잡다', m: '남북정상회담을 성사시켜 한반도 긴장 완화의 물꼬를 텄다', mood: 'good' })
           : { fx: 'sup-1 sec-1', hd: '남북회담 빈손 종료… "보여주기" 비판', m: '야심 차게 남북정상회담에 나섰지만 빈손으로 돌아왔다' } },
       { l: '비핵화 조건을 건다', fx: 'sec+1 sup-0', hd: '"비핵화 진전이 먼저" 조건부 수용', m: '' }
     ] },
@@ -863,7 +865,7 @@ const EVENTS = [
       { l: '치료·재활 병원을 전국에 세운다', fx: 'wel+1 bud-1 leg+1', hd: '중독 치료 병원 17곳… "처벌만으론 못 끊는다"', m: '중독자를 가두기보다 치료하는 병원을 전국에 세웠다' },
       { l: '메신저 회사에 수사 협조를 압박한다', fx: 'sec+1 eco-0 med-1', hd: '"협조 없으면 차단" 메신저에 최후통첩… 검열 논란', m: '' }
     ] },
-  { id: 'care_cost', sb: 'wel-', w: 2, t: '"간병 파산"', tag: '복지',
+  { id: 'care_cost', cond: s => s.v.wel < 75, sb: 'wel-', w: 2, t: '"간병 파산"', tag: '복지',
     b: '쓰러진 아버지를 돌보느라 회사를 그만둔 40대가 다섯 달 만에 전세금을 다 썼다고 털어놨다. 하루 15만 원인 간병비는 건강보험이 되지 않는다. 댓글에는 "내 이야기"라는 말이 수만 개 달렸다.',
     ch: [
       { l: '간병비에 건강보험을 적용한다', fx: 'wel+2 bud-2', lean: 'p', hd: '간병비 건보 적용… 보험료 고지서도 함께 올랐다', m: '가족이 떠안던 간병비를 건강보험이 나눠 지게 했다' },
@@ -892,14 +894,14 @@ const EVENTS = [
       { l: '대표를 쫓고 숨긴 재산을 거둬들인다', fx: 'sup+1 bud-0', x: (s, r) => r() < 0.6 ? null : { fx: 'sup-1 med-0', hd: '거래소 대표 해외 도피… 빈 섬에 압수수색', m: '' }, hd: '거래소 대표 공항에서 체포… 섬도 압류', m: '파산한 거래소 대표를 붙잡아 숨긴 재산을 거둬들였다' },
       { l: '투자는 본인 책임, 규제법만 만든다', fx: 'eco+1 sup-1', hd: '정부 "투자 손실은 보전 못 해"… 고객 돈 따로 보관은 의무로', m: '' }
     ] },
-  { id: 'credit_union', sb: 'eco-', w: 2, mk0: 'stk-0', t: '새벽부터 줄 선 예금자들', tag: '금융', crisis: true,
+  { id: 'credit_union', cond: s => s.v.eco < 65 && mkChg(s, 'hom', 52) < 5, sb: 'eco-', w: 2, mk0: 'stk-0', t: '새벽부터 줄 선 예금자들', tag: '금융', crisis: true,
     b: '부동산 대출이 부실해진 지역 금융조합 한 곳이 문을 닫는다는 소문에 새벽 네 시부터 예금자들이 줄을 섰다. 하루 만에 1조 원이 빠져나갔고, 줄은 옆 동네 조합으로 번지고 있다.',
     ch: [
       { l: '"예금 전액을 나라가 보증한다"', fx: 'eco+1 bud-1 sup+0', hd: '정부 전액 보증 선언… 줄이 사라졌다', m: '예금 전액 보증을 선언해 번지던 예금 인출 사태를 멈췄다' },
       { l: '부실 조합은 닫고 튼튼한 곳과 합친다', fx: 'bud+1 wel-1 leg+0', hd: '부실 조합 30곳 통폐합… 시골 마을 "이제 은행이 없다"', m: '' },
       { l: '장관이 직접 가서 예금한다', fx: 'sup+0 med+0', x: (s, r) => r() < 0.5 ? { fx: 'sup+1 eco+0', hd: '금융위원장, 줄 맨 끝에서 100만 원 예금… 불안 잠잠', m: '금융 수장이 직접 예금하는 모습으로 인출 사태를 가라앉혔다' } : { fx: 'sup-1 eco-1', hd: '"쇼하지 마라" 장관 예금에도 줄은 두 배로', m: '' } }
     ] },
-  { id: 'bonus_party', sb: 'bud-', w: 2, t: '적자 공기업의 성과급 잔치', tag: '재정',
+  { id: 'bonus_party', cond: s => s.v.bud < 65, sb: 'bud-', w: 2, t: '적자 공기업의 성과급 잔치', tag: '재정',
     b: '빚이 200조 원을 넘은 공기업이 임직원에게 성과급 3천억 원을 나눠 줬다. 경영 평가 "우수" 등급 덕분이다. 직원들은 "요금을 묶어 놓은 건 정부"라고 하고, 시민들은 "우리 동네 가로등부터 고치라"고 한다.',
     ch: [
       { l: '성과급을 돌려받고 사장을 바꾼다', fx: 'sup+1 bud+0 eco-0', hd: '성과급 환수·사장 해임… 노조 "정부 잘못을 왜 우리가"', m: '적자 공기업의 성과급을 돌려받았다' },
@@ -943,14 +945,14 @@ const EVENTS = [
       { l: '도로공사의 대응을 지켜본다', fx: 'sup-2 bud+0', ev: true, hd: '영웅은 빵 트럭 기사… "정부는 어디 있었나"', m: '폭설로 천 명이 갇힌 밤, 정부는 보이지 않았다' }
     ] },
   // ---- 안보·외교 ----
-  { id: 'fishing', w: 2, t: '불법 조업 어선과의 충돌', tag: '안보',
+  { id: 'fishing', mon: [4, 5, 6, 9, 10, 11], w: 2, t: '불법 조업 어선과의 충돌', tag: '안보',
     b: '꽃게 철 서해에 대륙국 어선 200척이 몰려왔다. 단속하던 해경 배를 어선이 들이받아 해경 두 명이 다쳤다. 어민들은 "우리 바다에서 우리가 쫓겨난다"고 하고, 대륙국은 "과잉 단속"이라고 한다.',
     ch: [
       { l: '들이받은 배를 나포하고 선장을 재판에 넘긴다', fx: 'sup+1 sec+0 eco-1', hd: '대륙국 어선 나포… 대륙국 "즉각 석방하라"', m: '해경을 들이받은 대륙국 어선을 나포해 법정에 세웠다' },
       { l: '두 나라 공동 순찰을 제안한다', fx: 'sec+1 sup-1', hd: '서해 공동 순찰 합의… 어민 "도둑과 같이 순찰?"', m: '' },
       { l: '해경 배와 장비를 늘린다', fx: 'sec+1 bud-1', hd: '3천 톤급 경비함 4척 추가… 어민 "진작 했어야"', m: '' }
     ] },
-  { id: 'loudspeaker', sb: 'sec-', w: 2, t: '오물 풍선과 확성기', tag: '안보',
+  { id: 'loudspeaker', cond: s => !thaw(s), sb: 'sec-', w: 2, t: '오물 풍선과 확성기', tag: '안보',
     b: '북율이 날려 보낸 오물 풍선 300개가 새벌까지 내려왔다. 하나는 결혼식장 앞에 떨어졌다. 군은 "멈춰 둔 대북 확성기를 다시 틀자"고 한다. 첫 곡 후보는 요즘 1위 아이돌 노래다.',
     ch: [
       { l: '확성기를 다시 튼다', fx: 'sec+1 sup+0', lean: 'c', chain: ['border_clash', 1, 0.5], hd: '접경 지역에 울려 퍼진 아이돌 신곡… 북율 "심리전" 반발', m: '오물 풍선에 대북 확성기 방송으로 맞받았다' },
@@ -987,11 +989,18 @@ const EVENTS = [
       { l: '공직자 땅 거래를 모두 신고하게 한다', fx: 'leg+1 asm+1 sup-1', hd: '공직자 전원 땅 거래 신고… 관가 "이삿집도 신고하나"', m: '문건 유출을 계기로 공직자의 땅 거래를 모두 신고하게 했다' }
     ] },
   { id: 'party_feud', w: 2.5, cond: s => s.v.sup < 48 || cohAdj(s) < -6, t: '여당 대표의 반기', tag: '정치',
-    b: s => `${s.staff.rulingLead} 여당 대표가 기자들 앞에서 "대통령실이 민심을 모른다"고 말했다. 지지율이 ${s.v.sup}%에 머무르자 거리 두기에 나선 것이다. 예정된 만찬에서 대표 자리만 비어 있는 사진이 신문 1면에 실렸다.`,
+    b: s => `${s.staff.rulingLead} 여당 대표가 기자들 앞에서 "대통령실이 민심을 모른다"고 말했다. ${s.v.sup < 48 ? `지지율이 ${s.v.sup}%에 머무르자 거리 두기에 나선 것이다.` : '지지율은 버티고 있지만, 지지층이 원하던 일을 자꾸 미룬다는 불만이 당 안에 쌓인 터다.'} 예정된 만찬에서 대표 자리만 비어 있는 사진이 신문 1면에 실렸다.`,
     ch: [
       { l: '둘이서 국밥 한 그릇을 한다', fx: 'asm+1 sup-0', coh: 3, hd: '대통령·여당 대표 새벽 국밥 회동… "국물까지 비웠다"', m: '' },
       { l: '당 대표를 바꾸도록 힘을 쓴다', fx: 'asm-1 cro+1 med-1', coh: 5, hd: '여당 대표 결국 사퇴… "대통령의 뜻이었나"', m: '쓴소리하던 여당 대표를 밀어내 당을 틀어쥐었다' },
       { l: '쓴소리를 받아들여 참모를 바꾼다', fx: 'med+1 cro-1 sup+0', coh: -4, hd: '"민심이 옳다" 참모진 대폭 교체', m: '여당 대표의 쓴소리를 받아들여 참모들을 바꿨다' }
+    ] },
+  { id: 'budget_deadlock', w: 6, sb: 'asm-', mon: [12, 1], cond: s => s.v.asm < 45, t: '멈춰 선 예산안', tag: '정치',
+    b: s => `새해 예산안이 법정 시한을 넘겼다. ${oppMajor(s) ? '다수당인 야당은 "대통령이 먼저 사과하라"며 회의장을 떠났고' : '여당이 다수인데도 여야가 등을 돌려 회의조차 열리지 않고'}, 이대로면 나라가 지난해 예산에 맞춰 최소한만 쓰는 준예산에 들어간다. 노인 일자리와 어린이집 지원부터 끊길 판이다.`,
+    ch: [
+      { l: '야당이 원하는 예산을 받아 준다', fx: 'asm+2 bud-1 sup-0', hd: '여야, 새벽 4시 예산안 합의… "줄 건 줬다"', m: '멈춰 선 예산안을 야당 요구를 받아들여 풀었다' },
+      { l: '준예산을 감수하고 버틴다', fx: 'bud+1 wel-1 asm-1', hd: '사상 첫 준예산… 어린이집 "이달 월급은 어쩌나"', m: '예산안을 두고 국회와 맞서다 준예산 사태를 맞았다' },
+      { l: '국민에게 직접 호소한다', fx: 'sup+1 asm-1', hd: '대통령 "국회가 민생을 붙잡고 있다"… 야당 "남 탓"', m: '' }
     ] },
   { id: 'third_party', w: 2.5, cond: s => oppMajor(s), t: '작은 정당의 달콤한 제안', tag: '정치',
     b: '12석을 가진 작은 정당이 "장관 두 자리와 선거제 개편을 주면 손을 잡겠다"고 제안했다. 이들이 합류하면 여당 쪽이 국회 과반을 넘긴다. 이 당 대표는 지난 대선 토론에서 당신을 "최악의 후보"라고 불렀다.',
@@ -1283,12 +1292,12 @@ const MINOR = [
   ['휴가 중 동네 목욕탕에 다녀간 사실이 알려져 소탈하다는 평을 들었다.', 'sup+0', '', { once: true, mon: [7, 8] }],
   ['재난 현장 자원봉사자에게 손편지를 보낸 사실이 공개됐다.', 'med+0 sup+0'],
   ['국제 신용평가사가 한율의 신용등급을 유지했다.', 'eco+0 bud+0', '', { cond: s => s.v.bud >= 35 && !(s.al && s.al.downgrade) }],
-  ['유가가 안정되며 물가 상승률이 한풀 꺾였다.', 'wel+0', '', { g: 'oil' }],
+  ['유가가 안정되며 물가 상승률이 한풀 꺾였다.', 'wel+0', '', { g: 'oil', cond: s => wkAgo(s, 'oil_talks') > 13 && !s.pends.some(p => p.id === 'oil_talks') }],
   ['주식을 가진 개인 투자자가 1천4백만 명을 넘었다는 집계가 나왔다. 국민 네 명 중 한 명꼴이다.', 'sup+0', '', { once: true }],
-  ['외국인 투자자들이 한 달 새 율스피 주식을 3조 원어치 사들였다.', 'eco+0', 'stk+1', { cond: s => mkChg(s, 'stk', 13) > -8 }],
+  ['외국인 투자자들이 한 달 새 율스피 주식을 3조 원어치 사들였다.', 'eco+0', 'stk+1', { cond: s => mkChg(s, 'stk', 13) > -8 && wkAgo(s, 'fund_exit') > 13 && !s.pends.some(p => p.id === 'fund_exit') }],
   ['세계 반도체 경기가 꺾인다는 전망에 율스피가 하루 만에 {stk}% 빠졌다.', 'eco-0', 'stk-1'],
-  ['중앙은행이 기준금리를 0.25%p 올렸다. 대출 이자 부담이 커진다.', 'wel-0', 'stk-0 hom-1', { g: 'rate' }],
-  ['중앙은행이 기준금리를 0.25%p 내렸다. 집을 보러 다니는 사람이 늘었다.', 'eco+0', 'stk+0 hom+1', { g: 'rate' }],
+  ['중앙은행이 기준금리를 0.25%p 올렸다. 대출 이자 부담이 커진다.', 'wel-0', 'stk-0 hom-1', { g: 'rate', cond: s => s.v.eco >= 45 || wkAgo(s, 'inflation') < 26 }],
+  ['중앙은행이 기준금리를 0.25%p 내렸다. 집을 보러 다니는 사람이 늘었다.', 'eco+0', 'stk+0 hom+1', { g: 'rate', cond: s => s.v.eco < 60 && wkAgo(s, 'inflation') > 26 && !s.pends.some(p => p.id === 'inflation') }],
   ['새벌 외곽 아파트 분양에 청년들이 몰려 경쟁률이 300 대 1을 넘었다.', 'wel-0', 'hom+0'],
   ['한파 속 노숙인 쉼터를 예고 없이 찾았다.', 'wel+0 sup+0', '', { mon: [12, 1, 2] }],
   ['출근길 시민에게 먼저 우산을 씌워 준 사진이 퍼졌다.', 'sup+0'],
@@ -1348,7 +1357,7 @@ const BIG = [
   ['국제 금융시장이 하루 만에 폭락했다. 주가와 환율이 함께 요동친다.', 'eco-2 bud-1', 'stk-3'],
   ['대형 반도체 공장 수주 소식이 터졌다. 수출 전망이 확 밝아졌다.', 'eco+2 bud+1', 'stk+2'],
   ['대통령실 녹취가 통째로 유출됐다. 거친 말이 고스란히 담겼다.', 'sup-2 med-1'],
-  ['북율 경비정이 북방 해역을 넘어와 총격전이 벌어졌다.', 'sec-2 sup-1', 'stk-1'],
+  ['북율 경비정이 북방 해역을 넘어와 총격전이 벌어졌다.', 'sec-2 sup-1', 'stk-1', { cond: s => !thaw(s) }],
   ['한율 출신 과학자가 노벨상을 받았다. 나라 전체가 들떴다.', 'sup+2 leg+1'],
   ['여당 의원 20명이 집단 탈당해 신당을 만들었다. 여당은 국회 과반을 잃었다.', 'asm-2 sup-1', '', { cond: s => !oppMajor(s) && (s.v.sup < 50 || cohAdj(s) < 0), run: s => { s.oppMaj = true; } }],
   ['대규모 정전이 사흘째 이어졌다. 냉방이 끊긴 노인 사망 소식이 잇따른다.', 'wel-2 sup-1', 'stk-0', { mon: [7, 8] }],
@@ -1359,7 +1368,7 @@ const BIG = [
   ['동해 바다 밑에서 희토류가 대량으로 확인됐다. 과장이 아니냐는 의심도 있지만 산업계는 환호했다.', 'eco+2 sup+1', 'stk+1'],
   ['신도시 땅 투기에 공공기관 직원 수십 명이 가담한 사실이 드러났다. 분노가 정부 전체로 번진다.', 'sup-2 cro+1'],
   ['대서양연방과 대륙국이 관세 휴전에 합의했다. 수출 기업들이 가슴을 쓸어내렸다.', 'eco+2 sec+1', 'stk+2'],
-  ['북율이 통신선을 모두 끊고 접경 도로를 폭파했다.', 'sec-2', 'stk-1', { cond: s => wkAgo(s, 'summit') > 40 }],
+  ['북율이 통신선을 모두 끊고 접경 도로를 폭파했다.', 'sec-2', 'stk-1', { cond: s => !thaw(s) }],
   ['여야가 10년 묵은 민생 법안 묶음을 만장일치로 통과시켰다. 방청석에서 박수가 나왔다.', 'asm+2 wel+1', '', { cond: s => s.v.asm >= 50 }],
   ['한율 의료진이 만든 치매 치료제가 세계 최초로 승인됐다.', 'wel+1 eco+1 leg+1', 'stk+1']
 ];
@@ -1418,7 +1427,7 @@ const EV_ART = {
   prosecution_c: 'cabinet', elderly2: 'park', panda: 'summit', meme: 'stage', holiday: 'ai-office', sports_body: 'stage', festival: 'market', delivery: 'market', subway_free: 'park', pet_tax: 'park',
   exam_error: 'school', college_close: 'school', juvenile: 'press', teen_drug: 'school', care_cost: 'hospital', robotaxi: 'protest', robotaxi_case: 'hospital', talent_drain: 'ai-office',
   coin_crash: 'stocks', credit_union: 'protest', bonus_party: 'cabinet', data_leak: 'crisis-room', relic: 'cabinet', heatwave: 'plant', wildfire: 'crisis-room', snowstorm: 'crisis-room',
-  fishing: 'port', loudspeaker: 'tension', arms_export: 'summit', arms_photo: 'press', troops: 'port', broadcaster: 'press', doc_leak: 'rumor', party_feud: 'vote', third_party: 'cabinet',
+  fishing: 'port', loudspeaker: 'tension', arms_export: 'summit', arms_photo: 'press', troops: 'port', broadcaster: 'press', doc_leak: 'rumor', party_feud: 'vote', third_party: 'cabinet', budget_deadlock: 'vote',
   dl_tunnel: 'crisis-room', dl_ministry: 'cabinet', dl_railway: 'protest', oil_talks: 'port', aichip_talks: 'summit'
 };
 const TAG_ART = { '증시': 'stocks', '주식': 'stocks', '금융': 'stocks', '부동산': 'housing', '의료': 'hospital', '보건': 'hospital', '외교': 'summit', '안보': 'tension', '노동': 'port', '통상': 'port', '물가': 'market', '민생': 'market', '재난': 'crisis-room', '선거': 'vote', '언론': 'press', '스캔들': 'rumor', '교육': 'school', '농업': 'farm', '복지': 'park', '연금': 'park', '인구': 'park', '탄핵': 'impeached' };
@@ -1635,7 +1644,7 @@ function mkAlarms(s, r) {
 
 // k: 효과 폭에 곱하는 값 (방향이 사라지지 않게 최소 1은 움직인다)
 function applyFx(s, r, str, k0 = 1) {
-  const d = {};
+  const d = {}, sup0 = s.v.sup;
   for (const { k, s: sg, lv } of parseFx(str)) {
     const [a, b] = LV[lv];
     const n = sg * Math.max(1, Math.round(ri(r, a, b) * k0));
@@ -1643,7 +1652,7 @@ function applyFx(s, r, str, k0 = 1) {
     const old = tgt[k]; tgt[k] = clamp(old + n);
     if (tgt[k] !== old) d[k] = (d[k] || 0) + tgt[k] - old;
   }
-  capSup(s, d);
+  capSup(s, d, sup0);
   return d;
 }
 function merge(d, x) { for (const [k, n] of Object.entries(x)) d[k] = (d[k] || 0) + n; return d; }
@@ -1833,7 +1842,7 @@ function leanAdj(s, r, lean, d) {
   s.v.sup = clamp(old + (lean === s.lean ? ri(r, 2, 4) : -ri(r, 1, 3)));
   d.sup = (d.sup || 0) + s.v.sup - old;
   addCoh(s, lean === s.lean ? 3 : -3);
-  capSup(s, d);
+  capSup(s, d, old);
   return lean === s.lean ? '지지층이 환호했다' : '지지층 일부가 실망했다';
 }
 
@@ -1852,7 +1861,7 @@ function focusAdj(s, r, e, c, d) {
   const old = s.v.sup;
   s.v.sup = clamp(old + (side > 0 ? ri(r, ...FOCUS_KEEP) : -ri(r, ...FOCUS_DROP)));
   d.sup = (d.sup || 0) + s.v.sup - old;
-  capSup(s, d);
+  capSup(s, d, old);
   const name = (PRIORITIES.find(p => p[0] === focusNow(s)) || [])[1];
   return side > 0 ? `'${name}' 기조를 지켰다` : `'${name}' 기조를 스스로 접었다`;
 }
@@ -1894,6 +1903,14 @@ function polStep(s, r, e, c) {
   if (y.st === 'ev1') { if (!y.rel || y.rel === e.id) polVote(s, r, c.pb || 0); }
   else if (y.st === 'ev2') s.cyc = null;
 }
+// 1년 안에 돈 푸는 정책이 두 번 통과되면 몇 달 뒤 물가가 뛸 수 있다 (사건의 확장 예산·재난지원금과 같은 후속 사건)
+const EASY_MONEY = ['cash', 'supp', 'welfare'];
+function overheat(s, r, id) {
+  if (!EASY_MONEY.includes(id)) return;
+  s.easy = (s.easy || []).filter(w => s.week - w <= 52).concat(s.week);
+  if (s.easy.length < 2 || (s.used2 || s.used).includes('inflation') || s.queue.some(x => x.id === 'inflation') || s.pends.some(x => x.id === 'inflation')) return;
+  if (r() < 0.4 && s.week + 16 < endW(s)) { pushSoon(s, 'inflation', ri(r, 6, 16)); s.easy = []; }
+}
 // 표결 결과, 또는 표결이 필요 없는 정책의 성과
 function polResult(s, r, b) {
   const p = PO[b.id], ok = r() < b.p, pct = Math.round(b.p * 100);
@@ -1905,6 +1922,7 @@ function polResult(s, r, b) {
   }
   const d = applyFx(s, r, ok ? p.fx : p.alt[0], POL_K);
   if (ok) { merge(d, mkShock(s, r, p.mk)); leanAdj(s, r, p.lean, d); }
+  if (ok) overheat(s, r, b.id);
   const rp = ripple(s, r, d), tail = rp ? ' · ' + rp : '';
   if (p.bill) feed(s, 'bill-ok', `${p.hd} 국회 통과`, `찬성 ${ri(r, 151, 210)}표 · 통과 확률 ${pct}%였다${tail}`, d);
   else feed(s, 'act', `${p.hd}, ${ok ? '성과 있었다' : '성과 없었다'}`, p.say[ok ? 0 : 1] + tail, d);
@@ -1914,11 +1932,12 @@ function choose(s, i) {
   const r = rng(s);
   const e = EV[s.cur];
   const c = e.ch[i];
-  let fx = c.fx, hd = c.hd, m = c.m, mood = null, pen = c.pen || 0, mk = c.mk, chain = c.chain;
-  if (c.x) { const o = c.x(s, r); if (o) { fx = (o.fx !== undefined ? o.fx : fx); hd = o.hd || hd; m = o.m !== undefined ? o.m : m; mood = o.mood || null; pen += o.pen || 0; if (o.nochain) chain = null; if (o.mk) mk = [mk, o.mk].filter(Boolean).join(' '); } }
+  let fx = c.fx, hd = c.hd, m = c.m, mood = null, pen = c.pen || 0, mk = c.mk, chain = c.chain, nolean = false;
+  if (c.x) { const o = c.x(s, r); if (o) { fx = (o.fx !== undefined ? o.fx : fx); hd = o.hd || hd; m = o.m !== undefined ? o.m : m; mood = o.mood || null; pen += o.pen || 0; if (o.nochain) chain = null; if (o.nolean) nolean = true; if (o.mk) mk = [mk, o.mk].filter(Boolean).join(' '); } }
+  const lean = nolean ? null : c.lean;
   const d = applyFx(s, r, fx);
   merge(d, mkShock(s, r, mk));
-  const note = [leanAdj(s, r, c.lean, d), focusAdj(s, r, e, c, d), ripple(s, r, d), demandFx(s, e, c)].filter(Boolean).join(' · ');
+  const note = [leanAdj(s, r, lean, d), focusAdj(s, r, e, c, d), ripple(s, r, d), demandFx(s, e, c)].filter(Boolean).join(' · ');
   const drop = e.dilemma ? ' · 버린 안: ' + e.ch.filter(x => x !== c).map(x => x.s || x.l).join(', ') : '';
   if (!s.used.includes(e.id)) s.used.push(e.id);
   if (s.used2 && !s.used2.includes(e.id)) s.used2.push(e.id);
@@ -1971,7 +1990,7 @@ function mood(s) {
 // 지지율은 순간적인 호재로 기준선보다 이만큼까지만 높아질 수 있다.
 // 또 나라 살림·경제·민생 중 하나라도 무너지면 다른 성적이 아무리 좋아도 넘을 수 없는 천장이 생긴다.
 // (나라 살림 0 → 최대 40%, 10 → 46%, 20 → 52% / 경제·민생 0 → 최대 38%, 15 → 48%)
-const SUP_CEIL = 12;
+const SUP_CEIL = 12, SUP_FALL = 2;
 function supCeil(s) {
   const v = s.v;
   let lim = mood(s) + SUP_CEIL;
@@ -1980,8 +1999,10 @@ function supCeil(s) {
   if (v.sec < 30) lim = Math.min(lim, 45 + v.sec * 0.5);
   return Math.max(0, Math.round(lim));
 }
-function capSup(s, d) {
-  const lim = supCeil(s);
+// 사건·결정의 효과에서는 상한이 '오른 만큼'만 깎는다 (from: 효과가 붙기 전 지지율). 그래야 '지지율 오름' 배지가 붙은 선택으로 지지율이 떨어지지 않는다.
+// 성적표가 나빠져 상한 위로 떠 버린 지지율은 drift가 매주 조금씩 끌어내린다
+function capSup(s, d, from) {
+  const lim = Math.max(supCeil(s), Math.min(from, s.v.sup));
   if (s.v.sup <= lim) return;
   const old = s.v.sup;
   s.v.sup = lim;
@@ -2017,7 +2038,8 @@ function drift(s) {
   n('asm', 0.05 * (v.sup - 45));
   // 지지율: 민심 기준선을 향해 석 달에 차이의 절반 가까이 따라간다
   n('sup', (mood(s) - v.sup) * 0.45);
-  capSup(s, d);
+  // 상한을 넘은 지지율은 한 주에 SUP_FALL점까지만 내려온다. 성적표가 갑자기 나빠져도 민심은 몇 주에 걸쳐 돌아선다
+  capSup(s, d, v.sup - SUP_FALL);
 }
 // 지표가 위험선을 넘으면 터지는 연쇄 사건 (한 번 터지면 회복할 때까지 다시 터지지 않는다)
 const ALARMS = [
@@ -2077,10 +2099,12 @@ function youthReact(s, r) {
 }
 
 // 결정의 결과가 지금 형편과 맞물려 덧붙는 효과
+// 나라 살림이 RIPPLE_MIN점 이상 움직인 결정에만 붙는다 (출장비 같은 작은 돈으로 금리가 뛰지는 않는다). ui.js의 fxNet도 같은 조건을 쓴다
+const RIPPLE_MIN = 3;
 function ripple(s, r, d) {
   const notes = [];
-  if ((d.bud || 0) < 0 && s.v.bud < 20) { merge(d, applyFx(s, r, 'eco-1')); notes.push('빚을 내 돈을 풀자 시장 금리가 뛰었다'); }
-  else if ((d.bud || 0) > 0 && (d.wel || 0) <= 0 && s.v.eco < 35) { merge(d, applyFx(s, r, 'eco-0')); notes.push('불황 속 긴축에 경기가 더 움츠러들었다'); }
+  if ((d.bud || 0) <= -RIPPLE_MIN && s.v.bud < 20) { merge(d, applyFx(s, r, 'eco-1')); notes.push('빚을 내 돈을 풀자 시장 금리가 뛰었다'); }
+  else if ((d.bud || 0) >= RIPPLE_MIN && (d.wel || 0) <= 0 && s.v.eco < 35) { merge(d, applyFx(s, r, 'eco-0')); notes.push('불황 속 긴축에 경기가 더 움츠러들었다'); }
   return notes.join(' · ');
 }
 // 석 달 동안 지표끼리 주고받은 영향을 한 줄로 설명한다
@@ -2127,7 +2151,6 @@ function quarterEnd(s, r) {
   }
   if (s.q >= lameQ(s)) { v.asm = clamp(v.asm - 1); h.cro = clamp(h.cro + 2); }
   addCoh(s, (COH0 - (s.coh ?? COH0)) * 0.08);
-  capSup(s, null);
   const qd = s.qd || {};
   s.qd = {};
   const notes = flowNotes(s, qd);
